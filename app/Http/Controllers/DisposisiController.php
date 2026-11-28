@@ -8,6 +8,7 @@ use App\Models\DisposisiFeedback;
 use App\Notifications\DisposisiBaru;
 use App\Models\User;
 use App\Services\GoogleKalenderService;
+use App\Services\BebanAgenda;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -319,12 +320,16 @@ class DisposisiController extends Controller
         // Disposisi saya yang masih bisa ditindaklanjuti (bisa lebih dari satu)
         $milikSaya = $semua->filter(fn($d) => (int) $d->kepada_user_id === (int) $user->id && $d->status !== 'selesai')->values();
 
+        $penerima = $milikSaya->isNotEmpty() && DisposisiSurat::bolehKelola($user) ? $this->daftarPenerima($user) : collect();
+
         return view('disposisi.show', [
             'surat' => $surat,
             'pohon' => $this->susunPohon($semua),
             'posisi' => $this->posisiSekarang($semua),
             'milikSaya' => $milikSaya,
-            'penerima' => $milikSaya->isNotEmpty() && DisposisiSurat::bolehKelola($user) ? $this->daftarPenerima($user) : collect(),
+            'penerima' => $penerima,
+            // Agenda lain tiap calon penerima di hari kegiatan surat ini (untuk peringatan bentrok)
+            'beban' => $penerima->isNotEmpty() ? BebanAgenda::untukSurat($surat, $penerima->pluck('id')->all()) : [],
             'bolehHapus' => $this->bolehHapus($user, $surat),
             'bolehUbah' => $this->bolehUbah($user, $surat),
             'bolehTeruskan' => DisposisiSurat::bolehKelola($user),

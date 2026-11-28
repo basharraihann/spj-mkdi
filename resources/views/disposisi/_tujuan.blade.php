@@ -13,10 +13,10 @@
 --}}
 @php
     $idForm = $idForm ?? 'tujuan';
-$awal = $awal ?? [];
-$adaOld = session()->hasOldInput();
-$dipilih = collect($adaOld ? old('kepada', []) : ($awal['kepada'] ?? []))->map(fn($v) => (int) $v)->all();
-$instruksiLama = $adaOld ? old('instruksi', []) : ($awal['instruksi'] ?? []);
+    $awal = $awal ?? [];
+    $adaOld = session()->hasOldInput();
+    $dipilih = collect($adaOld ? old('kepada', []) : ($awal['kepada'] ?? []))->map(fn($v) => (int) $v)->all();
+    $instruksiLama = $adaOld ? old('instruksi', []) : ($awal['instruksi'] ?? []);
     $sudahDapat = collect($sudahDapat ?? [])->map(fn($v) => (int) $v)->all();
 
     $daftar = collect($penerima);
@@ -31,6 +31,14 @@ $instruksiLama = $adaOld ? old('instruksi', []) : ($awal['instruksi'] ?? []);
     $salah = 'border-red-400 focus:border-red-500 focus:ring-red-100';
     $lbl = 'mb-1.5 block text-sm font-medium text-slate-700';
     $galat = 'mt-1.5 text-xs text-red-600';
+
+    // Beban agenda per calon penerima (opsional, dari BebanAgenda). Bentrok = jam kegiatan surat ini menabrak agenda lain.
+    $beban = $beban ?? [];
+    $bentrokMap = collect($beban)->filter(fn($b) => !empty($b['bentrok']))->map(fn($b) => $b['bentrok'])->all();
+    $awalIds = collect($awal['kepada'] ?? [])->map(fn($v) => (int) $v)->all();
+    $kegiatan = ($surat ?? null)?->tanggal_kegiatan
+        ? \Illuminate\Support\Carbon::parse($surat->tanggal_kegiatan)->translatedFormat('l, d M Y') . ($surat->waktu_label ? ' · ' . $surat->waktu_label : '')
+        : null;
 @endphp
 
 <div class="space-y-5">
@@ -41,6 +49,11 @@ $instruksiLama = $adaOld ? old('instruksi', []) : ($awal['instruksi'] ?? []);
             q: '',
             tab: 'semua',
             pilih: [],
+            bentrok: @js($bentrokMap),
+            awalIds: @js($awalIds),
+            tanya: false,
+            daftarBentrok: [],
+            lanjut: false,
             cocok(el) { return el.dataset.cari.includes(this.q.toLowerCase().trim()); },
             sync() {
                 this.pilih = Array.from($root.querySelectorAll('input[data-orang]:checked')).map(i => ({
@@ -53,6 +66,24 @@ $instruksiLama = $adaOld ? old('instruksi', []) : ($awal['instruksi'] ?? []);
                 const el = Array.from($root.querySelectorAll('input[data-orang]')).find(i => i.value === String(id));
                 if (el) { el.checked = false; this.sync(); }
             },
+            // Dipanggil saat form di-submit: kalau ada penerima BARU yang bentrok, minta konfirmasi dulu
+            cek(e) {
+                if (this.lanjut) return;
+                const ada = this.pilih
+                    .filter(o => !this.awalIds.includes(Number(o.id)) && this.bentrok[o.id] && this.bentrok[o.id].length)
+                    .map(o => ({ id: o.id, nama: o.nama, b: this.bentrok[o.id] }));
+                if (!ada.length) return;
+                e.preventDefault();
+                this.daftarBentrok = ada;
+                this.tanya = true;
+            },
+            kirimTetap() {
+                this.lanjut = true;
+                this.tanya = false;
+                const f = $root.closest('form');
+                if (f.requestSubmit) f.requestSubmit(); else f.submit();
+                setTimeout(() => { this.lanjut = false; }, 1500);
+            },
             semua(grp) {
                 const kotak = Array.from(grp.querySelectorAll('input[data-orang]')).filter(i => i.closest('label').offsetParent !== null);
                 const semuaOn = kotak.length > 0 && kotak.every(i => i.checked);
@@ -60,7 +91,7 @@ $instruksiLama = $adaOld ? old('instruksi', []) : ($awal['instruksi'] ?? []);
                 this.sync();
             }
         }"
-        x-init="sync()">
+        x-init="sync(); $root.closest('form')?.addEventListener('submit', (e) => cek(e))">
 
         <div class="mb-1.5 flex items-center justify-between gap-2">
             <label class="block text-sm font-medium text-slate-700">
@@ -73,6 +104,14 @@ $instruksiLama = $adaOld ? old('instruksi', []) : ($awal['instruksi'] ?? []);
         @if ($jumlahSudah > 0)
             <p class="mb-2 text-xs text-slate-500">
                 {{ $jumlahSudah }} orang sudah mendapat disposisi untuk surat ini, jadi tercentang dan tidak bisa dipilih lagi.
+            </p>
+        @endif
+
+        @if ($kegiatan && !empty($beban))
+            <p class="mb-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                Kegiatan surat ini: <b class="text-slate-800">{{ $kegiatan }}</b>.
+                Di samping nama tampil agenda lain pegawai di hari itu. Yang bertanda
+                <span class="font-medium text-amber-700">⚠ Bentrok</span> jamnya bertabrakan, tapi tetap boleh dipilih.
             </p>
         @endif
 
@@ -175,6 +214,16 @@ $instruksiLama = $adaOld ? old('instruksi', []) : ($awal['instruksi'] ?? []);
                                                 @endif
                                             </span>
 
+                                            @php $b = $terkunci ? null : ($beban[(int) $p['id']] ?? null); @endphp
+                                            @if ($b && $b['jumlah'] > 0)
+                                                @if (!empty($b['bentrok']))
+                                                    <span class="flex-none rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 ring-1 ring-inset ring-amber-200"
+                                                        title="{{ collect($b['bentrok'])->map(fn($x) => $x['jam'] . ' ' . $x['perihal'])->implode(' | ') }}">⚠ Bentrok {{ $b['bentrok'][0]['jam'] }}</span>
+                                                @else
+                                                    <span class="flex-none rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">{{ $b['jumlah'] }} agenda</span>
+                                                @endif
+                                            @endif
+
                                             @if ($terkunci)
                                                 <span class="flex-none rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200">Sudah didisposisi</span>
                                             @endif
@@ -194,6 +243,32 @@ $instruksiLama = $adaOld ? old('instruksi', []) : ($awal['instruksi'] ?? []);
         @error('kepada.*')
             <p class="{{ $galat }}">{{ $message }}</p>
         @enderror
+
+        {{-- Konfirmasi bila ada penerima yang jamnya bentrok --}}
+        <div x-show="tanya" x-cloak x-transition.opacity @keydown.escape.window="tanya = false"
+            class="fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/50 p-4 sm:items-center">
+            <div @click.outside="tanya = false" role="alertdialog" aria-modal="true" aria-labelledby="bentrok-judul-{{ $idForm }}"
+                class="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+                <h3 id="bentrok-judul-{{ $idForm }}" class="text-base font-semibold text-slate-900">Ada jadwal yang bentrok</h3>
+                <p class="mt-1 text-sm text-slate-600">Penerima berikut sudah punya agenda di jam yang sama. Tetap kirim disposisi?</p>
+                <ul class="mt-3 max-h-60 space-y-2 overflow-y-auto">
+                    <template x-for="o in daftarBentrok" :key="o.id">
+                        <li class="rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2 text-sm">
+                            <p class="font-semibold text-slate-900" x-text="o.nama"></p>
+                            <template x-for="(x, i) in o.b" :key="i">
+                                <p class="text-xs text-slate-600"><span class="font-medium text-amber-700" x-text="x.jam"></span> <span x-text="x.perihal"></span></p>
+                            </template>
+                        </li>
+                    </template>
+                </ul>
+                <div class="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <button type="button" @click="tanya = false"
+                        class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-100">Ubah pilihan</button>
+                    <button type="button" @click="kirimTetap()"
+                        class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200">Tetap kirim</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     {{-- ================= Instruksi ================= --}}
