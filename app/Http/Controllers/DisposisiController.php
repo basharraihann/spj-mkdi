@@ -108,18 +108,21 @@ class DisposisiController extends Controller
             ->when(preg_match($polaTgl, $fDari), fn($x) => $x->whereDate('tanggal_terima', '>=', $fDari))
             ->when(preg_match($polaTgl, $fSampai), fn($x) => $x->whereDate('tanggal_terima', '<=', $fSampai));
 
+        $tglTampil = 'DATE(COALESCE(tanggal_kegiatan, tanggal_terima))';
+        $hariIni = today()->toDateString();
+
         match ($fUrut) {
-            'terlama' => $query->oldest('tanggal_terima')->oldest('id'),
+            'terlama' => $query->orderByRaw("$tglTampil ASC")->oldest('id'),
             'batas' => $query
                 ->withMin(['disposisi as batas_terdekat' => fn($d) => $d->whereIn('status', Disposisi::TERBUKA)], 'batas_waktu')
                 ->orderByRaw('batas_terdekat IS NULL')->orderBy('batas_terdekat')->latest('id'),
-            'jadwal' => $query
-                ->orderByRaw('tanggal_kegiatan IS NULL')
-                ->orderByRaw('tanggal_kegiatan < ?', [today()->toDateString()])
-                ->orderBy('tanggal_kegiatan')->latest('id'),
-            default => $query->latest('tanggal_terima')->latest('id'),
+            default => $query
+                ->orderByRaw("CASE WHEN $tglTampil = ? THEN 0 ELSE 1 END", [$hariIni])
+                ->orderByRaw("$tglTampil DESC")
+                ->orderByRaw('waktu_mulai IS NULL')
+                ->orderBy('waktu_mulai')
+                ->latest('id'),
         };
-
         $surat = $query->paginate(15)->withQueryString();
         $daftarUnit = \App\Models\Unit::orderBy('nama')->get(['id', 'nama']);
 

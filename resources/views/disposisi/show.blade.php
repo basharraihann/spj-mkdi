@@ -42,11 +42,6 @@
 
     <div class="py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
 
-        @if (session('success'))
-            <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
-                role="status">{{ session('success') }}</div>
-        @endif
-
         {{-- ============ Tindakan saya (lebar penuh di atas) ============ --}}
         @foreach ($milikSaya as $m)
             @php

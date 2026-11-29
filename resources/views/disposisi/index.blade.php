@@ -45,6 +45,7 @@
 
             return [
                 'posisi' => $posisi,
+                'pekerja' => $pekerja,
                 'total' => $total,
                 'selesai' => $selesai,
                 'persen' => $total > 0 ? (int) round($selesai / $total * 100) : 0,
@@ -163,12 +164,11 @@
             <x-disposisi.kolom name="sampai" label="Diterima sampai" type="date" :auto="true"
                 :value="$fSampai" :min="$fDari ?: null" />
 
-            <x-disposisi.pilih name="urut" label="Urutkan">
-                <option value="terbaru" @selected($fUrut === 'terbaru')>Terbaru diterima</option>
-                <option value="terlama" @selected($fUrut === 'terlama')>Terlama diterima</option>
-                <option value="batas" @selected($fUrut === 'batas')>Batas waktu terdekat</option>
-                <option value="jadwal" @selected($fUrut === 'jadwal')>Jadwal kegiatan terdekat</option>
-            </x-disposisi.pilih>
+<x-disposisi.pilih name="urut" label="Urutkan">
+    <option value="terbaru" @selected($fUrut === 'terbaru')>Hari ini, lalu mendatang</option>
+    <option value="terlama" @selected($fUrut === 'terlama')>Tanggal terlama</option>
+    <option value="batas" @selected($fUrut === 'batas')>Batas waktu terdekat</option>
+</x-disposisi.pilih>
 
             {{-- Daftar surat, menyatu di bawah filter --}}
             <x-slot name="bawah">
@@ -190,13 +190,17 @@
                                 $file = $berkas($s);
                                 $lok = $lokasi($s);
 
+                                // Semua penerima akhir (yang mengerjakan), baik masih proses maupun sudah selesai.
+                                // Yang hanya meneruskan (status "diteruskan") tidak dihitung di sini.
+                                $penerimaTampil = $i['pekerja']->unique('kepada_user_id')->values();
+
                                 // Eselon II yang meneruskan tapi ikut serta (kolom `ikut`)
                                 $ikut = $s->disposisi
                                     ->where('ikut', true)
-                                    ->reject(fn($d) => $posisi->contains('kepada_user_id', $d->kepada_user_id))
+                                    ->reject(fn($d) => $penerimaTampil->contains('kepada_user_id', $d->kepada_user_id))
                                     ->unique('kepada_user_id')
                                     ->values();
-                                $tampilan = $posisi->concat($ikut)->values();
+                                $tampilan = $penerimaTampil->concat($ikut)->values();
 
                                 // Blok tanggal: tanggal kegiatan, atau tanggal diterima jika tidak ada kegiatan
                                 $adaKegiatan = (bool) $s->tanggal_kegiatan;
@@ -287,14 +291,14 @@
                                                     @endif
                                                 </div>
                                                 <p class="min-w-0 truncate text-xs text-slate-500">
-                                                    {{ $posisi->pluck('kepada.name')->filter()->take(2)->implode(', ') }}@if ($posisi->count() > 2) +{{ $posisi->count() - 2 }} @endif
+                                                    {{ $penerimaTampil->pluck('kepada.name')->filter()->take(2)->implode(', ') }}@if ($penerimaTampil->count() > 2) +{{ $penerimaTampil->count() - 2 }} @endif
                                                     @foreach ($ikut as $d)
                                                         <span class="ml-1 inline-flex rounded-full bg-blue-50 px-1.5 py-px text-[10px] font-medium text-blue-700 ring-1 ring-inset ring-blue-200">{{ $d->kepada?->name }} ikut</span>
                                                     @endforeach
                                                 </p>
                                             </div>
                                         @else
-                                            <p class="text-xs text-slate-400">{{ $selesaiSurat ? 'Tidak ada yang menunggu tindakan' : 'Belum ada penerima aktif' }}</p>
+                                            <p class="text-xs text-slate-400">Belum ada penerima</p>
                                         @endif
                                     </div>
                                 </div>
