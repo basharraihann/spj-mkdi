@@ -1,0 +1,314 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Pejabat;
+use App\Models\PerjanjianKinerja;
+use App\Models\SasaranKegiatan;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+
+/**
+ * Perjanjian Kinerja (menu Persuratan).
+ *
+ * - Template surat (paragraf, PIHAK PERTAMA/KEDUA, kop) tetap, yang diisi hanya:
+ *   tahun, judul jabatan, nama & jabatan pihak 1/2 (pilih dari Data Pejabat atau ketik manual),
+ *   tempat/tanggal, dan tabel lampiran (sasaran -> indikator -> target, kegiatan -> anggaran).
+ * - Tabel lampiran dikirim dari form sebagai JSON (sasaran_json, kegiatan_json).
+ * - PDF bisa dibuka biasa atau diunduh dengan password.
+ */
+class PerjanjianKinerjaController extends Controller
+{
+    public function index(Request $request)
+    {
+        $q = trim((string) $request->query('q', ''));
+        $tahun = $request->query('tahun');
+
+        $daftar = PerjanjianKinerja::query()
+            ->with('unit')
+            ->when($q !== '', function ($query) use ($q) {
+                $query->where(function ($w) use ($q) {
+                    $w->where('judul_jabatan', 'like', "%{$q}%")
+                        ->orWhere('pihak1_nama', 'like', "%{$q}%")
+                        ->orWhere('pihak2_nama', 'like', "%{$q}%");
+                });
+            })
+            ->when($tahun, fn($query) => $query->where('tahun', (int) $tahun))
+            ->latest('updated_at')
+            ->paginate(15)
+            ->withQueryString();
+
+        $daftarTahun = PerjanjianKinerja::query()
+            ->select('tahun')->distinct()->orderByDesc('tahun')->pluck('tahun');
+
+        return view('perjanjian-kinerja.index', [
+            'daftar' => $daftar,
+            'daftarTahun' => $daftarTahun,
+            'q' => $q,
+            'tahun' => $tahun,
+            'jumlahPejabat' => Pejabat::count(),
+        ]);
+    }
+
+    public function create()
+    {
+        $tahun = (int) now()->year + (now()->month >= 10 ? 1 : 0);
+
+        $pk = new PerjanjianKinerja([
+            'tahun' => $tahun,
+            'tempat' => 'Jakarta',
+            'tanggal' => 'Januari ' . $tahun,
+            'sasaran' => [
+                ['kode' => 'SP.1', 'uraian' => '', 'indikator' => [['uraian' => '', 'target' => '']]],
+            ],
+            'kegiatan' => [
+                ['uraian' => '', 'anggaran' => 0],
+            ],
+        ]);
+
+        return view('perjanjian-kinerja.create', $this->dataForm($pk, route('pk.store'), 'POST', 'Simpan Perjanjian Kinerja'));
+    }
+
+    public function store(Request $request)
+    {
+        $data = $this->validasi($request);
+        $data['dibuat_oleh'] = $request->user()->id;
+        // Non-admin: unit_id diisi otomatis oleh BelongsToUnit. Admin: pakai unit akunnya (boleh null).
+        $data['unit_id'] = $request->user()->unit_id;
+
+        $pk = PerjanjianKinerja::create($data);
+
+        return redirect()->route('pk.edit', $pk)->with('success', 'Perjanjian Kinerja berhasil disimpan.');
+    }
+
+    public function edit(PerjanjianKinerja $pk)
+    {
+        return view('perjanjian-kinerja.edit', $this->dataForm($pk, route('pk.update', $pk), 'PUT', 'Simpan Perubahan'));
+    }
+
+    public function update(Request $request, PerjanjianKinerja $pk)
+    {
+        $pk->update($this->validasi($request));
+
+        return redirect()->route('pk.edit', $pk)->with('success', 'Perjanjian Kinerja berhasil diperbarui.');
+    }
+
+    public function destroy(PerjanjianKinerja $pk)
+    {
+        $pk->delete();
+
+        return redirect()->route('pk.index')->with('success', 'Perjanjian Kinerja berhasil dihapus.');
+    }
+
+    /** Salin PK (isi tabel ikut tersalin), lalu buka form edit salinannya. */
+    public function duplikat(Request $request, PerjanjianKinerja $pk)
+    {
+        $baru = $pk->replicate(['created_at', 'updated_at']);
+        $baru->dibuat_oleh = $request->user()->id;
+        $baru->save();
+
+        return redirect()->route('pk.edit', $baru)
+            ->with('success', 'PK berhasil diduplikat. Silakan ubah nama, jabatan, dan isian tabelnya.');
+    }
+
+    /** Lihat PDF di browser. */
+    public function pdf(PerjanjianKinerja $pk)
+    {
+        return $this->buatPdf($pk)->stream($pk->namaFile());
+    }
+
+    /** Unduh PDF yang dikunci password (password tidak disimpan). */
+    public function pdfPassword(Request $request, PerjanjianKinerja $pk)
+    {
+        $data = $request->validate([
+            'password' => 'required|string|min:4|max:50',
+        ], [
+            'password.required' => 'Password PDF wajib diisi.',
+            'password.min' => 'Password PDF minimal 4 karakter.',
+        ]);
+
+        $pdf = $this->buatPdf($pk);
+        $pdf->render();
+
+        $canvas = $pdf->getDomPDF()->getCanvas();
+        abort_unless(method_exists($canvas, 'get_cpdf'), 500, 'Mesin PDF tidak mendukung password.');
+
+        // Password pemilik acak: penerima hanya bisa membuka & mencetak, tidak bisa mengubah.
+        $canvas->get_cpdf()->setEncryption($data['password'], Str::random(32), ['print']);
+
+        return response($pdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $pk->namaFile() . '"',
+        ]);
+    }
+
+    // ================================================================ helper
+
+    private function buatPdf(PerjanjianKinerja $pk)
+    {
+        return Pdf::loadView('pdf.perjanjian-kinerja', ['pk' => $pk])->setPaper('a4', 'portrait');
+    }
+
+    private function dataForm(PerjanjianKinerja $pk, string $action, string $method, string $submitLabel): array
+    {
+        return [
+            'pk' => $pk,
+            'pejabatList' => Pejabat::urut()->get(['id', 'nama', 'jabatan']),
+            'ikuMaster' => $this->ikuMaster(),
+            'action' => $action,
+            'method' => $method,
+            'submitLabel' => $submitLabel,
+        ];
+    }
+
+    /**
+     * Isi Master IKU (menu Master IKU) per tahun, dalam bentuk tabel sasaran PK:
+     * [2026 => [{kode: "SK.1", uraian: "...", indikator: [{uraian, target}]}]]
+     * Dipakai tombol "Ambil dari Master IKU" di form. Hanya SK & IKU yang aktif.
+     * Aman kalau migrasi IKU belum dijalankan (hasilnya kosong, tombol tidak muncul).
+     */
+    private function ikuMaster(): array
+    {
+        if (!Schema::hasTable('sasaran_kegiatan') || !Schema::hasTable('iku')) {
+            return [];
+        }
+
+        return SasaranKegiatan::query()
+            ->with(['iku' => fn($q) => $q->where('aktif', true)])
+            ->where('aktif', true)
+            ->orderByDesc('tahun')->orderBy('urutan')->orderBy('kode')
+            ->get()
+            ->filter(fn($s) => $s->iku->isNotEmpty())
+            ->groupBy('tahun')
+            ->map(fn($daftar) => $daftar->map(fn($s) => [
+                'kode' => $s->kode,
+                'uraian' => $s->nama,
+                'indikator' => $s->iku->map(fn($i) => [
+                    'uraian' => $i->nama,
+                    'target' => (string) $i->target,
+                ])->values()->all(),
+            ])->values()->all())
+            ->all();
+    }
+
+    private function validasi(Request $request): array
+    {
+        $request->merge([
+            'sasaran' => $this->rapikanSasaran(json_decode((string) $request->input('sasaran_json'), true)),
+            'kegiatan' => $this->rapikanKegiatan(json_decode((string) $request->input('kegiatan_json'), true)),
+        ]);
+
+        $data = Validator::make($request->all(), [
+            'tahun' => 'required|integer|min:2000|max:2100',
+            'judul_jabatan' => 'required|string|max:255',
+            'pihak1_pejabat_id' => 'nullable|integer|exists:pejabat,id',
+            'pihak1_nama' => 'required|string|max:255',
+            'pihak1_jabatan' => 'required|string|max:255',
+            'pihak2_pejabat_id' => 'nullable|integer|exists:pejabat,id',
+            'pihak2_nama' => 'required|string|max:255',
+            'pihak2_jabatan' => 'required|string|max:255',
+            'tempat' => 'required|string|max:100',
+            'tanggal' => 'nullable|string|max:100',
+            'sasaran' => 'required|array|min:1',
+            'sasaran.*.kode' => 'nullable|string|max:20',
+            'sasaran.*.uraian' => 'required|string|max:1000',
+            'sasaran.*.indikator' => 'required|array|min:1',
+            'sasaran.*.indikator.*.uraian' => 'required|string|max:1000',
+            'sasaran.*.indikator.*.target' => 'nullable|string|max:100',
+            'kegiatan' => 'array',
+            'kegiatan.*.uraian' => 'required|string|max:1000',
+            'kegiatan.*.anggaran' => 'integer|min:0',
+        ], [
+            'pihak1_nama.required' => 'Nama Pihak Pertama wajib diisi.',
+            'pihak1_jabatan.required' => 'Jabatan Pihak Pertama wajib diisi.',
+            'pihak2_nama.required' => 'Nama Pihak Kedua wajib diisi.',
+            'pihak2_jabatan.required' => 'Jabatan Pihak Kedua wajib diisi.',
+            'judul_jabatan.required' => 'Jabatan pada judul wajib diisi.',
+            'sasaran.required' => 'Tambahkan minimal satu sasaran program.',
+            'sasaran.min' => 'Tambahkan minimal satu sasaran program.',
+            'sasaran.*.uraian.required' => 'Uraian sasaran program wajib diisi.',
+            'sasaran.*.indikator.required' => 'Tiap sasaran program butuh minimal satu indikator kinerja.',
+            'sasaran.*.indikator.min' => 'Tiap sasaran program butuh minimal satu indikator kinerja.',
+            'sasaran.*.indikator.*.uraian.required' => 'Uraian indikator kinerja wajib diisi.',
+            'kegiatan.*.uraian.required' => 'Uraian kegiatan wajib diisi.',
+        ])->validate();
+
+        return [
+            'tahun' => (int) $data['tahun'],
+            'judul_jabatan' => trim($data['judul_jabatan']),
+            'pihak1_pejabat_id' => $data['pihak1_pejabat_id'] ?? null,
+            'pihak1_nama' => trim($data['pihak1_nama']),
+            'pihak1_jabatan' => trim($data['pihak1_jabatan']),
+            'pihak2_pejabat_id' => $data['pihak2_pejabat_id'] ?? null,
+            'pihak2_nama' => trim($data['pihak2_nama']),
+            'pihak2_jabatan' => trim($data['pihak2_jabatan']),
+            'tempat' => trim($data['tempat']),
+            'tanggal' => isset($data['tanggal']) ? trim($data['tanggal']) : null,
+            'sasaran' => $data['sasaran'],
+            'kegiatan' => $data['kegiatan'] ?? [],
+        ];
+    }
+
+    /** Ambil hanya kunci yang dikenal + trim teks. Baris yang benar-benar kosong dibuang. */
+    private function rapikanSasaran($sasaran): array
+    {
+        if (!is_array($sasaran)) {
+            return [];
+        }
+
+        $hasil = [];
+        foreach ($sasaran as $s) {
+            if (!is_array($s)) {
+                continue;
+            }
+
+            $indikator = [];
+            foreach ((array) ($s['indikator'] ?? []) as $ind) {
+                if (!is_array($ind)) {
+                    continue;
+                }
+                $u = trim((string) ($ind['uraian'] ?? ''));
+                $t = trim((string) ($ind['target'] ?? ''));
+                if ($u === '' && $t === '') {
+                    continue;
+                }
+                $indikator[] = ['uraian' => $u, 'target' => $t];
+            }
+
+            $kode = trim((string) ($s['kode'] ?? ''));
+            $uraian = trim((string) ($s['uraian'] ?? ''));
+            if ($kode === '' && $uraian === '' && !$indikator) {
+                continue;
+            }
+
+            $hasil[] = ['kode' => $kode, 'uraian' => $uraian, 'indikator' => $indikator];
+        }
+
+        return $hasil;
+    }
+
+    private function rapikanKegiatan($kegiatan): array
+    {
+        if (!is_array($kegiatan)) {
+            return [];
+        }
+
+        $hasil = [];
+        foreach ($kegiatan as $k) {
+            if (!is_array($k)) {
+                continue;
+            }
+            $u = trim((string) ($k['uraian'] ?? ''));
+            $a = (int) preg_replace('/\D/', '', (string) ($k['anggaran'] ?? ''));
+            if ($u === '' && $a === 0) {
+                continue;
+            }
+            $hasil[] = ['uraian' => $u, 'anggaran' => $a];
+        }
+
+        return $hasil;
+    }
+}

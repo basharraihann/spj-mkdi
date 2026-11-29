@@ -20,6 +20,8 @@ use App\Http\Controllers\NominatifController;
 use App\Http\Controllers\NominatifCustomController;
 use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PegawaiController;
+use App\Http\Controllers\PejabatController;
+use App\Http\Controllers\PerjanjianKinerjaController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UnduhMassalController;
 use App\Http\Controllers\UserController;
@@ -398,6 +400,41 @@ Route::middleware('auth')->group(function () {
             Route::post('google/putuskan', 'googlePutuskan')->name('google.putuskan');
         });
     Route::get('kalender/jadwal', [JadwalPegawaiController::class, 'index'])->name('kalender.jadwal');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Perjanjian Kinerja (Persuratan): semua akun (data dibatasi unit lewat BelongsToUnit)
+    | - Data Pejabat (pilihan Pihak Pertama/Kedua): kelola oleh role user, TU, admin
+    | - PDF biasa (GET) dan PDF berpassword (POST, password tidak disimpan)
+    | Route 'pejabat' ditaruh di atas route {pk} supaya tidak bentrok.
+    |--------------------------------------------------------------------------
+    */
+    Route::prefix('perjanjian-kinerja')
+        ->name('pk.')
+        ->group(function () {
+            Route::middleware('role:user,tu_unit,tu_sekretariat,admin,super_admin')
+                ->controller(PejabatController::class)
+                ->prefix('pejabat')
+                ->name('pejabat.')
+                ->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::post('/', 'store')->name('store');
+                    Route::put('{pejabat}', 'update')->whereNumber('pejabat')->name('update');
+                    Route::delete('{pejabat}', 'destroy')->whereNumber('pejabat')->name('destroy');
+                });
+
+            Route::controller(PerjanjianKinerjaController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('create', 'create')->name('create');
+                Route::post('/', 'store')->name('store');
+                Route::get('{pk}/edit', 'edit')->whereNumber('pk')->name('edit');
+                Route::put('{pk}', 'update')->whereNumber('pk')->name('update');
+                Route::delete('{pk}', 'destroy')->whereNumber('pk')->name('destroy');
+                Route::post('{pk}/duplikat', 'duplikat')->whereNumber('pk')->name('duplikat');
+                Route::get('{pk}/pdf', 'pdf')->whereNumber('pk')->name('pdf');
+                Route::post('{pk}/pdf-password', 'pdfPassword')->whereNumber('pk')->name('pdf-password');
+            });
+        });
 
     /*
     |--------------------------------------------------------------------------

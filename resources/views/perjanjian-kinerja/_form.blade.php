@@ -1,0 +1,455 @@
+{{--
+Form Perjanjian Kinerja + preview live (kolom kanan).
+Dipakai oleh create.blade.php dan edit.blade.php.
+
+Variabel: $pk, $pejabatList, $action, $method, $submitLabel
+Tabel lampiran (sasaran & kegiatan) dikelola Alpine lalu dikirim sebagai JSON
+lewat input tersembunyi sasaran_json & kegiatan_json.
+--}}
+@php
+    $dariOld = fn($key, $default) => old($key) !== null ? json_decode(old($key), true) : $default;
+
+    $awal = [
+        'tahun' => (int) old('tahun', $pk->tahun),
+        'judul' => (string) old('judul_jabatan', $pk->judul_jabatan),
+        'p1' => [
+            'id' => (string) old('pihak1_pejabat_id', $pk->pihak1_pejabat_id),
+            'nama' => (string) old('pihak1_nama', $pk->pihak1_nama),
+            'jabatan' => (string) old('pihak1_jabatan', $pk->pihak1_jabatan),
+        ],
+        'p2' => [
+            'id' => (string) old('pihak2_pejabat_id', $pk->pihak2_pejabat_id),
+            'nama' => (string) old('pihak2_nama', $pk->pihak2_nama),
+            'jabatan' => (string) old('pihak2_jabatan', $pk->pihak2_jabatan),
+        ],
+        'tempat' => (string) old('tempat', $pk->tempat ?? 'Jakarta'),
+        'tanggal' => (string) old('tanggal', $pk->tanggal),
+        'sasaran' => $dariOld('sasaran_json', $pk->sasaran ?? []) ?: [],
+        'kegiatan' => $dariOld('kegiatan_json', $pk->kegiatan ?? []) ?: [],
+    ];
+
+    $bolehKelolaPejabat = in_array(auth()->user()?->role, ['user', 'tu_unit', 'tu_sekretariat', 'admin', 'super_admin'], true);
+@endphp
+
+@include('perjanjian-kinerja._gaya')
+
+<div x-data="pkForm(@js($awal), @js($pejabatList), @js($ikuMaster ?? []))" x-init="mulai()" class="pk-grid">
+
+    {{-- ===================== KOLOM KIRI: FORM ===================== --}}
+    <form method="POST" action="{{ $action }}" class="space-y-5 min-w-0">
+        @csrf
+        @if ($method !== 'POST')
+            @method($method)
+        @endif
+
+        <input type="hidden" name="sasaran_json" :value="JSON.stringify(dataSasaran())">
+        <input type="hidden" name="kegiatan_json" :value="JSON.stringify(dataKegiatan())">
+
+        @if ($errors->any())
+            <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                <div class="font-semibold mb-1">Periksa kembali isian berikut:</div>
+                <ul class="list-disc pl-5 space-y-0.5">
+                    @foreach (collect($errors->all())->unique() as $err)
+                        <li>{{ $err }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        {{-- ---------- 1. Identitas dokumen ---------- --}}
+        <section class="pk-card">
+            <div class="pk-card-head">
+                <span class="pk-step">1</span>
+                <div>
+                    <h3>Identitas Dokumen</h3>
+                    <p>Judul otomatis mengikuti jabatan Pihak Pertama, bisa diubah.</p>
+                </div>
+            </div>
+
+            <div class="pk-row pk-row-3">
+                <label class="pk-field">
+                    <span>Tahun</span>
+                    <input type="number" name="tahun" x-model.number="tahun" min="2000" max="2100" required
+                        class="pk-input">
+                </label>
+                <label class="pk-field pk-span-2">
+                    <span>Jabatan pada judul</span>
+                    <input type="text" name="judul_jabatan" x-model="judul" @input="judulManual = true" required
+                        class="pk-input" placeholder="mis. Sekretaris Kementerian Koordinator Bidang Pangan">
+                    <small x-show="judulManual" x-cloak>
+                        Diisi manual.
+                        <button type="button" class="pk-link" @click="judulManual = false; judul = p1.jabatan">Ikuti
+                            jabatan Pihak Pertama</button>
+                    </small>
+                </label>
+            </div>
+        </section>
+
+        {{-- ---------- 2. Para pihak ---------- --}}
+        <section class="pk-card">
+            <div class="pk-card-head">
+                <span class="pk-step">2</span>
+                <div class="flex-1">
+                    <h3>Para Pihak</h3>
+                    <p>Pilih dari Data Pejabat (nama tanpa gelar), atau ketik manual.</p>
+                </div>
+                @if ($bolehKelolaPejabat)
+                    <a href="{{ route('pk.pejabat.index') }}" target="_blank" class="pk-link text-xs">Kelola Data
+                        Pejabat ↗</a>
+                @endif
+            </div>
+
+            @foreach ([1 => 'Pihak Pertama', 2 => 'Pihak Kedua'] as $no => $labelPihak)
+                @php $key = 'p' . $no; @endphp
+                <div class="pk-pihak">
+                    <div class="pk-pihak-label">
+                        <span>{{ $labelPihak }}</span>
+                        @if ($no === 2)
+                            <em>atasan Pihak Pertama</em>
+                        @endif
+                    </div>
+
+                    <label class="pk-field">
+                        <span>Pilih pejabat</span>
+                        <select name="pihak{{ $no }}_pejabat_id" class="js-searchable pk-input"
+                            @change="pilih({{ $no }}, $event.target.value)">
+                            <option value="">— Isi manual —</option>
+                            @foreach ($pejabatList as $pj)
+                                <option value="{{ $pj->id }}" @selected((string) $awal[$key]['id'] === (string) $pj->id)>
+                                    {{ $pj->nama }} — {{ $pj->jabatan }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </label>
+
+                    <div class="pk-row pk-row-2">
+                        <label class="pk-field">
+                            <span>Nama (tanpa gelar)</span>
+                            <input type="text" name="pihak{{ $no }}_nama" x-model="{{ $key }}.nama" required
+                                class="pk-input">
+                        </label>
+                        <label class="pk-field">
+                            <span>Jabatan</span>
+                            <input type="text" name="pihak{{ $no }}_jabatan" x-model="{{ $key }}.jabatan"
+                                @input="{{ $no === 1 ? 'ikutiJudul()' : '' }}" required class="pk-input">
+                        </label>
+                    </div>
+                </div>
+            @endforeach
+        </section>
+
+        {{-- ---------- 3. Sasaran program & indikator ---------- --}}
+        <section class="pk-card">
+            <div class="pk-card-head">
+                <span class="pk-step">3</span>
+                <div class="flex-1">
+                    <h3>Target Kinerja</h3>
+                    <p>Sasaran program → indikator kinerja → target tahunan. Nomor indikator otomatis.</p>
+                </div>
+            </div>
+
+            {{-- Isi cepat dari menu Master IKU (muncul kalau master IKU sudah ada isinya) --}}
+            <div class="pk-iku" x-show="tahunIku().length" x-cloak>
+                <div class="pk-iku-teks">
+                    <b>Ambil dari Master IKU</b>
+                    <span>Isi tabel di bawah dengan Sasaran Kegiatan &amp; IKU tahun terpilih, lalu tetap bisa diedit.</span>
+                </div>
+                <div class="pk-iku-aksi">
+                    <select x-model="ikuTahun" class="pk-input" aria-label="Tahun Master IKU">
+                        <template x-for="th in tahunIku()" :key="th">
+                            <option :value="th" x-text="'IKU ' + th"></option>
+                        </template>
+                    </select>
+                    <button type="button" class="pk-btn pk-btn-ghost pk-btn-sm" @click="isiDariIku()">Ambil</button>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <template x-for="(s, si) in sasaran" :key="s._k">
+                    <div class="pk-sasaran">
+                        <div class="pk-sasaran-top">
+                            <input type="text" x-model="s.kode" class="pk-input pk-kode" placeholder="SP.1"
+                                aria-label="Kode sasaran">
+                            <textarea x-model="s.uraian" rows="2" required class="pk-input pk-auto flex-1" x-init="$nextTick(() => tinggi($el))" @input="tinggi($el)"
+                                placeholder="Uraian sasaran program, mis. Terwujudnya Tata Kelola Kelembagaan ..."
+                                aria-label="Uraian sasaran"></textarea>
+                            <div class="pk-tools">
+                                <button type="button" class="pk-icon" title="Naik" @click="geser(sasaran, si, -1)"
+                                    :disabled="si === 0">↑</button>
+                                <button type="button" class="pk-icon" title="Turun" @click="geser(sasaran, si, 1)"
+                                    :disabled="si === sasaran.length - 1">↓</button>
+                                <button type="button" class="pk-icon pk-icon-del" title="Hapus sasaran"
+                                    @click="hapusSasaran(si)">✕</button>
+                            </div>
+                        </div>
+
+                        <div class="pk-ind-head">
+                            <span class="pk-ind-no">No</span>
+                            <span class="flex-1">Indikator kinerja</span>
+                            <span class="pk-ind-target">Target</span>
+                            <span class="pk-ind-aksi"></span>
+                        </div>
+                        <template x-for="(ind, ii) in s.indikator" :key="ind._k">
+                            <div class="pk-ind">
+                                <span class="pk-ind-no" x-text="nomorIndikator(si, ii)"></span>
+                                <textarea x-model="ind.uraian" rows="1" required class="pk-input pk-auto flex-1" x-init="$nextTick(() => tinggi($el))" @input="tinggi($el)"
+                                    placeholder="mis. Opini BPK atas Laporan Keuangan"
+                                    aria-label="Uraian indikator"></textarea>
+                                <input type="text" x-model="ind.target" class="pk-input pk-ind-target"
+                                    placeholder="WTP / 80%" aria-label="Target">
+                                <span class="pk-ind-aksi">
+                                    <button type="button" class="pk-icon pk-icon-del" title="Hapus indikator"
+                                        @click="hapusIndikator(si, ii)">✕</button>
+                                </span>
+                            </div>
+                        </template>
+                        <button type="button" class="pk-add pk-add-sm" @click="tambahIndikator(si)">+ Indikator</button>
+                    </div>
+                </template>
+            </div>
+
+            <button type="button" class="pk-add mt-3" @click="tambahSasaran()">+ Tambah Sasaran Program</button>
+        </section>
+
+        {{-- ---------- 4. Kegiatan & anggaran ---------- --}}
+        <section class="pk-card">
+            <div class="pk-card-head">
+                <span class="pk-step">4</span>
+                <div class="flex-1">
+                    <h3>Kegiatan &amp; Anggaran</h3>
+                    <p>Opsional. Kalau dikosongkan, tabel kegiatan tidak dicetak.</p>
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <template x-for="(k, ki) in kegiatan" :key="k._k">
+                    <div class="pk-keg">
+                        <span class="pk-ind-no" x-text="ki + 1"></span>
+                        <input type="text" x-model="k.uraian" required class="pk-input flex-1"
+                            placeholder="mis. Peningkatan Pelayanan Manajemen Kinerja, Data, dan Informasi"
+                            aria-label="Uraian kegiatan">
+                        <div class="pk-rp">
+                            <span>Rp</span>
+                            <input type="text" inputmode="numeric" x-model="k.anggaran"
+                                @input="k.anggaran = formatAngka($event.target.value)" class="pk-input"
+                                placeholder="0" aria-label="Anggaran">
+                        </div>
+                        <span class="pk-tools">
+                            <button type="button" class="pk-icon" title="Naik" @click="geser(kegiatan, ki, -1)"
+                                :disabled="ki === 0">↑</button>
+                            <button type="button" class="pk-icon pk-icon-del" title="Hapus kegiatan"
+                                @click="kegiatan.splice(ki, 1)">✕</button>
+                        </span>
+                    </div>
+                </template>
+            </div>
+
+            <div class="pk-total" x-show="kegiatan.length" x-cloak>
+                <span>Jumlah anggaran</span>
+                <b x-text="rupiah(totalAnggaran())"></b>
+            </div>
+
+            <button type="button" class="pk-add mt-3" @click="tambahKegiatan()">+ Tambah Kegiatan</button>
+        </section>
+
+        {{-- ---------- 5. Tempat & tanggal ---------- --}}
+        <section class="pk-card">
+            <div class="pk-card-head">
+                <span class="pk-step">5</span>
+                <div>
+                    <h3>Tempat &amp; Tanggal Tanda Tangan</h3>
+                    <p>Tulis "Januari 2026" untuk menyisakan ruang tanggal yang diisi tangan.</p>
+                </div>
+            </div>
+            <div class="pk-row pk-row-2">
+                <label class="pk-field">
+                    <span>Tempat</span>
+                    <input type="text" name="tempat" x-model="tempat" required class="pk-input">
+                </label>
+                <label class="pk-field">
+                    <span>Tanggal</span>
+                    <input type="text" name="tanggal" x-model="tanggal" class="pk-input"
+                        placeholder="Januari 2026">
+                </label>
+            </div>
+        </section>
+
+        {{-- ---------- Tombol ---------- --}}
+        <div class="pk-actions">
+            <a href="{{ route('pk.index') }}" class="pk-btn pk-btn-ghost">Kembali</a>
+            @if ($pk->exists)
+                <a href="{{ route('pk.pdf', $pk) }}" target="_blank" class="pk-btn pk-btn-ghost">Lihat PDF</a>
+            @endif
+            <button type="submit" class="pk-btn pk-btn-primary">{{ $submitLabel }}</button>
+        </div>
+        @if ($pk->exists)
+            <p class="text-xs text-gray-400 text-right" style="margin-top: -.75rem;">PDF memakai data yang sudah disimpan.</p>
+        @endif
+    </form>
+
+    {{-- ===================== KOLOM KANAN: PREVIEW ===================== --}}
+    @include('perjanjian-kinerja._preview')
+</div>
+
+<script>
+    // Komponen Alpine form PK. Didefinisikan global sebelum Alpine.start() (app.js dimuat sebagai module).
+    window.pkForm = function (awal, pejabat, ikuMaster) {
+        let urut = 0;
+        const k = () => ++urut;
+        const nf = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+        const digit = (v) => String(v ?? '').replace(/\D/g, '');
+
+        return {
+            pejabat: pejabat || [],
+            ikuMaster: (ikuMaster && !Array.isArray(ikuMaster)) ? ikuMaster : {},
+            ikuTahun: '',
+            tahun: awal.tahun,
+            judul: awal.judul || '',
+            judulManual: false,
+            p1: awal.p1,
+            p2: awal.p2,
+            tempat: awal.tempat || 'Jakarta',
+            tanggal: awal.tanggal || '',
+            sasaran: [],
+            kegiatan: [],
+
+            mulai() {
+                this.sasaran = (awal.sasaran || []).map((s) => ({
+                    _k: k(),
+                    kode: s.kode || '',
+                    uraian: s.uraian || '',
+                    indikator: (s.indikator || []).map((i) => ({ _k: k(), uraian: i.uraian || '', target: i.target || '' })),
+                }));
+                this.sasaran.forEach((s) => { if (!s.indikator.length) s.indikator.push(this.indikatorBaru()); });
+                if (!this.sasaran.length) this.tambahSasaran();
+
+                this.kegiatan = (awal.kegiatan || []).map((g) => ({
+                    _k: k(),
+                    uraian: g.uraian || '',
+                    // 0 ditampilkan kosong supaya ketikan baru tidak menempel ke "0"
+                    anggaran: Number(g.anggaran) ? this.formatAngka(g.anggaran) : '',
+                }));
+
+                // Tahun Master IKU default = tahun PK kalau ada, kalau tidak tahun terbaru
+                const th = this.tahunIku();
+                this.ikuTahun = th.includes(String(this.tahun)) ? String(this.tahun) : (th[0] || '');
+                this.$watch('tahun', (v) => { if (this.tahunIku().includes(String(v))) this.ikuTahun = String(v); });
+
+                // Judul dianggap manual kalau beda dengan jabatan Pihak Pertama
+                this.judulManual = !!this.judul && this.judul !== this.p1.jabatan;
+                if (!this.judul) this.judul = this.p1.jabatan || '';
+            },
+
+            // ---------- pihak ----------
+            pilih(no, id) {
+                const pihak = no === 1 ? this.p1 : this.p2;
+                pihak.id = id;
+                const pj = this.pejabat.find((p) => String(p.id) === String(id));
+                if (!pj) return; // "Isi manual": nama/jabatan dibiarkan
+                pihak.nama = pj.nama;
+                pihak.jabatan = pj.jabatan;
+                if (no === 1) this.ikutiJudul();
+            },
+            ikutiJudul() {
+                if (!this.judulManual) this.judul = this.p1.jabatan;
+            },
+
+            // ---------- sasaran & indikator ----------
+            indikatorBaru() { return { _k: k(), uraian: '', target: '' }; },
+            tambahSasaran() {
+                this.sasaran.push({ _k: k(), kode: 'SP.' + (this.sasaran.length + 1), uraian: '', indikator: [this.indikatorBaru()] });
+            },
+            async hapusSasaran(si) {
+                const s = this.sasaran[si];
+                const terisi = s.uraian.trim() || s.indikator.some((i) => i.uraian.trim());
+                if (terisi) {
+                    const o = { judul: 'Hapus sasaran program?', pesan: 'Indikator di dalamnya ikut terhapus dari form.', varian: 'merah', teksOk: 'Hapus' };
+                    const ok = window.appDialog ? await window.appDialog.confirm(o) : window.confirm(o.judul);
+                    if (!ok) return;
+                }
+                const idx = this.sasaran.indexOf(s);
+                if (idx > -1) this.sasaran.splice(idx, 1);
+                if (!this.sasaran.length) this.tambahSasaran();
+            },
+            tambahIndikator(si) { this.sasaran[si].indikator.push(this.indikatorBaru()); },
+            hapusIndikator(si, ii) {
+                const list = this.sasaran[si].indikator;
+                list.splice(ii, 1);
+                if (!list.length) list.push(this.indikatorBaru());
+            },
+            nomorIndikator(si, ii) {
+                let n = 0;
+                for (let i = 0; i < si; i++) n += this.sasaran[i].indikator.length;
+                return n + ii + 1;
+            },
+            geser(list, i, arah) {
+                const j = i + arah;
+                if (j < 0 || j >= list.length) return;
+                const [item] = list.splice(i, 1);
+                list.splice(j, 0, item);
+            },
+
+            // Baris tabel lampiran (preview) dalam bentuk datar supaya rowspan gampang
+            get barisTarget() {
+                const out = [];
+                let no = 0;
+                this.sasaran.forEach((s) => {
+                    s.indikator.forEach((ind, ii) => {
+                        no++;
+                        out.push({ key: s._k + '-' + ind._k, awal: ii === 0, n: s.indikator.length, s, ind, no });
+                    });
+                });
+                return out;
+            },
+
+            // ---------- master IKU ----------
+            tahunIku() { return Object.keys(this.ikuMaster).sort((a, b) => b - a); },
+            async isiDariIku() {
+                const data = this.ikuMaster[this.ikuTahun] || [];
+                if (!data.length) return;
+                const terisi = this.sasaran.some((s) => s.uraian.trim() || s.indikator.some((i) => i.uraian.trim()));
+                if (terisi) {
+                    const o = {
+                        judul: 'Ganti isi Target Kinerja?',
+                        pesan: 'Sasaran & indikator di form akan diganti dengan Master IKU ' + this.ikuTahun + '. Kegiatan & anggaran tidak berubah.',
+                        teksOk: 'Ganti',
+                    };
+                    const ok = window.appDialog ? await window.appDialog.confirm(o) : window.confirm(o.judul);
+                    if (!ok) return;
+                }
+                this.sasaran = data.map((s) => ({
+                    _k: k(),
+                    kode: s.kode || '',
+                    uraian: s.uraian || '',
+                    indikator: (s.indikator || []).map((i) => ({ _k: k(), uraian: i.uraian || '', target: i.target || '' })),
+                }));
+            },
+
+            // ---------- kegiatan ----------
+            tambahKegiatan() { this.kegiatan.push({ _k: k(), uraian: '', anggaran: '' }); },
+            formatAngka(v) { const d = digit(v); return d === '' ? '' : nf.format(Number(d)); },
+            angka(v) { return Number(digit(v) || 0); },
+            totalAnggaran() { return this.kegiatan.reduce((t, g) => t + this.angka(g.anggaran), 0); },
+            rupiah(n) { return 'Rp' + nf.format(Math.round(Number(n) || 0)) + ',-'; },
+
+            // Textarea ikut tinggi isinya
+            tinggi(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; },
+
+            // ---------- preview ----------
+            upper(s) { return String(s || '').toLocaleUpperCase('id-ID'); },
+            tanggalKosong() { return !/^\s*\d/.test(this.tanggal || ''); },
+
+            // ---------- kirim ----------
+            dataSasaran() {
+                return this.sasaran.map((s) => ({
+                    kode: s.kode,
+                    uraian: s.uraian,
+                    indikator: s.indikator.map((i) => ({ uraian: i.uraian, target: i.target })),
+                }));
+            },
+            dataKegiatan() {
+                return this.kegiatan.map((g) => ({ uraian: g.uraian, anggaran: this.angka(g.anggaran) }));
+            },
+        };
+    };
+</script>
