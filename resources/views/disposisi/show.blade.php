@@ -23,11 +23,11 @@
         $tgl = fn($d) => $d ? $d->translatedFormat('d M Y') : '–';
 
         // Gaya input, sama dengan form input surat
-        $dasar = 'block w-full rounded-lg bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 border shadow-none outline-none transition focus:ring-4';
+        $dasar = 'block w-full rounded-xl bg-white px-4 py-3 text-base text-slate-900 placeholder:text-slate-400 border shadow-none outline-none transition focus:ring-4';
         $normal = 'border-slate-300 hover:border-slate-400 focus:border-blue-500 focus:ring-blue-100';
         $salah = 'border-red-400 focus:border-red-500 focus:ring-red-100';
-        $lbl = 'block text-sm font-medium text-slate-700 mb-1.5';
-        $galat = 'mt-1.5 text-xs text-red-600';
+        $lbl = 'block text-sm font-medium text-slate-700 mb-2';
+        $galat = 'mt-1.5 text-sm text-red-600';
         $wajib = '<span class="text-red-500" aria-hidden="true">*</span>';
 
         // Form mana yang dibuka lagi setelah validasi gagal
@@ -35,6 +35,9 @@
         $idLama = (int) old('_disposisi');
 
         $selesai = $surat->status === 'selesai';
+
+        // Eselon II tidak perlu mengisi laporan tindak lanjut (untuk sekarang)
+        $bolehSelesai = auth()->user()->role !== \App\Models\User::ROLE_ESELON2;
     @endphp
 
     <div class="py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
@@ -43,6 +46,204 @@
             <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
                 role="status">{{ session('success') }}</div>
         @endif
+
+        {{-- ============ Tindakan saya (lebar penuh di atas) ============ --}}
+        @foreach ($milikSaya as $m)
+            @php
+                $formIni = $idLama === $m->id;
+                // Tanpa instruksi = permohonan dari TU ke Eselon II; berisi instruksi = penunjukan ke bawahan
+                $permohonan = $m->permohonan;
+                $edit = $m->status === 'diteruskan';
+                // Form tertutup saat halaman dibuka; baru terbuka kalau tombol diklik
+                // atau form ini baru gagal validasi (dibuka lagi supaya error terlihat)
+                $aksiAwal = $formIni ? $formLama : '';
+            @endphp
+            <section x-data="{ aksi: @js($aksiAwal) }"
+                class="rounded-2xl border border-slate-200 border-t-4 border-t-blue-600 bg-white shadow-sm">
+
+                {{-- Kepala + tindakan, satu baris padat --}}
+                <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+                    <div class="flex min-w-0 flex-1 items-center gap-3.5">
+                        <x-avatar :user="$m->dari" class="h-10 w-10 text-xs" />
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span
+                                    class="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-blue-700 ring-1 ring-inset ring-blue-100">
+                                    {{ $permohonan ? 'Permohonan disposisi' : 'Penunjukan disposisi' }}
+                                </span>
+                                @if ($m->batas_waktu)
+                                    <span
+                                        class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset {{ $m->terlambat ? 'bg-red-50 text-red-700 ring-red-200' : 'bg-slate-50 text-slate-600 ring-slate-200' }}">
+                                        Batas {{ $m->batas_waktu->translatedFormat('d M Y') }}{{ $m->terlambat ? ' · terlambat' : '' }}
+                                    </span>
+                                @endif
+                            </div>
+                            <p class="mt-1 truncate text-[15px] text-slate-700">
+                                {{ $permohonan ? 'Diajukan oleh' : 'Ditunjuk oleh' }}
+                                <span class="font-semibold text-slate-900">{{ $m->dari?->name ?? '-' }}</span>
+                                <span class="text-slate-400">·</span>
+                                <span class="text-slate-500">{{ $surat->perihal }}</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    {{-- Tombol tindakan kecil --}}
+                    <div class="flex flex-none gap-2">
+                        @if ($bolehTeruskan)
+                            <button type="button" @click="aksi = aksi === 'teruskan' ? '' : 'teruskan'"
+                                :class="aksi === 'teruskan' ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 bg-white text-slate-800 hover:bg-blue-50'"
+                                class="inline-flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M5 12h14M13 6l6 6-6 6" />
+                                </svg>
+                                {{ $edit ? 'Ubah disposisi' : 'Teruskan' }}
+                            </button>
+                        @endif
+
+                        @if ($bolehSelesai)
+                            <button type="button" @click="aksi = aksi === 'selesai' ? '' : 'selesai'"
+                                :class="aksi === 'selesai' ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 bg-white text-slate-800 hover:bg-emerald-50'"
+                                class="inline-flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M5 13l4 4L19 7" />
+                                </svg>
+                                Selesaikan
+                            </button>
+                        @endif
+                    </div>
+                </div>
+
+                {{-- Instruksi / catatan: hanya tampil kalau ada isinya --}}
+                @if ((!$permohonan && count($m->instruksi_label)) || $m->catatan)
+                    <div class="space-y-2 border-t border-slate-100 px-4 py-3">
+                        @if (!$permohonan && count($m->instruksi_label))
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-xs font-semibold text-slate-500">Instruksi untuk Anda:</span>
+                                @foreach ($m->instruksi_label as $ins)
+                                    <span
+                                        class="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-800 ring-1 ring-inset ring-blue-100">{{ $ins }}</span>
+                                @endforeach
+                            </div>
+                        @endif
+                        @if ($m->catatan)
+                            <p
+                                class="whitespace-pre-line rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+                                {{ $m->catatan }}</p>
+                        @endif
+                    </div>
+                @endif
+
+                {{-- Form teruskan (mode ubah kalau sudah pernah diteruskan) --}}
+                @if ($bolehTeruskan)
+                    @php
+                        $idPenerima = fn($c) => $c->pluck('kepada_user_id')->map(fn($i) => (int) $i);
+                        $anakSaya = $surat->disposisi->where('parent_id', $m->id);
+                        $anakBisaUbah = $anakSaya->whereIn('status', ['baru', 'dibaca']);
+                        $acuan = $anakBisaUbah->first() ?? $anakSaya->first();
+                        $awal = $edit ? [
+                            'kepada' => $idPenerima($anakBisaUbah)->values()->all(),
+                            'instruksi' => (array) ($acuan?->instruksi ?? []),
+                            'catatan' => $acuan?->catatan,
+                            'batas_waktu' => $acuan?->batas_waktu?->format('Y-m-d'),
+                        ] : [];
+                        // Terkunci: sudah punya disposisi dan bukan penerima yang masih bisa saya ubah
+                        $sudahDapat = $idPenerima($surat->disposisi)->diff($idPenerima($anakBisaUbah))->values()->all();
+                        $barusan = session()->hasOldInput();
+                    @endphp
+
+                    <form x-show="aksi === 'teruskan'" x-cloak method="POST"
+                        action="{{ $edit ? route('disposisi.teruskan.ubah', $m) : route('disposisi.teruskan', $m) }}"
+                        class="space-y-4 border-t border-slate-100 p-4">
+                        @csrf
+                        @if ($edit) @method('PUT') @endif
+                        <input type="hidden" name="_aksi" value="teruskan">
+                        <input type="hidden" name="_disposisi" value="{{ $m->id }}">
+
+                        @if ($edit)
+                            <p class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                                Disposisi ini sudah Anda teruskan. Lepas pilihan untuk menarik penerima (hanya yang belum
+                                memproses), atau pilih penerima baru untuk menambahkan.
+                            </p>
+                        @endif
+
+                        <div class="grid gap-4 lg:grid-cols-2">
+                            @if (auth()->user()->role === \App\Models\User::ROLE_ESELON2)
+                                <label class="flex min-h-[3.25rem] w-full cursor-pointer items-center justify-between gap-4 rounded-lg border border-slate-300 bg-white px-4 py-2.5 transition hover:border-blue-300 lg:mt-7">
+                                    <span class="min-w-0">
+                                        <span class="block text-sm font-semibold text-slate-900">Saya ikut hadir / menangani</span>
+                                        <span class="block truncate text-xs text-slate-500">Anda tetap tercatat bersama staf yang ditunjuk</span>
+                                    </span>
+                                    <input type="checkbox" name="ikut" value="1" @checked($barusan ? old('ikut') : $m->ikut)
+                                        class="h-5 w-5 flex-none rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                                </label>
+                            @endif
+
+                            @include('disposisi._iku', [
+                                'ikuDaftar' => $ikuDaftar ?? collect(),
+                                'ikuNilai' => $surat->iku_id ?: ($surat->non_iku ? 'non' : ''),
+                                'ikuWajib' => !$surat->iku_id && !$surat->non_iku,
+                                'ikuId' => 'iku-' . $m->id,
+                                'ikuGalat' => $formIni,
+                            ])
+                        </div>
+
+                        @include('disposisi._tujuan', [
+                            'idForm' => 'teruskan-' . $m->id,
+                            'sudahDapat' => $sudahDapat,
+                            'awal' => $awal,
+                            'pakaiOld' => $formIni,
+                            'edit' => $edit,
+                            'tombol' => $edit ? 'Simpan perubahan' : 'Kirim disposisi',
+                        ])
+                    </form>
+                @endif
+
+                {{-- Form selesai (tidak untuk Eselon II) --}}
+                @if ($bolehSelesai)
+                    <form x-show="aksi === 'selesai'" x-cloak method="POST"
+                        action="{{ route('disposisi.selesai', $m) }}" enctype="multipart/form-data"
+                        class="space-y-4 border-t border-slate-100 p-4">
+                        @csrf
+                        <input type="hidden" name="_aksi" value="selesai">
+                        <input type="hidden" name="_disposisi" value="{{ $m->id }}">
+                        <div>
+                            <label for="laporan-{{ $m->id }}" class="{{ $lbl }}">Laporan tindak lanjut
+                                {!! $wajib !!}</label>
+                            <textarea id="laporan-{{ $m->id }}" name="laporan" rows="3"
+                                class="{{ $dasar }} {{ $formIni && $errors->has('laporan') ? $salah : $normal }}"
+                                placeholder="Apa yang sudah dikerjakan atau hasilnya">{{ $formIni ? old('laporan') : '' }}</textarea>
+                            @if ($formIni)
+                                @error('laporan')
+                                <p class="{{ $galat }}">{{ $message }}</p> @enderror
+                            @endif
+                        </div>
+                        <div>
+                            <label for="file-{{ $m->id }}" class="{{ $lbl }}">Lampiran <span
+                                    class="font-normal text-slate-400">(opsional, maks 10 MB)</span></label>
+                            <input id="file-{{ $m->id }}" type="file" name="file"
+                                accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                                class="block w-full rounded-xl border border-slate-300 bg-white text-sm text-slate-600 file:mr-3 file:cursor-pointer file:border-0 file:bg-emerald-50 file:px-4 file:py-3 file:text-sm file:font-medium file:text-emerald-700 hover:file:bg-emerald-100">
+                            @if ($formIni)
+                                @error('file')
+                                <p class="{{ $galat }}">{{ $message }}</p> @enderror
+                            @endif
+                        </div>
+                        @if ($m->status === 'diteruskan')
+                            <p class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                                Disposisi ini sudah Anda teruskan. Menyelesaikan berarti Anda menutup bagian Anda.
+                            </p>
+                        @endif
+                        <div class="flex justify-end">
+                            <button
+                                class="inline-flex h-11 items-center justify-center rounded-xl bg-emerald-600 px-8 text-sm font-semibold text-white transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200">Tandai
+                                selesai</button>
+                        </div>
+                    </form>
+                @endif
+            </section>
+        @endforeach
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
 
@@ -75,15 +276,18 @@
                                 'Diterima' => $tgl($surat->tanggal_terima),
                                 'Nomor agenda' => $surat->nomor_agenda ?: '–',
                                 'Lampiran' => $surat->lampiran ?: '–',
+                                'IKU' => $ikuSurat
+                                    ? 'IKU ' . $ikuSurat->nomor . ' · ' . $ikuSurat->nama . ($ikuSurat->sasaran ? ' (' . $ikuSurat->sasaran->kode . ')' : '')
+                                    : ($surat->non_iku ? 'Non-IKU' : 'Belum ditentukan'),
                                 'Jadwal' => $surat->tanggal_kegiatan
                                     ? $tgl($surat->tanggal_kegiatan) . ($surat->waktu_label ? ', ' . $surat->waktu_label : '') . ($surat->tempat ? ' · ' . $surat->tempat : '')
                                     : '–',
                                 'Dicatat oleh' => ($surat->pembuat?->name ?? '-') . ($surat->unit ? ' · ' . $surat->unit->nama : ''),
                             ] as $k => $v)
-                            <div class="flex gap-4 py-2.5">
-                                <dt class="w-28 shrink-0 text-slate-500">{{ $k }}</dt>
-                                <dd class="min-w-0 break-words text-slate-900">{{ $v }}</dd>
-                            </div>
+                                <div class="flex gap-4 py-2.5">
+                                    <dt class="w-28 shrink-0 text-slate-500">{{ $k }}</dt>
+                                    <dd class="min-w-0 break-words text-slate-900">{{ $v }}</dd>
+                                </div>
                         @endforeach
                     </dl>
 
@@ -223,172 +427,8 @@
                 </section>
             </div>
 
-            {{-- ============ Kanan: permohonan/penunjukan saya + feedback + alur ============ --}}
+            {{-- ============ Kanan: feedback + alur ============ --}}
             <div class="min-w-0 space-y-6 lg:col-span-2">
-
-                {{-- Permohonan (dari TU) atau penunjukan (dari Eselon II) disposisi untuk saya --}}
-                @foreach ($milikSaya as $m)
-                    @php
-                        $formIni = $idLama === $m->id;
-                        // Tanpa instruksi = permohonan dari TU ke Eselon II; berisi instruksi = penunjukan ke bawahan
-                        $permohonan = $m->permohonan;
-                    @endphp
-                    <section x-data="{ aksi: @js($formIni ? $formLama : '') }"
-                        class="rounded-2xl border border-slate-200 border-t-4 border-t-blue-600 bg-white">
-                        <div class="flex flex-wrap items-start justify-between gap-4 p-6">
-                            <div class="flex min-w-0 flex-1 items-start gap-3">
-                                <x-avatar :user="$m->dari" class="h-11 w-11 text-sm" />
-                                <div class="min-w-0">
-                                    <p class="text-xs font-semibold uppercase tracking-wide text-blue-700">
-                                        {{ $permohonan ? 'Permohonan disposisi' : 'Penunjukan disposisi' }}</p>
-                                    <p class="mt-0.5 text-sm text-slate-700">
-                                        {{ $permohonan ? 'Diajukan oleh' : 'Ditunjuk oleh' }} <span
-                                            class="font-semibold text-slate-900">{{ $m->dari?->name ?? '-' }}</span>
-                                    </p>
-                                    @if ($m->batas_waktu)
-                                        <p
-                                            class="mt-1 inline-flex items-center gap-1.5 text-xs {{ $m->terlambat ? 'font-semibold text-red-600' : 'text-slate-500' }}">
-                                            <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-                                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                                stroke-linejoin="round">
-                                                <circle cx="12" cy="12" r="10" />
-                                                <path d="M12 6v6l4 2" />
-                                            </svg>
-                                            Batas waktu
-                                            {{ $m->batas_waktu->translatedFormat('d M Y') }}{{ $m->terlambat ? ' (terlambat)' : '' }}
-                                        </p>
-                                    @endif
-                                </div>
-                            </div>
-
-                            <div class="flex flex-wrap gap-2">
-                                @if ($bolehTeruskan)
-                                    <button type="button" @click="aksi = aksi === 'teruskan' ? '' : 'teruskan'"
-                                        :class="aksi === 'teruskan' ? 'border-blue-600 bg-blue-600 text-white' : 'border-blue-200 bg-white text-blue-700 hover:bg-blue-50'"
-                                        class="rounded-lg border px-4 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-100">{{ $m->status === 'diteruskan' ? 'Ubah disposisi' : 'Teruskan' }}</button>
-                                @endif
-                                <button type="button" @click="aksi = aksi === 'selesai' ? '' : 'selesai'"
-                                    :class="aksi === 'selesai' ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50'"
-                                    class="rounded-lg border px-4 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100">Selesaikan</button>
-                            </div>
-                        </div>
-
-                        @if (count($m->instruksi_label) || $m->catatan)
-                            <div class="space-y-3 border-t border-slate-100 px-6 py-4">
-                                @if (count($m->instruksi_label))
-                                    <div class="flex flex-wrap gap-1.5">
-                                        @foreach ($m->instruksi_label as $ins)
-                                            <span
-                                                class="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-800 ring-1 ring-inset ring-blue-100">{{ $ins }}</span>
-                                        @endforeach
-                                    </div>
-                                @endif
-                                @if ($m->catatan)
-                                    <p
-                                        class="whitespace-pre-line rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 text-sm text-slate-700">
-                                        {{ $m->catatan }}</p>
-                                @endif
-                            </div>
-                        @endif
-
-                        {{-- Form teruskan (mode ubah kalau sudah pernah diteruskan) --}}
-                        @if ($bolehTeruskan)
-                            @php
-                                $edit = $m->status === 'diteruskan';
-                                $idPenerima = fn($c) => $c->pluck('kepada_user_id')->map(fn($i) => (int) $i);
-                                $anakSaya = $surat->disposisi->where('parent_id', $m->id);
-                                $anakBisaUbah = $anakSaya->whereIn('status', ['baru', 'dibaca']);
-                                $acuan = $anakBisaUbah->first() ?? $anakSaya->first();
-                                $awal = $edit ? [
-                                    'kepada' => $idPenerima($anakBisaUbah)->values()->all(),
-                                    'instruksi' => (array) ($acuan?->instruksi ?? []),
-                                    'catatan' => $acuan?->catatan,
-                                    'batas_waktu' => $acuan?->batas_waktu?->format('Y-m-d'),
-                                ] : [];
-                                // Terkunci: sudah punya disposisi dan bukan penerima yang masih bisa saya ubah
-                                $sudahDapat = $idPenerima($surat->disposisi)->diff($idPenerima($anakBisaUbah))->values()->all();
-                                $barusan = session()->hasOldInput();
-                            @endphp
-
-                            <form x-show="aksi === 'teruskan'" x-cloak method="POST"
-                                action="{{ $edit ? route('disposisi.teruskan.ubah', $m) : route('disposisi.teruskan', $m) }}"
-                                class="space-y-4 border-t border-slate-100 p-6">
-                                @csrf
-                                @if ($edit) @method('PUT') @endif
-                                <input type="hidden" name="_aksi" value="teruskan">
-                                <input type="hidden" name="_disposisi" value="{{ $m->id }}">
-
-                                @if ($edit)
-                                    <p class="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800">
-                                        Disposisi ini sudah Anda teruskan. Lepas centang untuk menarik penerima (hanya yang belum
-                                        memproses), atau centang untuk menambah penerima baru.
-                                    </p>
-                                @endif
-
-                                @if (auth()->user()->role === \App\Models\User::ROLE_ESELON2)
-                                    <label
-                                        class="flex cursor-pointer items-center gap-2.5 rounded-lg border border-blue-100 bg-blue-50/60 px-3.5 py-2.5 text-sm text-slate-700">
-                                        <input type="checkbox" name="ikut" value="1" @checked($barusan ? old('ikut') : $m->ikut)
-                                            class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-                                        Saya ikut (hadir / menangani bersama staf)
-                                    </label>
-                                @endif
-
-                                @include('disposisi._tujuan', [
-                                    'idForm' => 'teruskan-' . $m->id,
-                                    'sudahDapat' => $sudahDapat,
-                                    'awal' => $awal,
-                                ])
-
-                                <div class="flex justify-end">
-                                    <button
-                                        class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200">{{ $edit ? 'Simpan perubahan' : 'Kirim disposisi' }}</button>
-                                </div>
-                            </form>
-                        @endif
-
-                        {{-- Form selesai --}}
-                        <form x-show="aksi === 'selesai'" x-cloak method="POST"
-                            action="{{ route('disposisi.selesai', $m) }}" enctype="multipart/form-data"
-                            class="space-y-4 border-t border-slate-100 p-6">
-                            @csrf
-                            <input type="hidden" name="_aksi" value="selesai">
-                            <input type="hidden" name="_disposisi" value="{{ $m->id }}">
-                            <div>
-                                <label for="laporan-{{ $m->id }}" class="{{ $lbl }}">Laporan tindak lanjut
-                                    {!! $wajib !!}</label>
-                                <textarea id="laporan-{{ $m->id }}" name="laporan" rows="3"
-                                    class="{{ $dasar }} {{ $formIni && $errors->has('laporan') ? $salah : $normal }}"
-                                    placeholder="Apa yang sudah dikerjakan atau hasilnya">{{ $formIni ? old('laporan') : '' }}</textarea>
-                                @if ($formIni)
-                                    @error('laporan')
-                                    <p class="{{ $galat }}">{{ $message }}</p> @enderror
-                                @endif
-                            </div>
-                            <div>
-                                <label for="file-{{ $m->id }}" class="{{ $lbl }}">Lampiran <span
-                                        class="font-normal text-slate-400">(opsional, maks 10 MB)</span></label>
-                                <input id="file-{{ $m->id }}" type="file" name="file"
-                                    accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-                                    class="block w-full rounded-lg border border-slate-300 bg-white text-sm text-slate-600 file:mr-3 file:cursor-pointer file:border-0 file:bg-emerald-50 file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-emerald-700 hover:file:bg-emerald-100">
-                                @if ($formIni)
-                                    @error('file')
-                                    <p class="{{ $galat }}">{{ $message }}</p> @enderror
-                                @endif
-                            </div>
-                            @if ($m->status === 'diteruskan')
-                                <p class="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800">
-                                    Disposisi ini sudah Anda teruskan. Menyelesaikan berarti Anda menutup bagian Anda.
-                                </p>
-                            @endif
-                            <div class="flex justify-end">
-                                <button
-                                    class="inline-flex items-center justify-center rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200">Tandai
-                                    selesai</button>
-                            </div>
-                        </form>
-                    </section>
-                @endforeach
 
                 {{-- Feedback --}}
                 <section class="rounded-2xl border border-slate-200 bg-white" aria-labelledby="judul-feedback">
@@ -441,7 +481,7 @@
                             @error('isi')
                             <p class="{{ $galat }}">{{ $message }}</p> @enderror
                             <div class="flex flex-wrap items-center justify-between gap-3">
-                                @if ($milikSaya->isNotEmpty())
+                                @if ($milikSaya->isNotEmpty() && $bolehSelesai)
                                     <label class="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
                                         <input type="checkbox" name="tandai_selesai" value="1"
                                             class="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">

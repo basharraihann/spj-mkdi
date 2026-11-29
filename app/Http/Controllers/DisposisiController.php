@@ -6,6 +6,8 @@ use App\Models\Disposisi;
 use App\Models\DisposisiSurat;
 use App\Models\DisposisiFeedback;
 use App\Notifications\DisposisiBaru;
+use App\Models\Iku;
+use App\Models\SasaranKegiatan;
 use App\Models\User;
 use App\Services\GoogleKalenderService;
 use App\Services\BebanAgenda;
@@ -15,6 +17,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Modul Disposisi (Persuratan).
@@ -131,6 +134,7 @@ class DisposisiController extends Controller
 
         return view('disposisi.create', [
             'es2' => $this->daftarEs2($request->user()),
+            'ikuDaftar' => SasaranKegiatan::pilihan(),
         ]);
     }
 
@@ -158,7 +162,9 @@ class DisposisiController extends Controller
             'link_daring' => ['nullable', 'url', 'starts_with:http://,https://', 'max:500'],
         ] + $this->aturanCatat($user));
 
-        [$surat, $baru] = DB::transaction(function () use ($request, $data, $user) {
+        $iku = $this->bacaIku($request, null, false);
+
+        [$surat, $baru] = DB::transaction(function () use ($request, $data, $user, $iku) {
             $surat = DisposisiSurat::create([
                 'unit_id' => $user->unit_id,
                 'nomor_agenda' => $data['nomor_agenda'] ?? null,
@@ -181,6 +187,9 @@ class DisposisiController extends Controller
                 'link_berkas' => $data['link_berkas'] ?? null,
             ]);
 
+            // Usulan IKU dari TU (boleh kosong; Eselon II yang menetapkan saat meneruskan)
+            $this->simpanIku($surat, $iku, $user);
+
             // Disposisi pertama TU -> Eselon II (tanpa instruksi)
             $baru = $this->kirim($surat, null, $user, $data);
 
@@ -199,7 +208,10 @@ class DisposisiController extends Controller
     {
         abort_unless($this->bolehUbah($request->user(), $surat), 403, 'Anda tidak berhak mengubah surat ini.');
 
-        return view('disposisi.edit', compact('surat'));
+        return view('disposisi.edit', [
+            'surat' => $surat,
+            'ikuDaftar' => SasaranKegiatan::pilihan(null, $surat->iku_id),
+        ]);
     }
 
     /**
@@ -228,6 +240,8 @@ class DisposisiController extends Controller
             'jenis' => ['nullable', Rule::in(array_keys(JadwalPegawaiController::JENIS))],
             'link_daring' => ['nullable', 'url', 'starts_with:http://,https://', 'max:500'],
         ]);
+
+        $iku = $this->bacaIku($request, $surat, false);
 
         // Jam disimpan "HH:MM:SS" (sama dengan isi database) supaya perubahan terdeteksi dengan benar
         $jam = fn($v) => $v ? substr((string) $v, 0, 5) . ':00' : null;
@@ -259,8 +273,12 @@ class DisposisiController extends Controller
             return $kunci;
         });
 
+        // IKU tidak memengaruhi event Google, jadi disimpan terpisah dari $isi
+        $ikuBerubah = $this->simpanIku($surat, $iku, $request->user());
+
         if (!$berubah) {
-            return redirect()->route('disposisi.show', $surat)->with('success', 'Tidak ada perubahan.');
+            return redirect()->route('disposisi.show', $surat)
+                ->with('success', $ikuBerubah ? 'IKU surat disimpan.' : 'Tidak ada perubahan.');
         }
 
         // Hanya kalau ada yang tampil di event Google
@@ -328,6 +346,9 @@ class DisposisiController extends Controller
             'posisi' => $this->posisiSekarang($semua),
             'milikSaya' => $milikSaya,
             'penerima' => $penerima,
+            // IKU: daftar pilihan (untuk form teruskan) dan tag yang terpasang di surat
+            'ikuDaftar' => $penerima->isNotEmpty() ? SasaranKegiatan::pilihan(null, $surat->iku_id) : collect(),
+            'ikuSurat' => $surat->iku_id ? Iku::with('sasaran')->find($surat->iku_id) : null,
             // Agenda lain tiap calon penerima di hari kegiatan surat ini (untuk peringatan bentrok)
             'beban' => $penerima->isNotEmpty() ? BebanAgenda::untukSurat($surat, $penerima->pluck('id')->all()) : [],
             'bolehHapus' => $this->bolehHapus($user, $surat),
@@ -372,7 +393,10 @@ class DisposisiController extends Controller
             return back()->withInput()->with('error', 'Semua penerima yang dipilih sudah mendapat disposisi untuk surat ini.');
         }
 
-        $baru = DB::transaction(function () use ($request, $disposisi, $user, $data) {
+        $iku = $this->bacaIku($request, $disposisi->surat, true);
+
+        $baru = DB::transaction(function () use ($request, $disposisi, $user, $data, $iku) {
+            $this->simpanIku($disposisi->surat, $iku, $user);
             $baru = $this->kirim($disposisi->surat, $disposisi, $user, $data);
             $disposisi->update([
                 'status' => 'diteruskan',
@@ -416,7 +440,10 @@ class DisposisiController extends Controller
         $surat = $disposisi->surat;
         $ikut = $user->role === User::ROLE_ESELON2 && $request->boolean('ikut');
 
-        $baru = DB::transaction(function () use ($disposisi, $surat, $user, $data, $minta, $ikut) {
+        $iku = $this->bacaIku($request, $surat, true);
+
+        $baru = DB::transaction(function () use ($disposisi, $surat, $user, $data, $minta, $ikut, $iku) {
+            $this->simpanIku($surat, $iku, $user);
             $bisaUbah = Disposisi::where('parent_id', $disposisi->id)
                 ->whereIn('status', ['baru', 'dibaca'])
                 ->get();
@@ -724,6 +751,60 @@ class DisposisiController extends Controller
     }
 
     /** Validasi saat MENERUSKAN disposisi: tujuan bebas + instruksi wajib. */
+    /**
+     * Baca dan validasi pilihan IKU dari form.
+     * - '' (kosong)  : tidak mengubah apa-apa. Wajib diisi hanya bila $wajibJikaBelum, surat belum bertag,
+     *                  dan master IKU tahun ini memang sudah ada (supaya disposisi tidak buntu).
+     * - 'non'        : Non-IKU
+     * - angka        : id IKU
+     */
+    private function bacaIku(Request $request, ?DisposisiSurat $surat, bool $wajibJikaBelum): array
+    {
+        $v = trim((string) $request->input('iku', ''));
+        $sudah = $surat && ($surat->iku_id || $surat->non_iku);
+
+        if ($v === '') {
+            if ($wajibJikaBelum && !$sudah && SasaranKegiatan::pilihan()->isNotEmpty()) {
+                throw ValidationException::withMessages(['iku' => 'Pilih IKU untuk kegiatan ini, atau Non-IKU kalau di luar IKU.']);
+            }
+
+            return ['ada' => false];
+        }
+
+        if ($v === 'non') {
+            return ['ada' => true, 'iku_id' => null, 'non_iku' => true];
+        }
+
+        $iku = ctype_digit($v) ? Iku::find((int) $v) : null;
+        // IKU nonaktif hanya boleh bila itu memang yang sudah terpasang di surat ini
+        if (!$iku || (!$iku->aktif && (int) ($surat?->iku_id) !== $iku->id)) {
+            throw ValidationException::withMessages(['iku' => 'IKU yang dipilih tidak valid.']);
+        }
+
+        return ['ada' => true, 'iku_id' => $iku->id, 'non_iku' => false];
+    }
+
+    /** Pasang tag IKU ke surat. Mengembalikan true kalau ada perubahan. */
+    private function simpanIku(DisposisiSurat $surat, array $iku, User $user): bool
+    {
+        if (!$iku['ada']) {
+            return false;
+        }
+        $sama = (int) $surat->iku_id === (int) ($iku['iku_id'] ?? 0) && (bool) $surat->non_iku === $iku['non_iku'];
+        if ($sama) {
+            return false;
+        }
+
+        $surat->forceFill([
+            'iku_id' => $iku['iku_id'],
+            'non_iku' => $iku['non_iku'],
+            'iku_oleh' => $user->id,
+            'iku_at' => now(),
+        ])->save();
+
+        return true;
+    }
+
     private function aturanTujuan(User $user): array
     {
         return [

@@ -7,6 +7,7 @@ use App\Http\Controllers\AnggaranPemetaanController;
 use App\Http\Controllers\BerkasFisikController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DisposisiController;
+use App\Http\Controllers\IkuController;
 use App\Http\Controllers\JadwalPegawaiController;
 use App\Http\Controllers\KalenderDisposisiController;
 use App\Http\Controllers\MakOptionController;
@@ -349,6 +350,30 @@ Route::middleware('auth')->group(function () {
 
             Route::post('{disposisi}/selesai', 'selesai')->whereNumber('disposisi')->name('selesai');
             Route::get('{disposisi}/laporan-berkas', 'berkasLaporan')->whereNumber('disposisi')->name('laporan-berkas');
+        });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Master IKU (Sasaran Kegiatan + Indikator Kinerja per tahun): admin saja
+    | Dipakai untuk menandai surat/disposisi. Pemilihan IKU di form disposisi
+    | tetap lewat route disposisi di atas, bukan lewat sini.
+    |--------------------------------------------------------------------------
+    */
+    Route::middleware('role:admin,super_admin')
+        ->controller(IkuController::class)
+        ->prefix('iku')
+        ->name('iku.')
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('salin', 'salin')->name('salin');
+
+            Route::post('sasaran', 'storeSasaran')->name('sasaran.store');
+            Route::put('sasaran/{sasaran}', 'updateSasaran')->whereNumber('sasaran')->name('sasaran.update');
+            Route::delete('sasaran/{sasaran}', 'destroySasaran')->whereNumber('sasaran')->name('sasaran.destroy');
+
+            Route::post('/', 'store')->name('store');
+            Route::put('{iku}', 'update')->whereNumber('iku')->name('update');
+            Route::delete('{iku}', 'destroy')->whereNumber('iku')->name('destroy');
         });
 
     /*

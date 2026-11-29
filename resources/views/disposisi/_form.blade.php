@@ -183,6 +183,13 @@
                             @error('sifat') <p class="{{ $galat }}">{{ $message }}</p> @enderror
                         </div>
 
+                        @include('disposisi._iku', [
+                            'ikuDaftar' => $ikuDaftar ?? collect(),
+                            'ikuNilai' => $edit ? ($surat->iku_id ?: ($surat->non_iku ? 'non' : '')) : '',
+                            'ikuWajib' => false,
+                            'ikuId' => 'iku-surat',
+                        ])
+
                         <div>
                             <label for="perihal" class="{{ $lbl }}">Perihal {!! $wajib !!}</label>
                             <textarea id="perihal" name="perihal" rows="2" required

@@ -1,310 +1,330 @@
 {{--
-    Pilih penerima + instruksi + catatan + batas waktu.
-    Dipakai di form teruskan (show), dan form catat surat bila memanggilnya.
+    Pemilih tujuan disposisi: penerima (kiri), instruksi + catatan + batas waktu (kanan), tombol kirim.
+    Dipakai di dalam <form> pada halaman detail disposisi (show.blade.php).
 
-    Variabel:
-      $penerima   : collection of array
-                    wajib : id, nama, unit
-                    opsional : role, user (model User, untuk avatar), status ('pns' | 'non_pns')
-                    Bila tidak ada satu pun item yang punya 'status', daftar tampil tanpa pemisahan PNS / Non-PNS.
-      $idForm     : string unik per form
-      $sudahDapat : (opsional) array id user yang sudah mendapat disposisi untuk surat ini.
-                    Mereka tampil tercentang dan terkunci, tidak ikut terkirim.
+    Variabel (dari include):
+      idForm      id unik form (mis. teruskan-12)
+      sudahDapat  array id user yang sudah punya disposisi di surat ini (terkunci, tidak bisa dipilih)
+      awal        nilai awal saat mode ubah: kepada[], instruksi[], catatan, batas_waktu
+      pakaiOld    true kalau form ini yang baru gagal validasi (pakai old())
+      edit        true = mode ubah (penerima boleh dikosongkan)
+      tombol      teks tombol kirim
+
+    Variabel dari halaman induk:
+      $penerima   koleksi dari DisposisiController::daftarPenerima()
+                  tiap item: id, nama, role, unit, status, user
+
+    Field yang dikirim ke server:
+      kepada[], instruksi[], catatan, batas_waktu
 --}}
 @php
     $idForm = $idForm ?? 'tujuan';
+    $pakaiOld = $pakaiOld ?? false;
+    $edit = $edit ?? false;
+    $tombol = $tombol ?? 'Kirim disposisi';
     $awal = $awal ?? [];
-    $adaOld = session()->hasOldInput();
-    $dipilih = collect($adaOld ? old('kepada', []) : ($awal['kepada'] ?? []))->map(fn($v) => (int) $v)->all();
-    $instruksiLama = $adaOld ? old('instruksi', []) : ($awal['instruksi'] ?? []);
-    $sudahDapat = collect($sudahDapat ?? [])->map(fn($v) => (int) $v)->all();
 
-    $daftar = collect($penerima);
-    $adaStatus = $daftar->contains(fn($p) => array_key_exists('status', $p));
-    $jumlahSudah = $daftar->filter(fn($p) => in_array((int) $p['id'], $sudahDapat, true))->count();
+    $daftar = collect($penerima ?? []);
+    $perUnit = $daftar->groupBy('unit');
 
-    $perBagian = $daftar->groupBy(fn($p) => $adaStatus ? ($p['status'] ?? 'non_pns') : 'semua');
-    $bagian = $adaStatus ? ['pns' => 'PNS', 'non_pns' => 'Non-PNS'] : ['semua' => 'Semua'];
+    $kunci = collect($sudahDapat ?? [])->map(fn($i) => (string) $i)->values()->all();
+    // PNS atau bukan: dibaca dari field 'status' pada daftarPenerima() (nilai "PNS" = PNS, selain itu Non-PNS)
+    $adalahPns = fn($p) => strtolower(trim((string) ($p['status'] ?? ''))) === 'pns';
+    $peta = $daftar->mapWithKeys(fn($p) => [(string) $p['id'] => ['nama' => $p['nama'], 'unit' => $p['unit'], 'pns' => $adalahPns($p)]])->all();
 
-    $dasar = 'block w-full rounded-lg bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 border shadow-none outline-none transition focus:ring-4';
-    $normal = 'border-slate-300 hover:border-slate-400 focus:border-blue-500 focus:ring-blue-100';
-    $salah = 'border-red-400 focus:border-red-500 focus:ring-red-100';
-    $lbl = 'mb-1.5 block text-sm font-medium text-slate-700';
+    $awalKepada = collect($pakaiOld ? (array) old('kepada', []) : ($awal['kepada'] ?? []))->map(fn($i) => (string) $i)->values()->all();
+    $awalInstruksi = array_values($pakaiOld ? (array) old('instruksi', []) : (array) ($awal['instruksi'] ?? []));
+    $nilaiCatatan = $pakaiOld ? old('catatan') : ($awal['catatan'] ?? '');
+    $nilaiBatas = $pakaiOld ? old('batas_waktu') : ($awal['batas_waktu'] ?? '');
+
+    $lblStep = 'flex items-center gap-2 text-sm font-semibold text-slate-900';
+    $noStep = 'grid h-6 w-6 flex-none place-items-center rounded-full bg-orange-600 text-xs font-bold text-white';
     $galat = 'mt-1.5 text-xs text-red-600';
-
-    // Beban agenda per calon penerima (opsional, dari BebanAgenda). Bentrok = jam kegiatan surat ini menabrak agenda lain.
-    $beban = $beban ?? [];
-    $bentrokMap = collect($beban)->filter(fn($b) => !empty($b['bentrok']))->map(fn($b) => $b['bentrok'])->all();
-    $awalIds = collect($awal['kepada'] ?? [])->map(fn($v) => (int) $v)->all();
-    $kegiatan = ($surat ?? null)?->tanggal_kegiatan
-        ? \Illuminate\Support\Carbon::parse($surat->tanggal_kegiatan)->translatedFormat('l, d M Y') . ($surat->waktu_label ? ' · ' . $surat->waktu_label : '')
-        : null;
+    $inputDasar = 'block w-full rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 outline-none transition hover:border-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100';
 @endphp
 
-<div class="space-y-5">
+<div class="space-y-4"
+    x-data="{
+        cari: '',
+        hanya: false,
+        jenis: 'semua',
+        maks: 30,
+        bolehKosong: @js((bool) $edit),
+        dipilih: @js($awalKepada),
+        instruksi: @js($awalInstruksi),
+        batas: @js((string) $nilaiBatas),
+        peta: @js((object) $peta),
+        kunci: @js($kunci),
 
-    {{-- ================= Penerima ================= --}}
-    <div
-        x-data="{
-            q: '',
-            tab: 'semua',
-            pilih: [],
-            bentrok: @js($bentrokMap),
-            awalIds: @js($awalIds),
-            tanya: false,
-            daftarBentrok: [],
-            lanjut: false,
-            cocok(el) { return el.dataset.cari.includes(this.q.toLowerCase().trim()); },
-            sync() {
-                this.pilih = Array.from($root.querySelectorAll('input[data-orang]:checked')).map(i => ({
-                    id: i.value,
-                    nama: i.dataset.nama,
-                    av: i.closest('label').querySelector('[data-av]').innerHTML
-                }));
-            },
-            hapus(id) {
-                const el = Array.from($root.querySelectorAll('input[data-orang]')).find(i => i.value === String(id));
-                if (el) { el.checked = false; this.sync(); }
-            },
-            // Dipanggil saat form di-submit: kalau ada penerima BARU yang bentrok, minta konfirmasi dulu
-            cek(e) {
-                if (this.lanjut) return;
-                const ada = this.pilih
-                    .filter(o => !this.awalIds.includes(Number(o.id)) && this.bentrok[o.id] && this.bentrok[o.id].length)
-                    .map(o => ({ id: o.id, nama: o.nama, b: this.bentrok[o.id] }));
-                if (!ada.length) return;
-                e.preventDefault();
-                this.daftarBentrok = ada;
-                this.tanya = true;
-            },
-            kirimTetap() {
-                this.lanjut = true;
-                this.tanya = false;
-                const f = $root.closest('form');
-                if (f.requestSubmit) f.requestSubmit(); else f.submit();
-                setTimeout(() => { this.lanjut = false; }, 1500);
-            },
-            semua(grp) {
-                const kotak = Array.from(grp.querySelectorAll('input[data-orang]')).filter(i => i.closest('label').offsetParent !== null);
-                const semuaOn = kotak.length > 0 && kotak.every(i => i.checked);
-                kotak.forEach(i => { i.checked = !semuaOn; });
-                this.sync();
+        tampil(id) {
+            id = String(id);
+            const p = this.peta[id];
+            if (!p) return false;
+            const k = this.cari.trim().toLowerCase();
+            const cocok = !k || p.nama.toLowerCase().includes(k) || p.unit.toLowerCase().includes(k);
+            const jenisOk = this.jenis === 'semua' || (this.jenis === 'pns') === !!p.pns;
+            return cocok && jenisOk && (!this.hanya || this.dipilih.includes(id));
+        },
+        ada() { return Object.keys(this.peta).some((i) => this.tampil(i)); },
+        nama(id) { return this.peta[String(id)]?.nama ?? ''; },
+        lepas(id) { this.dipilih = this.dipilih.filter((i) => i !== String(id)); },
+        hitung(j) { return Object.values(this.peta).filter((p) => j === 'semua' || (j === 'pns') === !!p.pns).length; },
+        terlihat(ids) { return ids.map(String).filter((i) => this.tampil(i)); },
+        bisaDipilih(ids) { return this.terlihat(ids).filter((i) => !this.kunci.includes(i)); },
+        semua(ids) { const s = this.bisaDipilih(ids); return s.length > 0 && s.every((i) => this.dipilih.includes(i)); },
+        gabung(ids) {
+            if (this.semua(ids)) {
+                const lepas = this.terlihat(ids);
+                this.dipilih = this.dipilih.filter((i) => !lepas.includes(i));
+            } else {
+                this.bisaDipilih(ids).forEach((i) => { if (!this.dipilih.includes(i)) this.dipilih.push(i); });
             }
-        }"
-        x-init="sync(); $root.closest('form')?.addEventListener('submit', (e) => cek(e))">
+        },
+        atur(hari) {
+            const d = new Date();
+            d.setDate(d.getDate() + hari);
+            this.batas = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        },
+        get pesan() {
+            if (this.dipilih.length > this.maks) return 'Maksimal ' + this.maks + ' penerima';
+            if (!this.bolehKosong && this.dipilih.length === 0) return 'Pilih minimal satu penerima';
+            if (this.instruksi.length === 0) return 'Pilih minimal satu instruksi';
+            return '';
+        },
+        get siap() { return this.pesan === ''; },
+    }">
 
-        <div class="mb-1.5 flex items-center justify-between gap-2">
-            <label class="block text-sm font-medium text-slate-700">
-                Kepada <span class="text-red-500" aria-hidden="true">*</span>
-                <span class="font-normal text-slate-400">(boleh lebih dari satu)</span>
-            </label>
-            <span class="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700" x-text="pilih.length + ' dipilih'">0 dipilih</span>
-        </div>
+    <div class="grid gap-5 lg:grid-cols-2 lg:items-start">
 
-        @if ($jumlahSudah > 0)
-            <p class="mb-2 text-xs text-slate-500">
-                {{ $jumlahSudah }} orang sudah mendapat disposisi untuk surat ini, jadi tercentang dan tidak bisa dipilih lagi.
-            </p>
-        @endif
-
-        @if ($kegiatan && !empty($beban))
-            <p class="mb-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
-                Kegiatan surat ini: <b class="text-slate-800">{{ $kegiatan }}</b>.
-                Di samping nama tampil agenda lain pegawai di hari itu. Yang bertanda
-                <span class="font-medium text-amber-700">⚠ Bentrok</span> jamnya bertabrakan, tapi tetap boleh dipilih.
-            </p>
-        @endif
-
-        {{-- Yang sudah dipilih --}}
-        <div x-show="pilih.length" x-cloak class="mb-2 flex flex-wrap gap-1.5">
-            <template x-for="o in pilih" :key="o.id">
-                <span class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 py-0.5 pl-0.5 pr-2 text-xs text-blue-800 ring-1 ring-inset ring-blue-100">
-                    <span class="flex-none [&>*]:!h-5 [&>*]:!w-5 [&>*]:!text-[8px]" x-html="o.av"></span>
-                    <span x-text="o.nama"></span>
-                    <button type="button" @click="hapus(o.id)" class="text-blue-400 hover:text-blue-700" aria-label="Hapus dari pilihan">&times;</button>
-                </span>
-            </template>
-        </div>
-
-        {{-- Cari + tab PNS / Non-PNS --}}
-        <div class="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div class="relative flex-1">
-                <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" /></svg>
-                <input type="search" x-model="q" placeholder="Cari nama, unit, atau jabatan…"
-                    class="{{ $dasar }} {{ $normal }} !py-2 pl-9">
+        {{-- ============ KIRI: 1. Penerima ============ --}}
+        <section aria-labelledby="{{ $idForm }}-h-penerima" class="min-w-0 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 id="{{ $idForm }}-h-penerima" class="{{ $lblStep }}">
+                    <span class="{{ $noStep }}">1</span>
+                    Pilih penerima
+                </h4>
+                <button type="button" @click="hanya = !hanya" x-show="dipilih.length > 0" x-cloak
+                    :class="hanya ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'"
+                    class="rounded-full border px-3 py-1 text-xs font-medium transition focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-100">
+                    <span x-text="hanya ? 'Tampilkan semua' : 'Lihat yang dipilih (' + dipilih.length + ')'"></span>
+                </button>
             </div>
 
-            @if ($adaStatus)
-                <div class="inline-flex flex-none gap-0.5 rounded-lg bg-slate-100 p-0.5 text-xs font-medium" role="tablist" aria-label="Status kepegawaian">
-                    @foreach ([['semua', 'Semua', $daftar->count()], ['pns', 'PNS', $perBagian->get('pns', collect())->count()], ['non_pns', 'Non-PNS', $perBagian->get('non_pns', collect())->count()]] as [$k, $t, $n])
-                        <button type="button" role="tab" @click="tab = '{{ $k }}'"
-                            :class="tab === '{{ $k }}' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'"
-                            class="rounded-md px-3 py-1.5 transition focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-100">
-                            {{ $t }} <span class="text-slate-400">{{ $n }}</span>
+            {{-- Pencarian --}}
+            <div class="relative">
+                <label for="{{ $idForm }}-cari" class="sr-only">Cari penerima</label>
+                <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                    stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+                </svg>
+                <input id="{{ $idForm }}-cari" type="search" x-model="cari" autocomplete="off"
+                    placeholder="Cari nama atau unit…" @keydown.enter.prevent
+                    class="{{ $inputDasar }} px-3 py-2 pl-9">
+            </div>
+
+            {{-- Filter jenis kepegawaian --}}
+            <div class="inline-flex w-full rounded-lg bg-slate-100 p-0.5 text-xs font-medium" role="group"
+                aria-label="Filter jenis kepegawaian">
+                @foreach ([['semua', 'Semua'], ['pns', 'PNS'], ['nonpns', 'Non-PNS']] as [$nilaiJ, $teksJ])
+                    <button type="button" @click="jenis = '{{ $nilaiJ }}'"
+                        :class="jenis === '{{ $nilaiJ }}' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'"
+                        class="flex-1 rounded-md px-3 py-1.5 transition focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-100">
+                        {{ $teksJ }} <span class="text-slate-400" x-text="'(' + hitung('{{ $nilaiJ }}') + ')'"></span>
+                    </button>
+                @endforeach
+            </div>
+
+            {{-- Penerima terpilih --}}
+            <div x-show="dipilih.length > 0" x-cloak
+                class="flex max-h-20 flex-wrap gap-1.5 overflow-y-auto rounded-lg bg-blue-50/70 p-2">
+                <template x-for="id in dipilih" :key="id">
+                    <span
+                        class="inline-flex items-center gap-1.5 rounded-full bg-blue-600 py-0.5 pl-2.5 pr-1 text-xs font-medium text-white">
+                        <span x-text="nama(id)"></span>
+                        <button type="button" @click="lepas(id)" aria-label="Lepas penerima"
+                            class="grid h-4 w-4 place-items-center rounded-full bg-white/20 transition hover:bg-white/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                            <svg class="h-2.5 w-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="3" stroke-linecap="round" aria-hidden="true">
+                                <path d="M6 6l12 12M18 6L6 18" />
+                            </svg>
                         </button>
+                    </span>
+                </template>
+            </div>
+
+            {{-- Daftar per unit --}}
+            <div class="max-h-[22rem] space-y-3 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50/50 p-2.5">
+                @forelse ($perUnit as $unit => $anggota)
+                    @php $idUnit = $anggota->pluck('id')->map(fn($i) => (string) $i)->values()->all(); @endphp
+                    <div x-data="{ ids: @js($idUnit) }" x-show="ids.some((i) => tampil(i))">
+                        <div class="mb-1.5 flex items-center justify-between gap-3">
+                            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ $unit }}</p>
+                            <button type="button" @click="gabung(ids)" x-show="bisaDipilih(ids).length > 0"
+                                class="rounded-md px-2 py-0.5 text-xs font-medium text-blue-700 transition hover:bg-blue-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-100">
+                                <span x-text="semua(ids) ? 'Lepas semua' : 'Pilih semua'"></span>
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-1.5 xl:grid-cols-2">
+                            @foreach ($anggota as $p)
+                                @php
+                                    $id = (string) $p['id'];
+                                    $terkunci = in_array($id, $kunci, true);
+                                @endphp
+                                <label x-show="tampil('{{ $id }}')"
+                                    class="relative block {{ $terkunci ? 'cursor-not-allowed' : 'cursor-pointer' }}">
+                                    <input type="checkbox" name="kepada[]" value="{{ $id }}" x-model="dipilih"
+                                        @disabled($terkunci) class="peer sr-only">
+                                    <div @if ($terkunci) class="flex min-h-[2.75rem] items-center gap-2 rounded-lg border border-slate-200 bg-slate-100 p-2 opacity-70"
+                                    @else
+                                            :class="dipilih.includes('{{ $id }}') ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600' : 'border-slate-200 bg-white hover:border-slate-300'"
+                                        class="flex min-h-[2.75rem] items-center gap-2 rounded-lg border p-2 transition peer-focus-visible:ring-4 peer-focus-visible:ring-blue-100" @endif>
+                                        <x-avatar :user="$p['user']" class="h-8 w-8 flex-none text-xs" />
+                                        <div class="min-w-0 flex-1">
+                                            <p class="truncate text-[13px] font-medium text-slate-900">{{ $p['nama'] }}</p>
+                                            <p class="truncate text-xs text-slate-500">
+                                                {{ $terkunci ? 'Sudah mendapat disposisi' : $p['role'] }}</p>
+                                        </div>
+                                        @unless ($terkunci)
+                                            <span
+                                                class="grid h-5 w-5 flex-none place-items-center rounded-full border transition"
+                                                :class="dipilih.includes('{{ $id }}') ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 text-transparent'">
+                                                <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none"
+                                                    stroke="currentColor" stroke-width="3" stroke-linecap="round"
+                                                    stroke-linejoin="round" aria-hidden="true">
+                                                    <path d="M5 13l4 4L19 7" />
+                                                </svg>
+                                            </span>
+                                        @else
+                                            <svg class="h-4 w-4 flex-none text-slate-400" viewBox="0 0 24 24"
+                                                fill="none" stroke="currentColor" stroke-width="2"
+                                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M5 13l4 4L19 7" />
+                                            </svg>
+                                        @endunless
+                                    </div>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+                @empty
+                    <p class="py-4 text-center text-sm text-slate-500">Tidak ada penerima yang bisa dipilih.</p>
+                @endforelse
+
+                <p x-show="!ada()" x-cloak class="py-4 text-center text-sm text-slate-500">
+                    Tidak ada penerima yang cocok dengan pencarian.
+                </p>
+            </div>
+
+            @if ($pakaiOld)
+                @error('kepada')
+                    <p class="{{ $galat }}">{{ $message }}</p>
+                @enderror
+            @endif
+        </section>
+
+        {{-- ============ KANAN: 2. Instruksi + 3. Catatan & batas waktu ============ --}}
+        <div class="min-w-0 space-y-4">
+
+            {{-- 2. Instruksi --}}
+            <section aria-labelledby="{{ $idForm }}-h-instruksi" class="space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h4 id="{{ $idForm }}-h-instruksi" class="{{ $lblStep }}">
+                        <span class="{{ $noStep }}">2</span>
+                        Pilih instruksi
+                    </h4>
+                    <p class="text-xs text-slate-500">Boleh lebih dari satu</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-1.5">
+                    @foreach (\App\Models\Disposisi::INSTRUKSI as $kunciIns => $labelIns)
+                        <label class="relative block cursor-pointer">
+                            <input type="checkbox" name="instruksi[]" value="{{ $kunciIns }}" x-model="instruksi"
+                                class="peer sr-only">
+                            <div :class="instruksi.includes('{{ $kunciIns }}') ? 'border-blue-600 bg-blue-50 text-blue-900 ring-1 ring-blue-600' : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300'"
+                                class="flex min-h-[2.25rem] items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 transition peer-focus-visible:ring-4 peer-focus-visible:ring-blue-100">
+                                <span class="text-[13px] font-medium leading-tight">{{ $labelIns }}</span>
+                                <span
+                                    class="grid h-5 w-5 flex-none place-items-center rounded-full border transition"
+                                    :class="instruksi.includes('{{ $kunciIns }}') ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 text-transparent'">
+                                    <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="3" stroke-linecap="round" stroke-linejoin="round"
+                                        aria-hidden="true">
+                                        <path d="M5 13l4 4L19 7" />
+                                    </svg>
+                                </span>
+                            </div>
+                        </label>
                     @endforeach
                 </div>
-            @endif
-        </div>
 
-        {{-- Daftar orang --}}
-        <div class="max-h-72 overflow-y-auto rounded-xl border border-slate-200" @change="sync()">
-            @if ($daftar->isEmpty())
-                <p class="px-3 py-8 text-center text-sm text-slate-400">Belum ada user lain.</p>
-            @else
-                @foreach ($bagian as $kunci => $namaBagian)
-                    @php
-                        $isi = $perBagian->get($kunci, collect());
-                        $perUnit = $isi->groupBy('unit');
-                    @endphp
-                    @continue($isi->isEmpty())
+                @if ($pakaiOld)
+                    @error('instruksi')
+                        <p class="{{ $galat }}">{{ $message }}</p>
+                    @enderror
+                @endif
+            </section>
 
-                    <div data-cari="{{ strtolower($isi->pluck('unit')->unique()->implode(' ') . ' ' . $isi->pluck('nama')->implode(' ') . ' ' . $isi->pluck('role')->filter()->implode(' ')) }}"
-                        x-show="(tab === 'semua' || tab === '{{ $kunci }}') && cocok($el)">
-
-                        @if ($adaStatus)
-                            <p class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-slate-100 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
-                                {{ $namaBagian }}
-                                <span class="font-normal normal-case tracking-normal text-slate-400">{{ $isi->count() }} orang</span>
-                            </p>
-                        @endif
-
-                        @foreach ($perUnit as $unit => $anggota)
-                            <div data-unit
-                                data-cari="{{ strtolower($unit . ' ' . $anggota->pluck('nama')->implode(' ') . ' ' . $anggota->pluck('role')->filter()->implode(' ')) }}"
-                                x-show="cocok($el)">
-                                <div class="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-3 py-1.5">
-                                    <p class="min-w-0 truncate text-xs font-medium text-slate-500">{{ $unit }}</p>
-                                    <button type="button" @click="semua($el.closest('[data-unit]'))"
-                                        class="flex-none text-xs font-medium text-blue-600 hover:text-blue-800 focus:outline-none focus-visible:underline">Pilih semua</button>
-                                </div>
-
-                                <div class="divide-y divide-slate-100">
-                                    @foreach ($anggota as $p)
-                                        @php $terkunci = in_array((int) $p['id'], $sudahDapat, true); @endphp
-                                        <label data-cari="{{ strtolower($p['nama'] . ' ' . ($p['role'] ?? '') . ' ' . $unit) }}"
-                                            x-show="cocok($el)"
-                                            @class([
-                                                'flex items-center gap-3 px-3 py-2 transition',
-                                                'cursor-not-allowed bg-slate-50/70' => $terkunci,
-                                                'cursor-pointer hover:bg-slate-50 has-[:checked]:bg-blue-50/60' => !$terkunci,
-                                            ])>
-                                            @if ($terkunci)
-                                                {{-- Sudah didisposisi: tercentang, terkunci, tidak ikut terkirim, tidak masuk hitungan --}}
-                                                <input type="checkbox" checked disabled aria-label="{{ $p['nama'] }} sudah mendapat disposisi"
-                                                    class="h-4 w-4 flex-none cursor-not-allowed rounded border-slate-300 text-slate-400">
-                                            @else
-                                                <input type="checkbox" name="kepada[]" value="{{ $p['id'] }}" data-orang data-nama="{{ $p['nama'] }}"
-                                                    @checked(in_array($p['id'], $dipilih, true))
-                                                    class="h-4 w-4 flex-none rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-                                            @endif
-
-                                            <span data-av @class(['flex-none', 'opacity-60' => $terkunci])>
-                                                @if (!empty($p['user']))
-                                                    <x-avatar :user="$p['user']" class="h-8 w-8 text-[10px]" />
-                                                @else
-                                                    <span class="grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-600">{{ strtoupper(mb_substr($p['nama'], 0, 1)) }}</span>
-                                                @endif
-                                            </span>
-
-                                            <span class="min-w-0 flex-1">
-                                                <span @class(['block truncate text-sm font-medium', 'text-slate-900' => !$terkunci, 'text-slate-500' => $terkunci])>{{ $p['nama'] }}</span>
-                                                @if (!empty($p['role']))
-                                                    <span class="block truncate text-xs text-slate-400">{{ $p['role'] }}</span>
-                                                @endif
-                                            </span>
-
-                                            @php $b = $terkunci ? null : ($beban[(int) $p['id']] ?? null); @endphp
-                                            @if ($b && $b['jumlah'] > 0)
-                                                @if (!empty($b['bentrok']))
-                                                    <span class="flex-none rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 ring-1 ring-inset ring-amber-200"
-                                                        title="{{ collect($b['bentrok'])->map(fn($x) => $x['jam'] . ' ' . $x['perihal'])->implode(' | ') }}">⚠ Bentrok {{ $b['bentrok'][0]['jam'] }}</span>
-                                                @else
-                                                    <span class="flex-none rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">{{ $b['jumlah'] }} agenda</span>
-                                                @endif
-                                            @endif
-
-                                            @if ($terkunci)
-                                                <span class="flex-none rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200">Sudah didisposisi</span>
-                                            @endif
-                                        </label>
-                                    @endforeach
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                @endforeach
-            @endif
-        </div>
-
-        @error('kepada')
-            <p class="{{ $galat }}">{{ $message }}</p>
-        @enderror
-        @error('kepada.*')
-            <p class="{{ $galat }}">{{ $message }}</p>
-        @enderror
-
-        {{-- Konfirmasi bila ada penerima yang jamnya bentrok --}}
-        <div x-show="tanya" x-cloak x-transition.opacity @keydown.escape.window="tanya = false"
-            class="fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/50 p-4 sm:items-center">
-            <div @click.outside="tanya = false" role="alertdialog" aria-modal="true" aria-labelledby="bentrok-judul-{{ $idForm }}"
-                class="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
-                <h3 id="bentrok-judul-{{ $idForm }}" class="text-base font-semibold text-slate-900">Ada jadwal yang bentrok</h3>
-                <p class="mt-1 text-sm text-slate-600">Penerima berikut sudah punya agenda di jam yang sama. Tetap kirim disposisi?</p>
-                <ul class="mt-3 max-h-60 space-y-2 overflow-y-auto">
-                    <template x-for="o in daftarBentrok" :key="o.id">
-                        <li class="rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2 text-sm">
-                            <p class="font-semibold text-slate-900" x-text="o.nama"></p>
-                            <template x-for="(x, i) in o.b" :key="i">
-                                <p class="text-xs text-slate-600"><span class="font-medium text-amber-700" x-text="x.jam"></span> <span x-text="x.perihal"></span></p>
-                            </template>
-                        </li>
-                    </template>
-                </ul>
-                <div class="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                    <button type="button" @click="tanya = false"
-                        class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-100">Ubah pilihan</button>
-                    <button type="button" @click="kirimTetap()"
-                        class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200">Tetap kirim</button>
+            {{-- 3. Catatan & batas waktu --}}
+            <section aria-labelledby="{{ $idForm }}-h-catatan" class="space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h4 id="{{ $idForm }}-h-catatan" class="{{ $lblStep }}">
+                        <span class="{{ $noStep }}">3</span>
+                        Catatan dan batas waktu
+                    </h4>
+                    <p class="text-xs text-slate-500">Opsional</p>
                 </div>
-            </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <label for="{{ $idForm }}-catatan"
+                            class="mb-1 block text-sm font-medium text-slate-700">Catatan untuk penerima</label>
+                        <textarea id="{{ $idForm }}-catatan" name="catatan" rows="2" maxlength="2000"
+                            placeholder="Arahan tambahan, misalnya hal yang perlu disiapkan"
+                            class="{{ $inputDasar }} px-3 py-2">{{ $nilaiCatatan }}</textarea>
+                        @if ($pakaiOld)
+                            @error('catatan')
+                                <p class="{{ $galat }}">{{ $message }}</p>
+                            @enderror
+                        @endif
+                    </div>
+
+                    <div>
+                        <label for="{{ $idForm }}-batas"
+                            class="mb-1 block text-sm font-medium text-slate-700">Batas waktu</label>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <input id="{{ $idForm }}-batas" type="date" name="batas_waktu" x-model="batas"
+                                class="{{ $inputDasar }} !w-auto px-3 py-1.5">
+                            @foreach ([['Besok', 1], ['3 hari', 3], ['1 minggu', 7], ['2 minggu', 14]] as [$teks, $hari])
+                                <button type="button" @click="atur({{ $hari }})"
+                                    class="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-100">{{ $teks }}</button>
+                            @endforeach
+                            <button type="button" @click="batas = ''" x-show="batas" x-cloak
+                                class="rounded-full px-2.5 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-200">Hapus</button>
+                        </div>
+                        @if ($pakaiOld)
+                            @error('batas_waktu')
+                                <p class="{{ $galat }}">{{ $message }}</p>
+                            @enderror
+                        @endif
+                    </div>
+                </div>
+            </section>
         </div>
     </div>
 
-    {{-- ================= Instruksi ================= --}}
-    <div>
-        <label class="{{ $lbl }}">Instruksi <span class="text-red-500" aria-hidden="true">*</span></label>
-        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            @foreach (\App\Models\Disposisi::INSTRUKSI as $key => $label)
-                <label class="flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 px-3 py-2 text-sm transition hover:border-blue-300 has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50/60">
-                    <input type="checkbox" name="instruksi[]" value="{{ $key }}" @checked(in_array($key, $instruksiLama, true))
-                        class="h-4 w-4 flex-none rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-                    <span class="text-slate-700">{{ $label }}</span>
-                </label>
-            @endforeach
-        </div>
-        @error('instruksi')
-            <p class="{{ $galat }}">{{ $message }}</p>
-        @enderror
-    </div>
-
-    {{-- ================= Catatan + batas waktu ================= --}}
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div class="sm:col-span-2">
-            <label for="{{ $idForm }}-catatan" class="{{ $lbl }}">Catatan <span class="font-normal text-slate-400">(opsional)</span></label>
-            <textarea id="{{ $idForm }}-catatan" name="catatan" rows="2" maxlength="2000" placeholder="Arahan tambahan"
-                class="{{ $dasar }} {{ $errors->has('catatan') ? $salah : $normal }}">{{ old('catatan', $awal['catatan'] ?? '') }}</textarea>
-            @error('catatan')
-                <p class="{{ $galat }}">{{ $message }}</p>
-            @enderror
-        </div>
-        <div>
-            <label for="{{ $idForm }}-batas" class="{{ $lbl }}">Batas waktu <span class="font-normal text-slate-400">(opsional)</span></label>
-            <input id="{{ $idForm }}-batas" type="date" name="batas_waktu" value="{{ old('batas_waktu', $awal['batas_waktu'] ?? '') }}"
-                class="{{ $dasar }} {{ $errors->has('batas_waktu') ? $salah : $normal }}">
-            @error('batas_waktu')
-                <p class="{{ $galat }}">{{ $message }}</p>
-            @enderror
-        </div>
+    {{-- ============ Kirim ============ --}}
+    <div class="flex flex-col gap-3 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
+        <p class="text-sm text-slate-600">
+            <span x-show="siap">
+                <b class="text-slate-900" x-text="dipilih.length"></b> penerima ·
+                <b class="text-slate-900" x-text="instruksi.length"></b> instruksi
+            </span>
+            <span x-show="!siap" x-cloak class="text-amber-700" x-text="pesan"></span>
+        </p>
+        <button type="submit" :disabled="!siap"
+            class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-blue-600">{{ $tombol }}</button>
     </div>
 </div>

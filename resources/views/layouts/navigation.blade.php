@@ -164,6 +164,14 @@ sidebarCollapsed ? 'lg:w-20' : 'lg:w-60'
                                 'label' => __('Disposisi'),
                                 'icon' => 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z'
                             ],
+
+                            [
+                                'route' => 'iku.index',
+                                'roles' => ['admin', 'super_admin'],
+                                'active' => request()->routeIs('iku.*'),
+                                'label' => __('Master IKU'),
+                                'icon' => 'M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2z'
+                            ],
                         ],
                     ],
                 ];
