@@ -20,19 +20,22 @@ class SasaranKegiatan extends Model
     }
 
     /**
-     * Pilihan untuk dropdown: SK aktif di tahun itu beserta IKU aktifnya.
-     * $sertakanIku: IKU yang sudah terpasang di surat tetap ditampilkan walau sudah nonaktif / beda tahun.
+     * Pilihan untuk dropdown: SK aktif beserta IKU aktifnya.
+     *
+     * @param int|array|null $tahun        satu tahun atau beberapa. Default: tahun ini dan tahun depan
+     *                                     (kegiatan awal tahun sering diproses di akhir tahun sebelumnya).
+     * @param int|null       $sertakanIku  IKU yang sudah terpasang tetap ditampilkan walau nonaktif / beda tahun.
      */
-    public static function pilihan(?int $tahun = null, ?int $sertakanIku = null): Collection
+    public static function pilihan(int|array|null $tahun = null, ?int $sertakanIku = null): Collection
     {
-        $tahun ??= now()->year;
+        $tahun = array_values(array_unique((array) ($tahun ?? [now()->year, now()->year + 1])));
 
         return static::query()
             ->with(['iku' => fn($q) => $q->where(fn($w) => $w->where('aktif', true)->orWhere('id', $sertakanIku))])
             ->where(fn($w) => $w
-                ->where(fn($x) => $x->where('tahun', $tahun)->where('aktif', true))
+                ->where(fn($x) => $x->whereIn('tahun', $tahun)->where('aktif', true))
                 ->orWhereHas('iku', fn($i) => $i->where('id', $sertakanIku)))
-            ->orderBy('tahun', 'desc')->orderBy('urutan')->orderBy('kode')
+            ->orderBy('tahun')->orderBy('urutan')->orderBy('kode')
             ->get()
             ->filter(fn($s) => $s->iku->isNotEmpty())
             ->values();

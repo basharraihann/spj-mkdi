@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Http\Controllers\Concerns;
+
+use App\Models\DisposisiSurat;
+use App\Models\Iku;
+use App\Models\SasaranKegiatan;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Dasar kegiatan (surat disposisi) + tag IKU untuk agenda dan memo mandiri.
+ * Dipakai AgendaController dan MemoController.
+ */
+trait MengelolaIku
+{
+    private function adalahAdminIku(?User $u): bool
+    {
+        return in_array($u?->role, ['admin', 'super_admin'], true);
+    }
+
+    /** Daftar surat yang boleh dipilih sebagai dasar kegiatan (unit sendiri; admin semua). */
+    protected function suratPilihan(?int $sertakanId = null): Collection
+    {
+        $u = auth()->user();
+
+        return DisposisiSurat::query()
+            ->when(!$this->adalahAdminIku($u), fn($q) => $q->where('unit_id', $u?->unit_id))
+            ->whereNotNull('tanggal_kegiatan')
+            ->where(fn($q) => $q
+                ->whereDate('tanggal_kegiatan', '>=', now()->subDays(120))
+                ->orWhere('id', $sertakanId))
+            ->orderByDesc('tanggal_kegiatan')
+            ->limit(200)
+            ->get(['id', 'nomor_surat', 'perihal', 'tanggal_kegiatan', 'tempat', 'iku_id', 'non_iku']);
+    }
+
+    /**
+     * Baca dan validasi dasar kegiatan + IKU dari form.
+     *
+     * @param  int         $tahun             tahun kegiatan (tanggal mulai agenda / tanggal memo)
+     * @param  Model|null  $lama              record yang sedang diedit (IKU nonaktif miliknya tetap boleh)
+     * @param  bool        $alasanTanpaSurat  true: tanpa surat wajib beralasan (agenda).
+     *                                        false: memo mandiri sudah menjadi dasarnya sendiri.
+     * @return array{surat_id:?int, iku_id:?int, non_iku:bool, iku_alasan:?string}
+     */
+    protected function bacaIkuKegiatan(Request $request, int $tahun, ?Model $lama = null, bool $alasanTanpaSurat = true): array
+    {
+        $user = $request->user();
+
+        // ---- surat dasar (opsional)
+        $surat = null;
+        if (filled($request->input('surat_id'))) {
+            $surat = DisposisiSurat::find((int) $request->input('surat_id'));
+            $boleh = $surat && (
+                $this->adalahAdminIku($user)
+                || (int) $surat->unit_id === (int) $user?->unit_id
+                || (int) ($lama?->surat_id) === $surat->id
+            );
+            if (!$boleh) {
+                throw ValidationException::withMessages(['surat_id' => 'Surat disposisi tidak ditemukan.']);
+            }
+        }
+        $hasil = ['surat_id' => $surat?->id];
+
+        // Master IKU tahun itu belum diisi: jangan menghalangi pembuatan agenda/memo.
+        if (SasaranKegiatan::pilihan([$tahun])->isEmpty()) {
+            return $hasil + ['iku_id' => null, 'non_iku' => false, 'iku_alasan' => null];
+        }
+
+        // ---- IKU (wajib: IKU atau Non-IKU)
+        $v = trim((string) $request->input('iku', ''));
+        if ($v === '') {
+            throw ValidationException::withMessages(['iku' => 'Pilih IKU untuk kegiatan ini, atau Non-IKU kalau di luar IKU.']);
+        }
+
+        if ($v === 'non') {
+            $ikuId = null;
+            $non = true;
+        } else {
+            $iku = ctype_digit($v) ? Iku::find((int) $v) : null;
+            if (!$iku || (!$iku->aktif && (int) ($lama?->iku_id) !== $iku->id)) {
+                throw ValidationException::withMessages(['iku' => 'IKU yang dipilih tidak valid.']);
+            }
+            if ((int) $iku->tahun !== $tahun) {
+                throw ValidationException::withMessages([
+                    'iku' => "IKU {$iku->nomor} adalah IKU tahun {$iku->tahun}, sedangkan kegiatan ini bertahun {$tahun}. Pilih IKU tahun {$tahun}.",
+                ]);
+            }
+            $ikuId = $iku->id;
+            $non = false;
+        }
+
+        // ---- alasan: wajib bila tanpa surat (agenda) atau IKU berbeda dari tag di surat
+        $pilihan = $non ? 'non' : (string) $ikuId;
+        $tagSurat = $surat ? ($surat->iku_id ? (string) $surat->iku_id : ($surat->non_iku ? 'non' : '')) : '';
+        $perluAlasan = $surat ? ($tagSurat !== '' && $tagSurat !== $pilihan) : $alasanTanpaSurat;
+        $alasan = trim((string) $request->input('iku_alasan', ''));
+
+        if ($perluAlasan && $alasan === '') {
+            throw ValidationException::withMessages(['iku_alasan' => $surat
+                ? 'Isi alasan: IKU berbeda dari IKU di surat disposisi.'
+                : 'Isi alasan: kegiatan ini tidak berasal dari surat disposisi.']);
+        }
+
+        return $hasil + [
+            'iku_id' => $ikuId,
+            'non_iku' => $non,
+            'iku_alasan' => $perluAlasan ? Str::limit($alasan, 255, '') : null,
+        ];
+    }
+}

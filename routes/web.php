@@ -8,6 +8,7 @@ use App\Http\Controllers\BerkasFisikController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DisposisiController;
 use App\Http\Controllers\IkuController;
+use App\Http\Controllers\IkuLaporanController;
 use App\Http\Controllers\JadwalPegawaiController;
 use App\Http\Controllers\KalenderDisposisiController;
 use App\Http\Controllers\MakOptionController;
@@ -377,6 +378,16 @@ Route::middleware('auth')->group(function () {
             Route::put('{iku}', 'update')->whereNumber('iku')->name('update');
             Route::delete('{iku}', 'destroy')->whereNumber('iku')->name('destroy');
         });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Laporan serapan anggaran per IKU: Eselon II, TU Sekretariat, admin
+    | (dibaca dari memo agenda + memo mandiri yang bertag IKU)
+    |--------------------------------------------------------------------------
+    */
+    Route::get('laporan/iku', [IkuLaporanController::class, 'index'])
+        ->middleware('role:eselon2,tu_sekretariat,admin,super_admin')
+        ->name('iku.laporan');
 
     /*
     |--------------------------------------------------------------------------

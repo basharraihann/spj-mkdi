@@ -6,6 +6,8 @@ use App\Models\Agenda;
 use App\Models\MakOption;
 use App\Models\MemoEntry;
 use App\Models\Pegawai;
+use App\Models\SasaranKegiatan;
+use App\Http\Controllers\Concerns\MengelolaIku;
 use App\Models\Unit;
 use App\Services\MakSisaService;
 use App\Services\MemoTahapService;
@@ -19,6 +21,8 @@ use Illuminate\Support\Facades\DB;
 
 class MemoController extends Controller
 {
+    use MengelolaIku;
+
     /**
      * Daftar semua nomor memo, gabungan dari dua sumber:
      * - agendas.nomor_memo_pns / nomor_memo_non_pns -> jenis "perdin"
@@ -271,12 +275,17 @@ class MemoController extends Controller
         $makOutstanding = MakSisaService::outstandingDetail();
         $makSisaEfektif = MakSisaService::sisaEfektif();
 
+        $ikuDaftar = SasaranKegiatan::pilihan();
+        $suratPilihan = $this->suratPilihan((int) request('surat') ?: null);
+
         return view('memo.create', compact(
             'pegawaiList',
             'nomorBerikutnya',
             'makOptions',
             'makOutstanding',
-            'makSisaEfektif'
+            'makSisaEfektif',
+            'ikuDaftar',
+            'suratPilihan'
         ));
     }
 
@@ -292,7 +301,10 @@ class MemoController extends Controller
 
         $validated['nomor_urut'] = NomorMemoService::ekstrakUrutan($validated['nomor_memo']) ?? 0;
 
-        $memo = DB::transaction(function () use ($validated) {
+        // Dasar kegiatan + IKU. Memo mandiri sudah menjadi dasarnya sendiri, jadi tanpa surat tidak wajib beralasan.
+        $ikuAttr = $this->bacaIkuKegiatan($request, \Illuminate\Support\Carbon::parse($validated['tanggal_memo'])->year, null, false);
+
+        $memo = DB::transaction(function () use ($validated, $ikuAttr) {
             // Kunci baris MAK: request bersamaan untuk MAK yang sama antre di sini,
             // jadi dua unit tidak bisa sama-sama lolos dari sisa yang sama.
             MakOption::where('mak', $validated['mak'])->lockForUpdate()->first();
@@ -306,7 +318,7 @@ class MemoController extends Controller
             }
 
             // status_anggaran tidak diisi di sini: default kolomnya 'outstanding'.
-            return MemoEntry::create($validated);
+            return MemoEntry::create($validated + $ikuAttr);
         });
 
         // Memo yang ditandai perlu nominatif langsung diarahkan ke form nominatif.
@@ -342,12 +354,20 @@ class MemoController extends Controller
         $makOutstanding = MakSisaService::outstandingDetail($memo->id);
         $makSisaEfektif = MakSisaService::sisaEfektif($memo->id);
 
+        $ikuDaftar = SasaranKegiatan::pilihan(
+            array_unique([(int) $memo->tanggal_memo->year, now()->year, now()->year + 1]),
+            $memo->iku_id
+        );
+        $suratPilihan = $this->suratPilihan($memo->surat_id);
+
         return view('memo.edit', compact(
             'memo',
             'pegawaiList',
             'makOptions',
             'makOutstanding',
-            'makSisaEfektif'
+            'makSisaEfektif',
+            'ikuDaftar',
+            'suratPilihan'
         ));
     }
 
@@ -369,7 +389,9 @@ class MemoController extends Controller
 
         $validated['nomor_urut'] = NomorMemoService::ekstrakUrutan($validated['nomor_memo']) ?? 0;
 
-        DB::transaction(function () use ($validated, $memo) {
+        $ikuAttr = $this->bacaIkuKegiatan($request, \Illuminate\Support\Carbon::parse($validated['tanggal_memo'])->year, $memo, false);
+
+        DB::transaction(function () use ($validated, $memo, $ikuAttr) {
             MakOption::where('mak', $validated['mak'])->lockForUpdate()->first();
 
             // Abaikan memo yang sedang diedit supaya nomornya sendiri tidak dianggap bentrok.
@@ -387,7 +409,7 @@ class MemoController extends Controller
                 ]);
             }
 
-            $memo->update($validated);
+            $memo->update($validated + $ikuAttr);
         });
 
         // Memo perlu nominatif tapi belum punya satu pun: lanjut ke form nominatif.

@@ -344,6 +344,19 @@
                 @endif
             </div>
 
+            {{-- Dasar kegiatan (surat disposisi) + IKU --}}
+            @include('iku._pilih-kegiatan', [
+                'ikuDaftar' => $ikuDaftar ?? collect(),
+                'suratPilihan' => $suratPilihan ?? collect(),
+                'ikuNilai' => $isEdit ? ($agenda->iku_id ?: ($agenda->non_iku ? 'non' : '')) : '',
+                'suratNilai' => $isEdit ? $agenda->surat_id : request('surat'),
+                'alasanNilai' => $isEdit ? $agenda->iku_alasan : '',
+                'tanpaSuratWajib' => true,
+                'prefill' => ['uraian_kegiatan', 'tanggal_mulai', 'tanggal_selesai'],
+                'autoIsi' => !$isEdit,
+                'ikuKunci' => $ikuKunci ?? false,
+            ])
+
             <div>
                 <label class="block text-xs font-semibold text-gray-500 mb-1.5">
                     Nomor Surat Tugas <span class="text-red-400">*</span>

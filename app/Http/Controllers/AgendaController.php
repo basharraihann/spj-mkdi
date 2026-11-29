@@ -10,6 +10,8 @@ use App\Models\SbmFlatRate;
 use App\Models\PengRiilRate;
 use App\Models\KabupatenKota;
 use App\Models\MakOption;
+use App\Models\SasaranKegiatan;
+use App\Http\Controllers\Concerns\MengelolaIku;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -21,6 +23,8 @@ use Illuminate\Validation\Rule;
 
 class AgendaController extends Controller
 {
+    use MengelolaIku;
+
     /**
      * Peta jenis uang harian (UH) ke pasangan kolom hari/rate di pivot agenda_pegawai.
      * Dipakai bersama oleh store() (default) dan pesertaStore() (simpan aktual).
@@ -109,7 +113,11 @@ class AgendaController extends Controller
             ->map(fn($g) => $g->pluck('nama')->values());
 
         // MAK & field administrasi dipilih di step 3 (anggaranForm), bukan di sini.
-        return view('agendas.create', compact('pegawaiList', 'provinsiList', 'kabKotaMap'));
+        // Dasar kegiatan (surat disposisi) + pilihan IKU. ?surat=ID memilih surat otomatis.
+        $ikuDaftar = SasaranKegiatan::pilihan();
+        $suratPilihan = $this->suratPilihan((int) request('surat') ?: null);
+
+        return view('agendas.create', compact('pegawaiList', 'provinsiList', 'kabKotaMap', 'ikuDaftar', 'suratPilihan'));
     }
 
     public function store(Request $request)
@@ -147,7 +155,10 @@ class AgendaController extends Controller
         // Kepala Biro (sama persis logic deteksi yg dipakai AgendaPdfController@generateSpd).
         $this->ensureNomorStKaroFilled($pegawaiIds, $validated['nomor_st_karo'] ?? null);
 
-        $agenda = Agenda::create($validated);
+        // Dasar kegiatan + IKU (tahun IKU harus sama dengan tahun kegiatan)
+        $ikuAttr = $this->bacaIkuKegiatan($request, Carbon::parse($validated['tanggal_mulai'])->year, null, true);
+
+        $agenda = Agenda::create($validated + $ikuAttr);
 
         // Attach peserta terpilih dengan biaya kosong dulu (default 0/null),
         // rinciannya baru diisi di halaman berikutnya (input biaya), sekalian
@@ -208,7 +219,18 @@ class AgendaController extends Controller
             return !empty($pivot->lumpsum);
         })->pluck('id');
 
+        // IKU terkunci kalau memo sudah SAKTI/SP2D (angkanya sudah tercatat); admin tetap bisa mengubah
+        $ikuKunci = $this->adaMemoTerkunci($agenda) && !$this->adalahAdminIku(auth()->user());
+        $ikuDaftar = SasaranKegiatan::pilihan(
+            array_unique([(int) $agenda->tanggal_mulai->year, now()->year, now()->year + 1]),
+            $agenda->iku_id
+        );
+        $suratPilihan = $this->suratPilihan($agenda->surat_id);
+
         return view('agendas.edit', compact(
+            'ikuKunci',
+            'ikuDaftar',
+            'suratPilihan',
             'agenda',
             'pegawaiList',
             'ppkList',
@@ -252,6 +274,12 @@ class AgendaController extends Controller
         $pegawaiIds = collect($validated['pegawai_id'])->map(fn($id) => (int) $id);
         unset($validated['pegawai_id']);
 
+        // IKU: terkunci bila memo sudah SAKTI/SP2D (kecuali admin). Saat terkunci, isian IKU tidak disentuh.
+        $ikuKunci = $this->adaMemoTerkunci($agenda) && !$this->adalahAdminIku($request->user());
+        $ikuAttr = $ikuKunci
+            ? []
+            : $this->bacaIkuKegiatan($request, Carbon::parse($validated['tanggal_mulai'])->year, $agenda, true);
+
         $this->ensureNomorStKaroFilled($pegawaiIds->all(), $validated['nomor_st_karo'] ?? null);
 
         // Dihitung sebelum update supaya penolakan di bawah tidak meninggalkan data setengah tersimpan.
@@ -267,7 +295,7 @@ class AgendaController extends Controller
                     . 'Mundurkan status memo dulu jika perlu koreksi.');
         }
 
-        $agenda->update($validated);
+        $agenda->update($validated + $ikuAttr);
 
         // Peserta lama yg sudah ter-attach TIDAK disentuh pivot-nya di sini (biar
         // rincian biaya yg udah diisi gak ke-reset) — cuma yg beneran nambah/kurang

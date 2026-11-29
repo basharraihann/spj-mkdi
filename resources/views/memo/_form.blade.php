@@ -214,6 +214,19 @@ Mau ubah form memo? Cukup ubah file ini.
                     Hal di PDF: <span id="preview-hal" class="font-medium text-gray-600"></span>
                 </p>
 
+                {{-- Dasar kegiatan (surat disposisi, opsional) + IKU --}}
+                @include('iku._pilih-kegiatan', [
+                    'ikuDaftar' => $ikuDaftar ?? collect(),
+                    'suratPilihan' => $suratPilihan ?? collect(),
+                    'ikuNilai' => $isEdit ? ($memo->iku_id ?: ($memo->non_iku ? 'non' : '')) : '',
+                    'suratNilai' => $isEdit ? $memo->surat_id : request('surat'),
+                    'alasanNilai' => $isEdit ? $memo->iku_alasan : '',
+                    'tanpaSuratWajib' => false,
+                    'prefill' => ['uraian_kegiatan'],
+                    'autoIsi' => !$isEdit,
+                    'ikuKunci' => false,
+                ])
+
                 <!-- Uraian -->
                 <div>
                     <label class="block text-xs font-semibold text-gray-500 mb-1.5 tracking-wide uppercase">Nama/Uraian
@@ -270,7 +283,7 @@ Mau ubah form memo? Cukup ubah file ini.
                                 <label
                                     class="flex items-start gap-3 border rounded-xl px-3.5 py-3 cursor-pointer transition"
                                     :class="jenis === 'honorarium' ? 'border-blue-400 bg-blue-50/60 ring-2 ring-blue-100' :
-                                                                        'border-gray-200 hover:bg-gray-50'">
+                                                                            'border-gray-200 hover:bg-gray-50'">
                                     <input type="radio" name="jenis_nominatif" value="honorarium" x-model="jenis"
                                         :disabled="!perlu"
                                         class="mt-0.5 h-4 w-4 border-gray-300 text-blue-600 focus:ring-blue-200">
@@ -284,7 +297,7 @@ Mau ubah form memo? Cukup ubah file ini.
                                 <label
                                     class="flex items-start gap-3 border rounded-xl px-3.5 py-3 cursor-pointer transition"
                                     :class="jenis === 'custom' ? 'border-blue-400 bg-blue-50/60 ring-2 ring-blue-100' :
-                                                                        'border-gray-200 hover:bg-gray-50'">
+                                                                            'border-gray-200 hover:bg-gray-50'">
                                     <input type="radio" name="jenis_nominatif" value="custom" x-model="jenis"
                                         :disabled="!perlu"
                                         class="mt-0.5 h-4 w-4 border-gray-300 text-blue-600 focus:ring-blue-200">
