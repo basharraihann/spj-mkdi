@@ -3,11 +3,38 @@ Form Perjanjian Kinerja + preview live (kolom kanan).
 Dipakai oleh create.blade.php dan edit.blade.php.
 
 Variabel: $pk, $pejabatList, $action, $method, $submitLabel
+Opsional: $unitList (Unit), $pejabatUnit (pejabat.id => unit_id), $ikuMaster ([tahun => [sasaran...]]).
+Kalau $unitList / $pejabatUnit tidak dikirim controller, diambil langsung di sini.
+Tiap sasaran di $ikuMaster sebaiknya membawa 'unit_id' supaya bisa difilter per unit.
 Tabel lampiran (sasaran & kegiatan) dikelola Alpine lalu dikirim sebagai JSON
 lewat input tersembunyi sasaran_json & kegiatan_json.
 --}}
 @php
     $dariOld = fn($key, $default) => old($key) !== null ? json_decode(old($key), true) : $default;
+
+    // ---------- Unit & pejabat per unit ----------
+    $unitList = collect($unitList ?? \App\Models\Unit::orderBy('urutan')->get(['id', 'kode', 'nama', 'jenis', 'parent_id']));
+    $pejabatUnit = $pejabatUnit ?? \Illuminate\Support\Facades\DB::table('pejabat')->pluck('unit_id', 'id');
+
+    $grupUnit = function ($u) {
+        return match ($u->jenis) {
+            'deputi' => 'D' . $u->id,
+            'sesdep', 'asdep' => 'D' . $u->parent_id,
+            'sekretariat', 'biro' => 'S',
+            default => 'P',
+        };
+    };
+    $grupUnitNama = function ($key) use ($unitList) {
+        return match (true) {
+            $key === 'P' => 'Pimpinan, Staf Ahli, dan Inspektorat',
+            $key === 'S' => 'Sekretariat dan Biro',
+            default => optional($unitList->firstWhere('id', (int) substr($key, 1)))->nama ?? 'Deputi',
+        };
+    };
+    $opsiUnit = [];
+    foreach ($unitList as $u) {
+        $opsiUnit[$grupUnit($u)][] = $u;
+    }
 
     $awal = [
         'tahun' => (int) old('tahun', $pk->tahun),
@@ -28,12 +55,18 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
         'kegiatan' => $dariOld('kegiatan_json', $pk->kegiatan ?? []) ?: [],
     ];
 
+    // Unit awal = unit pejabat Pihak Pertama (untuk halaman ubah / old input)
+    $awal['unit_id'] = $awal['p1']['id'] !== '' ? (string) ($pejabatUnit[(int) $awal['p1']['id']] ?? '') : '';
+
+    $unitJs = $unitList->map(fn($u) => ['id' => $u->id, 'kode' => $u->kode, 'nama' => $u->nama, 'parent_id' => $u->parent_id])->values();
+
     $bolehKelolaPejabat = in_array(auth()->user()?->role, ['user', 'tu_unit', 'tu_sekretariat', 'admin', 'super_admin'], true);
 @endphp
 
 @include('perjanjian-kinerja._gaya')
 
-<div x-data="pkForm(@js($awal), @js($pejabatList), @js($ikuMaster ?? []))" x-init="mulai()" class="pk-grid">
+<div x-data="pkForm(@js($awal), @js($pejabatList), @js($ikuMaster ?? []), @js($unitJs), @js($pejabatUnit))"
+    x-init="mulai()" class="pk-grid">
 
     {{-- ===================== KOLOM KIRI: FORM ===================== --}}
     <form method="POST" action="{{ $action }}" class="space-y-5 min-w-0">
@@ -91,12 +124,37 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
                 <span class="pk-step">2</span>
                 <div class="flex-1">
                     <h3>Para Pihak</h3>
-                    <p>Pilih dari Data Pejabat (nama tanpa gelar), atau ketik manual.</p>
+                    <p>Pilih unit dulu: Pihak Pertama, Pihak Kedua (atasan), dan IKU terisi otomatis. Semuanya tetap
+                        bisa diubah.</p>
                 </div>
                 @if ($bolehKelolaPejabat)
                     <a href="{{ route('pk.pejabat.index') }}" target="_blank" class="pk-link text-xs">Kelola Data
                         Pejabat ↗</a>
                 @endif
+            </div>
+
+            {{-- Pilih unit (hanya pembantu isian, tidak ikut dikirim) --}}
+            <div class="pk-pihak">
+                <label class="pk-field">
+                    <span>Unit kerja</span>
+                    <select class="js-searchable pk-input" aria-label="Unit kerja"
+                        @change="pilihUnit($event.target.value)">
+                        <option value="">— Pilih unit —</option>
+                        @foreach ($opsiUnit as $key => $list)
+                            <optgroup label="{{ $grupUnitNama($key) }}">
+                                @foreach ($list as $u)
+                                    <option value="{{ $u->id }}" @selected((string) $awal['unit_id'] === (string) $u->id)>
+                                        {{ $u->kode }} · {{ $u->nama }}
+                                    </option>
+                                @endforeach
+                            </optgroup>
+                        @endforeach
+                    </select>
+                </label>
+                <template x-for="c in catatan" :key="c.teks">
+                    <p class="mt-1 text-xs" :class="c.t === 'warn' ? 'text-amber-700' : 'text-gray-500'"
+                        x-text="c.teks"></p>
+                </template>
             </div>
 
             @foreach ([1 => 'Pihak Pertama', 2 => 'Pihak Kedua'] as $no => $labelPihak)
@@ -148,11 +206,12 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
                 </div>
             </div>
 
-            {{-- Isi cepat dari menu Master IKU (muncul kalau master IKU sudah ada isinya) --}}
+            {{-- Isi cepat dari menu Master IKU (muncul kalau master IKU unit terpilih ada isinya) --}}
             <div class="pk-iku" x-show="tahunIku().length" x-cloak>
                 <div class="pk-iku-teks">
                     <b>Ambil dari Master IKU</b>
-                    <span>Isi tabel di bawah dengan Sasaran Kegiatan &amp; IKU tahun terpilih, lalu tetap bisa diedit.</span>
+                    <span>Isi tabel di bawah dengan Sasaran Kegiatan &amp; IKU unit dan tahun terpilih, lalu tetap bisa
+                        diedit.</span>
                 </div>
                 <div class="pk-iku-aksi">
                     <select x-model="ikuTahun" class="pk-input" aria-label="Tahun Master IKU">
@@ -170,7 +229,8 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
                         <div class="pk-sasaran-top">
                             <input type="text" x-model="s.kode" class="pk-input pk-kode" placeholder="SP.1"
                                 aria-label="Kode sasaran">
-                            <textarea x-model="s.uraian" rows="2" required class="pk-input pk-auto flex-1" x-init="$nextTick(() => tinggi($el))" @input="tinggi($el)"
+                            <textarea x-model="s.uraian" rows="2" required class="pk-input pk-auto flex-1"
+                                x-init="$nextTick(() => tinggi($el))" @input="tinggi($el)"
                                 placeholder="Uraian sasaran program, mis. Terwujudnya Tata Kelola Kelembagaan ..."
                                 aria-label="Uraian sasaran"></textarea>
                             <div class="pk-tools">
@@ -192,7 +252,8 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
                         <template x-for="(ind, ii) in s.indikator" :key="ind._k">
                             <div class="pk-ind">
                                 <span class="pk-ind-no" x-text="nomorIndikator(si, ii)"></span>
-                                <textarea x-model="ind.uraian" rows="1" required class="pk-input pk-auto flex-1" x-init="$nextTick(() => tinggi($el))" @input="tinggi($el)"
+                                <textarea x-model="ind.uraian" rows="1" required class="pk-input pk-auto flex-1"
+                                    x-init="$nextTick(() => tinggi($el))" @input="tinggi($el)"
                                     placeholder="mis. Opini BPK atas Laporan Keuangan"
                                     aria-label="Uraian indikator"></textarea>
                                 <input type="text" x-model="ind.target" class="pk-input pk-ind-target"
@@ -231,8 +292,8 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
                         <div class="pk-rp">
                             <span>Rp</span>
                             <input type="text" inputmode="numeric" x-model="k.anggaran"
-                                @input="k.anggaran = formatAngka($event.target.value)" class="pk-input"
-                                placeholder="0" aria-label="Anggaran">
+                                @input="k.anggaran = formatAngka($event.target.value)" class="pk-input" placeholder="0"
+                                aria-label="Anggaran">
                         </div>
                         <span class="pk-tools">
                             <button type="button" class="pk-icon" title="Naik" @click="geser(kegiatan, ki, -1)"
@@ -268,8 +329,7 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
                 </label>
                 <label class="pk-field">
                     <span>Tanggal</span>
-                    <input type="text" name="tanggal" x-model="tanggal" class="pk-input"
-                        placeholder="Januari 2026">
+                    <input type="text" name="tanggal" x-model="tanggal" class="pk-input" placeholder="Januari 2026">
                 </label>
             </div>
         </section>
@@ -283,7 +343,8 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
             <button type="submit" class="pk-btn pk-btn-primary">{{ $submitLabel }}</button>
         </div>
         @if ($pk->exists)
-            <p class="text-xs text-gray-400 text-right" style="margin-top: -.75rem;">PDF memakai data yang sudah disimpan.</p>
+            <p class="text-xs text-gray-400 text-right" style="margin-top: -.75rem;">PDF memakai data yang sudah disimpan.
+            </p>
         @endif
     </form>
 
@@ -293,7 +354,7 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
 
 <script>
     // Komponen Alpine form PK. Didefinisikan global sebelum Alpine.start() (app.js dimuat sebagai module).
-    window.pkForm = function (awal, pejabat, ikuMaster) {
+    window.pkForm = function (awal, pejabat, ikuMaster, units, pejabatUnit) {
         let urut = 0;
         const k = () => ++urut;
         const nf = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
@@ -301,6 +362,10 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
 
         return {
             pejabat: pejabat || [],
+            units: units || [],
+            pejabatUnit: pejabatUnit || {},
+            unitId: String(awal.unit_id || ''),
+            catatan: [],
             ikuMaster: (ikuMaster && !Array.isArray(ikuMaster)) ? ikuMaster : {},
             ikuTahun: '',
             tahun: awal.tahun,
@@ -334,10 +399,76 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
                 const th = this.tahunIku();
                 this.ikuTahun = th.includes(String(this.tahun)) ? String(this.tahun) : (th[0] || '');
                 this.$watch('tahun', (v) => { if (this.tahunIku().includes(String(v))) this.ikuTahun = String(v); });
+                this.$watch('unitId', () => {
+                    const t = this.tahunIku();
+                    if (!t.includes(this.ikuTahun)) this.ikuTahun = t.includes(String(this.tahun)) ? String(this.tahun) : (t[0] || '');
+                });
 
                 // Judul dianggap manual kalau beda dengan jabatan Pihak Pertama
                 this.judulManual = !!this.judul && this.judul !== this.p1.jabatan;
                 if (!this.judul) this.judul = this.p1.jabatan || '';
+            },
+
+            // ---------- unit -> pejabat & IKU ----------
+            unitDari(id) { return this.units.find((u) => String(u.id) === String(id)); },
+            unitPejabat(pj) {
+                const v = pj.unit_id ?? this.pejabatUnit[pj.id];
+                return v == null ? '' : String(v);
+            },
+            pejabatDi(unitId) {
+                return this.pejabat.find((p) => this.unitPejabat(p) === String(unitId)) || null;
+            },
+            // Naik lewat induk sampai ketemu unit yang punya pejabat (Asdep -> Deputi, Biro -> Setmenko, Deputi -> Menko)
+            atasanDari(unitId) {
+                let u = this.unitDari(unitId);
+                let guard = 0;
+                while (u && u.parent_id && guard++ < 10) {
+                    u = this.unitDari(u.parent_id);
+                    const pj = u ? this.pejabatDi(u.id) : null;
+                    if (pj) return { pj, unit: u };
+                }
+                return null;
+            },
+            // Select pejabat bisa dibungkus library pencarian (js-searchable); sinkronkan tampilannya.
+            setSelect(no, id) {
+                const el = this.$root.querySelector('select[name="pihak' + no + '_pejabat_id"]');
+                if (!el) return;
+                if (el.tomselect) { el.tomselect.setValue(String(id), true); return; }
+                el.value = String(id);
+                // Banyak widget pencarian menyegarkan tampilannya dari event ini
+                el.dispatchEvent(new Event('change', { bubbles: true }));
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+            },
+            async pilihUnit(id) {
+                this.unitId = id ? String(id) : '';
+                this.catatan = [];
+                if (!this.unitId) return;
+                const unit = this.unitDari(this.unitId);
+
+                const pj1 = this.pejabatDi(this.unitId);
+                if (pj1) {
+                    this.setSelect(1, pj1.id);
+                    this.pilih(1, pj1.id);
+                } else {
+                    this.catatan.push({ t: 'warn', teks: 'Belum ada pejabat di unit ' + (unit ? unit.kode : '') + '. Pihak Pertama tidak diubah; isi manual atau tambahkan di Data Pejabat.' });
+                }
+
+                const at = this.atasanDari(this.unitId);
+                if (at) {
+                    this.setSelect(2, at.pj.id);
+                    this.pilih(2, at.pj.id);
+                    this.catatan.push({ t: 'ok', teks: 'Pihak Kedua: atasan di ' + at.unit.kode + '.' });
+                } else {
+                    this.catatan.push({ t: 'warn', teks: 'Tidak ada pejabat atasan di pohon unit. Pihak Kedua tidak diubah.' });
+                }
+
+                const th = this.tahunIku();
+                if (!th.length) {
+                    this.catatan.push({ t: 'warn', teks: 'Master IKU untuk unit ini belum ada. Isi Target Kinerja manual.' });
+                    return;
+                }
+                this.ikuTahun = th.includes(String(this.tahun)) ? String(this.tahun) : th[0];
+                await this.isiDariIku();
             },
 
             // ---------- pihak ----------
@@ -403,9 +534,18 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
             },
 
             // ---------- master IKU ----------
-            tahunIku() { return Object.keys(this.ikuMaster).sort((a, b) => b - a); },
+            // Sasaran Master IKU untuk satu tahun, disaring ke unit terpilih.
+            // Kalau controller belum mengirim unit_id di sasarannya, semuanya dipakai apa adanya (perilaku lama).
+            ikuUntukUnit(th) {
+                const data = this.ikuMaster[th] || [];
+                const adaUnit = data.some((s) => s.unit_id != null);
+                if (!adaUnit) return data;
+                if (!this.unitId) return [];
+                return data.filter((s) => String(s.unit_id) === this.unitId);
+            },
+            tahunIku() { return Object.keys(this.ikuMaster).filter((th) => this.ikuUntukUnit(th).length).sort((a, b) => b - a); },
             async isiDariIku() {
-                const data = this.ikuMaster[this.ikuTahun] || [];
+                const data = this.ikuUntukUnit(this.ikuTahun);
                 if (!data.length) return;
                 const terisi = this.sasaran.some((s) => s.uraian.trim() || s.indikator.some((i) => i.uraian.trim()));
                 if (terisi) {
@@ -423,6 +563,9 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
                     uraian: s.uraian || '',
                     indikator: (s.indikator || []).map((i) => ({ _k: k(), uraian: i.uraian || '', target: i.target || '' })),
                 }));
+                const nInd = this.sasaran.reduce((t, s) => t + s.indikator.length, 0);
+                this.catatan = this.catatan.filter((c) => !c.teks.startsWith('Master IKU '));
+                this.catatan.push({ t: 'ok', teks: 'Master IKU ' + this.ikuTahun + ': ' + this.sasaran.length + ' sasaran, ' + nInd + ' IKU dimuat.' });
             },
 
             // ---------- kegiatan ----------

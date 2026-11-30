@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Pejabat;
+use App\Models\Unit;
 use Illuminate\Http\Request;
 
 /**
  * Data Pejabat untuk pilihan Pihak Pertama/Kedua di Perjanjian Kinerja.
  * Nama ditulis TANPA gelar (sesuai format PK).
+ * Tiap pejabat dihubungkan ke unit (units.id) supaya form PK bisa memilih pejabat lewat unit.
  */
 class PejabatController extends Controller
 {
@@ -25,6 +27,7 @@ class PejabatController extends Controller
             'daftar' => $daftar,
             'q' => $q,
             'urutanBerikut' => (int) Pejabat::max('urutan') + 1,
+            'units' => Unit::orderBy('urutan')->get(['id', 'kode', 'nama', 'jenis', 'parent_id']),
         ]);
     }
 
@@ -56,15 +59,25 @@ class PejabatController extends Controller
             'nama' => 'required|string|max:255',
             'jabatan' => 'required|string|max:255',
             'urutan' => 'nullable|integer|min:0|max:100000',
+            'unit_id' => 'nullable|integer|exists:units,id',
         ], [
             'nama.required' => 'Nama pejabat wajib diisi.',
             'jabatan.required' => 'Jabatan wajib diisi.',
+            'unit_id.exists' => 'Unit yang dipilih tidak ditemukan.',
         ]);
 
-        return [
+        $hasil = [
             'nama' => trim($data['nama']),
             'jabatan' => trim($data['jabatan']),
             'urutan' => (int) ($data['urutan'] ?? 0),
         ];
+
+        // Hanya diubah kalau formnya mengirim unit_id. Form lama (tanpa kolom unit)
+        // tidak boleh mengosongkan unit yang sudah terhubung.
+        if ($request->has('unit_id')) {
+            $hasil['unit_id'] = $data['unit_id'] ?? null;
+        }
+
+        return $hasil;
     }
 }

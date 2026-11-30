@@ -19,6 +19,8 @@ use Illuminate\Support\Str;
  *   tempat/tanggal, dan tabel lampiran (sasaran -> indikator -> target, kegiatan -> anggaran).
  * - Tabel lampiran dikirim dari form sebagai JSON (sasaran_json, kegiatan_json).
  * - PDF bisa dibuka biasa atau diunduh dengan password.
+ * - Di form, memilih unit mengisi Pihak Pertama (pejabat unit), Pihak Kedua (pejabat atasan),
+ *   dan Master IKU unit tersebut. Dropdown unit hanya pembantu isian, tidak ikut disimpan.
  */
 class PerjanjianKinerjaController extends Controller
 {
@@ -156,7 +158,8 @@ class PerjanjianKinerjaController extends Controller
     {
         return [
             'pk' => $pk,
-            'pejabatList' => Pejabat::urut()->get(['id', 'nama', 'jabatan']),
+            // unit_id dipakai form untuk memilih Pihak Pertama/Kedua berdasarkan unit.
+            'pejabatList' => Pejabat::urut()->get(['id', 'nama', 'jabatan', 'unit_id']),
             'ikuMaster' => $this->ikuMaster(),
             'action' => $action,
             'method' => $method,
@@ -166,8 +169,9 @@ class PerjanjianKinerjaController extends Controller
 
     /**
      * Isi Master IKU (menu Master IKU) per tahun, dalam bentuk tabel sasaran PK:
-     * [2026 => [{kode: "SK.1", uraian: "...", indikator: [{uraian, target}]}]]
-     * Dipakai tombol "Ambil dari Master IKU" di form. Hanya SK & IKU yang aktif.
+     * [2026 => [{unit_id: 3, kode: "SK.1", uraian: "...", indikator: [{uraian, target}]}]]
+     * Dipakai form: setelah unit dipilih, sasaran milik unit itu (unit_id) yang diambil.
+     * Hanya SK & IKU yang aktif.
      * Aman kalau migrasi IKU belum dijalankan (hasilnya kosong, tombol tidak muncul).
      */
     private function ikuMaster(): array
@@ -184,6 +188,7 @@ class PerjanjianKinerjaController extends Controller
             ->filter(fn($s) => $s->iku->isNotEmpty())
             ->groupBy('tahun')
             ->map(fn($daftar) => $daftar->map(fn($s) => [
+                'unit_id' => $s->unit_id,
                 'kode' => $s->kode,
                 'uraian' => $s->nama,
                 'indikator' => $s->iku->map(fn($i) => [
