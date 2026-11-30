@@ -5,6 +5,11 @@
 
     @include('perjanjian-kinerja._gaya')
 
+    @php
+        // Unit untuk kolom "Unit": satu query. Induknya ditampilkan kecil di bawah nama unit.
+        $unitInfo = \App\Models\Unit::get(['id', 'kode', 'parent_id'])->keyBy('id');
+    @endphp
+
     <style>
         .pj-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .84rem; }
         .pj-table th { text-align: left; font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: #64748b; font-weight: 600; background: #f8fafc; padding: .65rem .9rem; border-bottom: 1px solid #e5e7eb; }
@@ -13,6 +18,12 @@
         .pj-aksi { display: flex; gap: .35rem; justify-content: flex-end; }
         .pj-add { display: grid; gap: .6rem; grid-template-columns: minmax(0, 1fr); align-items: end; }
         @media (min-width: 768px) { .pj-add { grid-template-columns: 5rem minmax(0, 1fr) minmax(0, 1.4fr) auto; } }
+
+        /* Kolom Unit */
+        .pj-unit { white-space: nowrap; }
+        .pj-unit b { font-weight: 600; color: #1e3a8a; }
+        .pj-unit small { display: block; font-size: .7rem; color: #94a3b8; }
+        .pj-unit-kosong { color: #cbd5e1; }
     </style>
 
     <div class="bg-gradient-to-b from-gray-50/70 to-white min-h-full">
@@ -72,11 +83,16 @@
                                 <th style="width: 5.5rem;">Urutan</th>
                                 <th>Nama</th>
                                 <th>Jabatan</th>
+                                <th>Unit</th>
                                 <th style="text-align: right;">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse ($daftar as $pj)
+                                @php
+                                    $unit = $pj->unit_id ? ($unitInfo[$pj->unit_id] ?? null) : null;
+                                    $induk = $unit?->parent_id ? ($unitInfo[$unit->parent_id] ?? null) : null;
+                                @endphp
                                 <tr x-data="{ ubah: false }">
                                     <template x-if="!ubah">
                                         <td>{{ $pj->urutan }}</td>
@@ -86,6 +102,18 @@
                                     </template>
                                     <template x-if="!ubah">
                                         <td>{{ $pj->jabatan }}</td>
+                                    </template>
+                                    <template x-if="!ubah">
+                                        <td class="pj-unit">
+                                            @if ($unit)
+                                                <b>{{ $unit->kode }}</b>
+                                                @if ($induk)
+                                                    <small>di bawah {{ $induk->kode }}</small>
+                                                @endif
+                                            @else
+                                                <span class="pj-unit-kosong" title="Belum dihubungkan ke unit">–</span>
+                                            @endif
+                                        </td>
                                     </template>
                                     <template x-if="!ubah">
                                         <td>
@@ -99,9 +127,9 @@
                                         </td>
                                     </template>
 
-                                    {{-- Mode ubah (satu form per baris) --}}
+                                    {{-- Mode ubah (satu form per baris). Unit tidak diubah dari sini. --}}
                                     <template x-if="ubah">
-                                        <td colspan="4">
+                                        <td colspan="5">
                                             <form method="POST" action="{{ route('pk.pejabat.update', $pj) }}"
                                                 class="pj-add">
                                                 @csrf
@@ -124,7 +152,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" style="text-align: center; padding: 2.5rem; color: #9ca3af;">
+                                    <td colspan="5" style="text-align: center; padding: 2.5rem; color: #9ca3af;">
                                         {{ $q !== '' ? 'Tidak ada pejabat yang cocok.' : 'Belum ada data pejabat.' }}
                                     </td>
                                 </tr>
