@@ -420,8 +420,7 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
             },
             // Select pejabat bisa dibungkus library pencarian (js-searchable); sinkronkan tampilannya.
             setSelect(no, id) {
-                const el = this.$root.querySelector('select[name="pihak' + no + '_pejabat_id"]');
-                if (!el) return;
+                const el = document.querySelector('select[name="pihak' + no + '_pejabat_id"]'); if (!el) return;
                 if (el.tomselect) { el.tomselect.setValue(String(id), true); return; }
                 el.value = String(id);
                 // Banyak widget pencarian menyegarkan tampilannya dari event ini
