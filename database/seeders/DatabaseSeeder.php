@@ -35,6 +35,8 @@ class DatabaseSeeder extends Seeder
             PengRiilRateSeeder::class,
             AnggaranPemetaanSeeder::class,
             UserSeeder::class,
+            IkuTahun2026Seeder::class,
+            UnitSeeder::class,
         ]);
     }
 }
