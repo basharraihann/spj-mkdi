@@ -27,8 +27,7 @@
         .pk-modal p { font-size: .78rem; color: #6b7280; margin: .25rem 0 1rem; }
     </style>
 
-    <div class="bg-gradient-to-b from-gray-50/70 to-white min-h-full" x-data="{ pw: null, lihat: false }">
-        <div class="py-6 sm:py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-5">
+<div class="pk-halaman" x-data="{ pw: null, lihat: false }">        <div class="py-6 sm:py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-5">
 
             @if ($errors->has('password'))
                 <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

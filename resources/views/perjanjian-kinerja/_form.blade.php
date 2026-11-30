@@ -36,6 +36,10 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
         $opsiUnit[$grupUnit($u)][] = $u;
     }
 
+    $unitGrup = collect($opsiUnit)->map(fn($list, $key) => [
+        'label' => $grupUnitNama($key),
+        'items' => collect($list)->map(fn($u) => ['id' => (string) $u->id, 'kode' => (string) $u->kode, 'nama' => (string) $u->nama])->values(),
+    ])->values();
     $awal = [
         'tahun' => (int) old('tahun', $pk->tahun),
         'judul' => (string) old('judul_jabatan', $pk->judul_jabatan),
@@ -135,22 +139,7 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
 
             {{-- Pilih unit (hanya pembantu isian, tidak ikut dikirim) --}}
             <div class="pk-pihak">
-                <label class="pk-field">
-                    <span>Unit kerja</span>
-                    <select class="js-searchable pk-input" aria-label="Unit kerja"
-                        @change="pilihUnit($event.target.value)">
-                        <option value="">— Pilih unit —</option>
-                        @foreach ($opsiUnit as $key => $list)
-                            <optgroup label="{{ $grupUnitNama($key) }}">
-                                @foreach ($list as $u)
-                                    <option value="{{ $u->id }}" @selected((string) $awal['unit_id'] === (string) $u->id)>
-                                        {{ $u->kode }} · {{ $u->nama }}
-                                    </option>
-                                @endforeach
-                            </optgroup>
-                        @endforeach
-                    </select>
-                </label>
+                @include('perjanjian-kinerja._pilih-unit', ['unitGrup' => $unitGrup])
                 <template x-for="c in catatan" :key="c.teks">
                     <p class="mt-1 text-xs" :class="c.t === 'warn' ? 'text-amber-700' : 'text-gray-500'"
                         x-text="c.teks"></p>
