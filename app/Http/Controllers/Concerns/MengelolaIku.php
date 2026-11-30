@@ -68,7 +68,7 @@ trait MengelolaIku
         $hasil = ['surat_id' => $surat?->id];
 
         // Master IKU tahun itu belum diisi: jangan menghalangi pembuatan agenda/memo.
-        if (SasaranKegiatan::pilihan([$tahun])->isEmpty()) {
+        if (SasaranKegiatan::pilihan([$tahun], semuaUnit: true)->isEmpty()) {
             return $hasil + ['iku_id' => null, 'non_iku' => false, 'iku_alasan' => null];
         }
 
@@ -102,9 +102,11 @@ trait MengelolaIku
         $alasan = trim((string) $request->input('iku_alasan', ''));
 
         if ($perluAlasan && $alasan === '') {
-            throw ValidationException::withMessages(['iku_alasan' => $surat
-                ? 'Isi alasan: IKU berbeda dari IKU di surat disposisi.'
-                : 'Isi alasan: kegiatan ini tidak berasal dari surat disposisi.']);
+            throw ValidationException::withMessages([
+                'iku_alasan' => $surat
+                    ? 'Isi alasan: IKU berbeda dari IKU di surat disposisi.'
+                    : 'Isi alasan: kegiatan ini tidak berasal dari surat disposisi.'
+            ]);
         }
 
         return $hasil + [

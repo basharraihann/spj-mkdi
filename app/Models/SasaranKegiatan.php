@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class SasaranKegiatan extends Model
 {
@@ -14,6 +15,9 @@ class SasaranKegiatan extends Model
     protected $fillable = ['unit_id', 'tahun', 'kode', 'nama', 'urutan', 'aktif'];
 
     protected $casts = ['aktif' => 'boolean'];
+
+    /** Cache pohon unit (id => parent_id) selama satu request. */
+    private static ?array $pohonUnit = null;
 
     public function unit(): BelongsTo
     {
@@ -31,12 +35,27 @@ class SasaranKegiatan extends Model
      * @param int|array|null $tahun        satu tahun atau beberapa. Default: tahun ini dan tahun depan
      *                                     (kegiatan awal tahun sering diproses di akhir tahun sebelumnya).
      * @param int|null       $sertakanIku  IKU yang sudah terpasang tetap ditampilkan walau nonaktif / beda tahun / beda unit.
-     * @param int|array|null $unitId       batasi ke satu / beberapa unit (units.id). Null = semua unit.
+     * @param int|array|null $unitId       batasi ke unit tertentu (units.id). Kalau null, otomatis memakai unit
+     *                                     akun yang sedang login beserta seluruh unit di bawahnya
+     *                                     (akun tanpa unit, mis. admin, melihat semua).
+     * @param bool           $semuaUnit    true = abaikan pembatasan unit (untuk halaman kelola Master IKU).
      */
-    public static function pilihan(int|array|null $tahun = null, ?int $sertakanIku = null, int|array|null $unitId = null): Collection
-    {
+    public static function pilihan(
+        int|array|null $tahun = null,
+        ?int $sertakanIku = null,
+        int|array|null $unitId = null,
+        bool $semuaUnit = false,
+    ): Collection {
         $tahun = array_values(array_unique((array) ($tahun ?? [now()->year, now()->year + 1])));
-        $unitIds = $unitId === null ? null : array_values(array_unique((array) $unitId));
+
+        if ($semuaUnit) {
+            $unitIds = null;
+        } elseif ($unitId !== null) {
+            $unitIds = array_values(array_unique((array) $unitId));
+        } else {
+            $unitAkun = auth()->user()?->unit_id;
+            $unitIds = $unitAkun ? static::unitDenganTurunan((int) $unitAkun) : null;
+        }
 
         return static::query()
             ->with([
@@ -57,5 +76,25 @@ class SasaranKegiatan extends Model
             ->get()
             ->filter(fn($s) => $s->iku->isNotEmpty())
             ->values();
+    }
+
+    /** ID unit tersebut + semua turunannya (Deputi -> Sesdep & Asdep, Setmenko -> Biro, dst.). */
+    public static function unitDenganTurunan(int $unitId): array
+    {
+        self::$pohonUnit ??= DB::table('units')->pluck('parent_id', 'id')->all();
+
+        $hasil = [$unitId];
+        $antri = [$unitId];
+        while ($antri) {
+            $induk = array_shift($antri);
+            foreach (self::$pohonUnit as $id => $parent) {
+                if ((int) $parent === $induk && !in_array($id, $hasil, true)) {
+                    $hasil[] = $id;
+                    $antri[] = $id;
+                }
+            }
+        }
+
+        return $hasil;
     }
 }
