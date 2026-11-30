@@ -3,8 +3,9 @@
  * - Halaman HTML : SELALU jaringan dulu (data anggaran/memo sensitif & berubah,
  *   jadi tidak pernah disimpan di cache). Offline -> halaman /offline.html.
  * - Request non-GET (simpan form, ambil nomor memo) : tidak disentuh sama sekali.
+ * - Web Push: tampilkan notifikasi dari server, klik membuka halaman tujuan.
  */
-const VERSION = 'spj-v10';
+const VERSION = 'spj-v11';
 const STATIC_CACHE = VERSION + '-static';
 const BASE = new URL('./', self.location).pathname; // ikut subfolder kalau app tidak di root
 const OFFLINE_URL = BASE + 'offline.html';
@@ -69,4 +70,50 @@ self.addEventListener('fetch', (event) => {
 
 self.addEventListener('message', (event) => {
     if (event.data === 'SKIP_WAITING') self.skipWaiting();
+});
+
+// ---------------------------------------------------------------- Web Push
+
+self.addEventListener('push', (event) => {
+    let p = {};
+    try {
+        p = event.data ? event.data.json() : {};
+    } catch (e) {
+        p = { title: 'Notifikasi baru', body: event.data ? event.data.text() : '' };
+    }
+
+    // Antisipasi bentuk payload: opsi bisa di dalam "options" atau sejajar dengan title
+    const o = p.options || p;
+    const judul = p.title || 'Notifikasi baru';
+
+    event.waitUntil(
+        self.registration.showNotification(judul, {
+            body: o.body || '',
+            icon: o.icon || BASE + 'icons/icon-192.png',
+            badge: o.badge || BASE + 'icons/icon-192.png',
+            data: o.data || {},
+        })
+    );
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+
+    const tujuan = new URL((event.notification.data && event.notification.data.url) || BASE, self.location.origin).href;
+
+    event.waitUntil(
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (daftar) => {
+            // Kalau aplikasi sudah terbuka, pakai jendela itu dan arahkan ke halaman tujuan
+            for (const c of daftar) {
+                if (new URL(c.url).origin === self.location.origin && 'focus' in c) {
+                    await c.focus();
+                    if ('navigate' in c) {
+                        try { await c.navigate(tujuan); } catch (e) { /* abaikan */ }
+                    }
+                    return;
+                }
+            }
+            return self.clients.openWindow(tujuan);
+        })
+    );
 });

@@ -4,10 +4,14 @@ namespace App\Notifications;
 
 use App\Models\DisposisiSurat;
 use App\Models\User;
+use App\Notifications\Channels\WebPushAman;
+use App\Notifications\Concerns\BisaWebPush;
 use Illuminate\Notifications\Notification;
 
 class SuratBerubah extends Notification
 {
+    use BisaWebPush;
+
     public const LABEL = [
         'nomor_surat' => 'nomor surat',
         'asal_surat' => 'asal surat',
@@ -33,7 +37,7 @@ class SuratBerubah extends Notification
 
     public function via($notifiable): array
     {
-        return ['database'];
+        return ['database', WebPushAman::class];
     }
 
     public function toArray($notifiable): array

@@ -4,17 +4,21 @@ namespace App\Notifications;
 
 use App\Models\Disposisi;
 use App\Models\DisposisiSurat;
+use App\Notifications\Channels\WebPushAman;
+use App\Notifications\Concerns\BisaWebPush;
 use Illuminate\Notifications\Notification;
 
 class DisposisiBaru extends Notification
 {
+    use BisaWebPush;
+
     public function __construct(public Disposisi $disposisi)
     {
     }
 
     public function via($notifiable): array
     {
-        return ['database'];
+        return ['database', WebPushAman::class];
     }
 
     public function toArray($notifiable): array

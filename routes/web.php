@@ -26,6 +26,7 @@ use App\Http\Controllers\PerjanjianKinerjaController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UnduhMassalController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\PushSubscriptionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn() => redirect()->route('dashboard'));
@@ -137,6 +138,11 @@ Route::middleware('auth')->group(function () {
         Route::resource('agendas', AgendaController::class);
     });
 
+    Route::middleware('auth')->prefix('push')->name('push.')->group(function () {
+        Route::get('key', [PushSubscriptionController::class, 'key'])->name('key');
+        Route::post('simpan', [PushSubscriptionController::class, 'simpan'])->name('simpan');
+        Route::post('hapus', [PushSubscriptionController::class, 'hapus'])->name('hapus');
+    });
     /*
     |--------------------------------------------------------------------------
     | Pegawai: role tu dan admin (role tu_unit, tu_sekretariat, admin, super_admin)

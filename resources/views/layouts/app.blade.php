@@ -78,6 +78,12 @@
                         <x-slot name="content">
                             <div class="px-4 py-2 text-xs text-gray-400 truncate">{{ Auth::user()->name }}</div>
                             <x-dropdown-link :href="route('profile.edit')">{{ __('Profile') }}</x-dropdown-link>
+                            {{-- Tombol Web Push --}}
+                            <button type="button" data-push-toggle hidden data-url-key="{{ route('push.key') }}"
+                                data-url-simpan="{{ route('push.simpan') }}" data-url-hapus="{{ route('push.hapus') }}"
+                                class="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-700 hover:bg-gray-100">
+                                Aktifkan notifikasi HP
+                            </button>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
                                 <x-dropdown-link :href="route('logout')"
@@ -540,6 +546,9 @@
                 });
             </script>
             @include('layouts.partials.pwa-scripts')
+            @include('layouts.partials.pwa-scripts')
+            <script src="{{ asset('js/push.js') }}?v=1" defer></script>
+</body>
 </body>
 
 </html>
