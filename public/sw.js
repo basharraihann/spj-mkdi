@@ -5,7 +5,7 @@
  * - Request non-GET (simpan form, ambil nomor memo) : tidak disentuh sama sekali.
  * - Web Push: tampilkan notifikasi dari server, klik membuka halaman tujuan.
  */
-const VERSION = 'spj-v11';
+const VERSION = 'spj-v12';
 const STATIC_CACHE = VERSION + '-static';
 const BASE = new URL('./', self.location).pathname; // ikut subfolder kalau app tidak di root
 const OFFLINE_URL = BASE + 'offline.html';
@@ -90,8 +90,11 @@ self.addEventListener('push', (event) => {
         self.registration.showNotification(judul, {
             body: o.body || '',
             icon: o.icon || BASE + 'icons/icon-192.png',
-            badge: o.badge || BASE + 'icons/icon-192.png',
+            badge: o.badge || BASE + 'icons/badge-96.png',
             data: o.data || {},
+            tag: o.tag || undefined,                  // notif surat yang sama saling menimpa
+            renotify: !!(o.tag && o.renotify),        // tetap bunyi walau menimpa
+            actions: o.actions || [],                 // tombol di bawah notif
         })
     );
 });
@@ -106,11 +109,13 @@ self.addEventListener('notificationclick', (event) => {
             // Kalau aplikasi sudah terbuka, pakai jendela itu dan arahkan ke halaman tujuan
             for (const c of daftar) {
                 if (new URL(c.url).origin === self.location.origin && 'focus' in c) {
-                    await c.focus();
-                    if ('navigate' in c) {
-                        try { await c.navigate(tujuan); } catch (e) { /* abaikan */ }
+                    try {
+                        await c.focus();
+                        await c.navigate(tujuan);
+                        return;
+                    } catch (e) {
+                        break; // jendela tidak bisa diarahkan: buka jendela baru
                     }
-                    return;
                 }
             }
             return self.clients.openWindow(tujuan);
