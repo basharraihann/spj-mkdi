@@ -11,6 +11,7 @@ use App\Models\SasaranKegiatan;
 use App\Models\User;
 use App\Services\GoogleKalenderService;
 use App\Services\BebanAgenda;
+use App\Services\NotifikasiDisposisi;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -40,6 +41,10 @@ use Illuminate\Validation\ValidationException;
  * - Catat surat, semua disposisi, teruskan, hapus: TU Unit, Eselon II (+ admin).
  * - Semua akun yang terlibat: lihat detail, beri feedback, selesaikan (lewat popup di tab Kalender).
  * - Penerima yang sudah menghubungkan Google Calendar otomatis dapat event + notifikasi.
+ *
+ * Notifikasi lonceng:
+ * - DisposisiBaru: dikirim dari kirim() di sini.
+ * - Lainnya (feedback, selesai, dibatalkan, surat berubah): lewat App\Services\NotifikasiDisposisi.
  */
 class DisposisiController extends Controller
 {
@@ -219,8 +224,9 @@ class DisposisiController extends Controller
 
     /**
      * Ubah data surat / jadwal kegiatan. Penerima disposisi tidak diubah di sini.
-     * Perubahan yang memengaruhi event (jadwal, tempat, link, judul, isi, sifat, jenis)
-     * otomatis diteruskan ke Google Calendar: event unit dan event tiap penerima.
+     * Perubahan yang memengaruhi event (jadwal, tempat, link, judul, isi, sifat, jenis):
+     * - dikabari lewat lonceng ke penerima yang masih terlibat, dan
+     * - diteruskan ke Google Calendar (event unit dan event tiap penerima) bila aktif.
      */
     public function update(Request $request, DisposisiSurat $surat)
     {
@@ -284,8 +290,8 @@ class DisposisiController extends Controller
                 ->with('success', $ikuBerubah ? 'IKU surat disimpan.' : 'Tidak ada perubahan.');
         }
 
-        // Hanya kalau ada yang tampil di event Google
-        $memengaruhiEvent = array_intersect($berubah, [
+        // Hanya kalau ada yang tampil di event Google / relevan bagi penerima
+        $memengaruhiEvent = array_values(array_intersect($berubah, [
             'nomor_surat',
             'asal_surat',
             'perihal',
@@ -298,24 +304,30 @@ class DisposisiController extends Controller
             'jenis',
             'link_daring',
             'link_berkas',
-        ]);
+        ]));
 
         $pesan = 'Perubahan surat disimpan.';
-        if ($memengaruhiEvent && GoogleKalenderService::aktif()) {
-            $g = GoogleKalenderService::perbaruiSurat($surat);
 
-            $bagian = [];
-            if ($g['unit']) {
-                $bagian[] = 'event unit ' . $g['unit'];
-            }
-            if ($g['disposisi']) {
-                $bagian[] = "{$g['disposisi']} event penerima diperbarui";
-            }
-            if ($bagian) {
-                $pesan .= ' Google Calendar: ' . implode(', ', $bagian) . '.';
-            }
-            if ($g['gagal']) {
-                $pesan .= " {$g['gagal']} event Google gagal diperbarui, coba simpan ulang atau cek log.";
+        if ($memengaruhiEvent) {
+            // Notifikasi lonceng: tidak bergantung pada Google Calendar aktif atau tidak
+            NotifikasiDisposisi::suratBerubah($surat, $request->user(), $memengaruhiEvent);
+
+            if (GoogleKalenderService::aktif()) {
+                $g = GoogleKalenderService::perbaruiSurat($surat);
+
+                $bagian = [];
+                if ($g['unit']) {
+                    $bagian[] = 'event unit ' . $g['unit'];
+                }
+                if ($g['disposisi']) {
+                    $bagian[] = "{$g['disposisi']} event penerima diperbarui";
+                }
+                if ($bagian) {
+                    $pesan .= ' Google Calendar: ' . implode(', ', $bagian) . '.';
+                }
+                if ($g['gagal']) {
+                    $pesan .= " {$g['gagal']} event Google gagal diperbarui, coba simpan ulang atau cek log.";
+                }
             }
         }
 
@@ -460,7 +472,8 @@ class DisposisiController extends Controller
                         'batas_waktu' => $data['batas_waktu'] ?? null,
                     ])->save();
                 } else {
-                    // Dilepas: tarik kembali
+                    // Dilepas: kabari dulu (sebelum baris dihapus), lalu tarik kembali
+                    NotifikasiDisposisi::dibatalkan($a, $surat, $user);
                     $a->delete();
                 }
             }
@@ -525,8 +538,13 @@ class DisposisiController extends Controller
             $disposisi->surat->perbaruiStatus();
         });
 
+        $disposisi = $disposisi->fresh();
+
+        // Notifikasi lonceng ke pengirim disposisi dan pembuat surat, setelah transaksi selesai
+        NotifikasiDisposisi::selesai($disposisi, $user);
+
         // Event di Google Calendar diberi tanda selesai, pengingat dimatikan
-        GoogleKalenderService::sinkron($disposisi->fresh());
+        GoogleKalenderService::sinkron($disposisi);
 
         return $this->kembali($request, $disposisi->surat_id, 'Disposisi ditandai selesai.');
     }
@@ -545,7 +563,10 @@ class DisposisiController extends Controller
         $surat = $disposisi->surat;
         $induk = $disposisi->parent_id ? Disposisi::find($disposisi->parent_id) : null;
 
-        DB::transaction(function () use ($disposisi, $induk, $surat) {
+        DB::transaction(function () use ($disposisi, $induk, $surat, $user) {
+            // Kabari penerima dulu, sebelum barisnya dihapus
+            NotifikasiDisposisi::dibatalkan($disposisi, $surat, $user);
+
             $disposisi->delete();
 
             // Semua anak sudah ditarik: disposisi pengirim kembali terbuka
@@ -580,8 +601,10 @@ class DisposisiController extends Controller
             ->latest('id')
             ->first();
 
-        $selesai = DB::transaction(function () use ($surat, $user, $data, $milik) {
-            DisposisiFeedback::create([
+        $feedback = null;
+
+        $selesai = DB::transaction(function () use ($surat, $user, $data, $milik, &$feedback) {
+            $feedback = DisposisiFeedback::create([
                 'surat_id' => $surat->id,
                 'disposisi_id' => $milik?->id,
                 'user_id' => $user->id,
@@ -606,6 +629,9 @@ class DisposisiController extends Controller
 
             return false;
         });
+
+        // Notifikasi lonceng, dikirim setelah transaksi selesai
+        NotifikasiDisposisi::feedback($surat, $feedback, $user, $selesai);
 
         if ($selesai) {
             GoogleKalenderService::sinkron($milik->fresh());
@@ -717,7 +743,6 @@ class DisposisiController extends Controller
     /** Setelah aksi dari popup (tab Kalender), kembali ke kalender; selain itu ke detail surat. */
     private function kembali(Request $request, int $suratId, string $pesan)
     {
-
         if (in_array($request->input('_dari'), ['daftar', 'jadwal'], true)) {
             return redirect()->route('disposisi.index', ['tampil' => $request->input('_dari')])->with('success', $pesan);
         }
@@ -753,7 +778,6 @@ class DisposisiController extends Controller
             && !$surat->disposisi()->where('status', '!=', 'baru')->exists();
     }
 
-    /** Validasi saat MENERUSKAN disposisi: tujuan bebas + instruksi wajib. */
     /**
      * Baca dan validasi pilihan IKU dari form.
      * - '' (kosong)  : tidak mengubah apa-apa. Wajib diisi hanya bila $wajibJikaBelum, surat belum bertag,
@@ -808,6 +832,7 @@ class DisposisiController extends Controller
         return true;
     }
 
+    /** Validasi saat MENERUSKAN disposisi: tujuan bebas + instruksi wajib. */
     private function aturanTujuan(User $user): array
     {
         return [
