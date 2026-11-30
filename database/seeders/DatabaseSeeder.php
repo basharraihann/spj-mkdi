@@ -37,6 +37,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             IkuTahun2026Seeder::class,
             UnitSeeder::class,
+            PejabatSeeder::class,
         ]);
     }
 }
