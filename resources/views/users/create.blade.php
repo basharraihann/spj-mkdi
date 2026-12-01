@@ -149,6 +149,27 @@
                             <p class="text-xs text-rose-500 mt-1">{{ $message }}</p>
                         @enderror
                     </div>
+
+                    <!-- Status Kepegawaian -->
+                    <div>
+                        <label for="status_kepegawaian" class="block text-sm font-medium text-gray-700 mb-1">
+                            Status Kepegawaian <span class="text-rose-500">*</span>
+                        </label>
+                        <select name="status_kepegawaian" id="status_kepegawaian" required
+                            class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition @error('status_kepegawaian') border-rose-500 @enderror">
+                            <option value="">-- Pilih Status --</option>
+                            @foreach ($statusOptions as $status)
+                                <option value="{{ $status }}" @selected(old('status_kepegawaian') === $status)>
+                                    {{ $status }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <p class="text-xs text-gray-400 mt-1">Dipakai untuk memisahkan PNS dan Non PNS saat memilih penerima
+                            disposisi.</p>
+                        @error('status_kepegawaian')
+                            <p class="text-xs text-rose-500 mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
                 </div>
 
                 <!-- Role Selection -->
