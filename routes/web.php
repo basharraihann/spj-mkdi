@@ -8,9 +8,9 @@ use App\Http\Controllers\BerkasFisikController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DisposisiController;
 use App\Http\Controllers\IkuController;
-use App\Http\Controllers\IkuLaporanController;
 use App\Http\Controllers\JadwalPegawaiController;
 use App\Http\Controllers\KalenderDisposisiController;
+use App\Http\Controllers\KinerjaController;
 use App\Http\Controllers\MakOptionController;
 use App\Http\Controllers\MemoController;
 use App\Http\Controllers\MemoNomorSettingController;
@@ -138,11 +138,18 @@ Route::middleware('auth')->group(function () {
         Route::resource('agendas', AgendaController::class);
     });
 
-    Route::middleware('auth')->prefix('push')->name('push.')->group(function () {
+    /*
+    |--------------------------------------------------------------------------
+    | Push notification: semua akun yang login
+    | (sudah di dalam grup 'auth', jadi tidak perlu middleware 'auth' lagi)
+    |--------------------------------------------------------------------------
+    */
+    Route::prefix('push')->name('push.')->group(function () {
         Route::get('key', [PushSubscriptionController::class, 'key'])->name('key');
         Route::post('simpan', [PushSubscriptionController::class, 'simpan'])->name('simpan');
         Route::post('hapus', [PushSubscriptionController::class, 'hapus'])->name('hapus');
     });
+
     /*
     |--------------------------------------------------------------------------
     | Pegawai: role tu dan admin (role tu_unit, tu_sekretariat, admin, super_admin)
@@ -387,13 +394,24 @@ Route::middleware('auth')->group(function () {
 
     /*
     |--------------------------------------------------------------------------
-    | Laporan serapan anggaran per IKU: Eselon II, TU Sekretariat, admin
-    | (dibaca dari memo agenda + memo mandiri yang bertag IKU)
+    | Kinerja (Persuratan): Eselon II, TU Sekretariat, admin
+    | Tab (?tampil=): iku (IKU dan Anggaran), rapat (Ringkasan Rapat), kegiatan (Kegiatan dan IKU).
+    | Data dibatasi per unit di KinerjaController (admin dan super admin melihat semua).
     |--------------------------------------------------------------------------
     */
-    Route::get('laporan/iku', [IkuLaporanController::class, 'index'])
-        ->middleware('role:eselon2,tu_sekretariat,admin,super_admin')
-        ->name('iku.laporan');
+    Route::middleware('role:eselon2,tu_sekretariat,admin,super_admin')
+        ->controller(KinerjaController::class)
+        ->prefix('kinerja')
+        ->name('kinerja.')
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+
+            // Nanti untuk fitur AI (ringkas rapat / ringkas hasil per IKU):
+            // Route::post('ringkas', 'ringkas')->name('ringkas');
+        });
+
+    // Alamat lama laporan IKU diarahkan ke halaman Kinerja (supaya bookmark tidak mati)
+    Route::redirect('laporan/iku', '/kinerja');
 
     /*
     |--------------------------------------------------------------------------

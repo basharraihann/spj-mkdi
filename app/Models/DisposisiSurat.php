@@ -175,4 +175,9 @@ class DisposisiSurat extends Model
         // semua akun yang login boleh membuka Detail (hanya baca)
         return $user !== null;
     }
+
+    public function iku()
+    {
+        return $this->belongsTo(\App\Models\Iku::class, 'iku_id');
+    }
 }
