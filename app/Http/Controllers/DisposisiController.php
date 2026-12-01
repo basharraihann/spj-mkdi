@@ -58,12 +58,22 @@ class DisposisiController extends Controller
         $bolehCatat = $this->bolehCatat($user);
         $pengelola = DisposisiSurat::bolehKelola($user);
 
-        $tampil = (string) $request->query('tampil', 'daftar');
+        $es2 = $user->role === User::ROLE_ESELON2;
+
+        $tampil = (string) $request->query('tampil', $es2 ? 'perlu' : 'daftar');
         if ($tampil === 'hari-ini') {
-            $tampil = 'kalender';   // tab Hari Ini sudah dihapus; link lama masuk ke Kalender
+            $tampil = 'kalender';
         }
-        if (!in_array($tampil, ['daftar', 'kalender', 'jadwal'], true)) {
+        if (!in_array($tampil, ['perlu', 'daftar', 'kalender', 'jadwal'], true)) {
+            $tampil = $es2 ? 'perlu' : 'daftar';
+        }
+        // Tab Perlu Disposisi hanya untuk Eselon II
+        if ($tampil === 'perlu' && !$es2) {
             $tampil = 'daftar';
+        }
+
+        if ($tampil === 'perlu') {
+            return view('disposisi.perlu', $this->dataPerlu($user) + ['tampil' => 'perlu']);
         }
 
         if ($tampil === 'kalender') {
@@ -727,6 +737,21 @@ class DisposisiController extends Controller
     }
 
     // ================================================================ helper
+
+    /** Surat dari TU yang menunggu disposisi saya (Eselon II): belum diteruskan / diselesaikan. */
+    private function dataPerlu(User $user): array
+    {
+        $perlu = Disposisi::query()
+            ->with(['surat.unit', 'dari.unit'])
+            ->where('kepada_user_id', $user->id)
+            ->whereNull('parent_id')
+            ->whereIn('status', ['baru', 'dibaca'])
+            ->whereHas('surat', fn($s) => $s->where('status', 'proses'))
+            ->oldest('created_at')   // yang paling lama menunggu di atas
+            ->get();
+
+        return ['perlu' => $perlu];
+    }
 
     private function bolehCatat(User $user): bool
     {

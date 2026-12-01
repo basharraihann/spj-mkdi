@@ -1,7 +1,7 @@
 {{--
 Tab halaman Disposisi.
-Variabel: $tampil = 'daftar' | 'kalender' | 'jadwal'
-
+Variabel: $tampil = 'perlu' | 'daftar' | 'kalender' | 'jadwal'
+Tab 'perlu' (Perlu Disposisi) hanya muncul untuk Eselon II.
 --}}
 @php
     $tampil = $tampil ?? 'daftar';
@@ -17,11 +17,36 @@ Variabel: $tampil = 'daftar' | 'kalender' | 'jadwal'
     // Badge ikut tab tujuan notifikasi (sama dengan DisposisiBaru): pengelola -> Daftar, akun biasa -> Jadwal Pegawai
     $tabBadge = \App\Models\DisposisiSurat::bolehKelola(auth()->user()) ? 'daftar' : 'jadwal';
 
-    $tabs = [
-        ['daftar', 'Daftar', route('disposisi.index'), 'M4 6h16M4 12h16M4 18h16', $tabBadge === 'daftar' ? $baruMasuk : 0],
-        ['kalender', 'Kalender', route('disposisi.index', ['tampil' => 'kalender']), 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z', 0],
-        ['jadwal', 'Jadwal Pegawai', route('disposisi.index', ['tampil' => 'jadwal']), 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z', $tabBadge === 'jadwal' ? $baruMasuk : 0],
-    ];
+    $adalahEs2 = auth()->user()->role === \App\Models\User::ROLE_ESELON2;
+
+    // Di tab Perlu Disposisi hitung langsung dari data halaman; di tab lain pakai cache 30 detik
+    $jumlahPerlu = 0;
+    if ($adalahEs2) {
+        $jumlahPerlu = isset($perlu)
+            ? $perlu->count()
+            : \Illuminate\Support\Facades\Cache::remember(
+                'disposisi.perlu.' . auth()->id(),
+                30,
+                fn() => \App\Models\Disposisi::where('kepada_user_id', auth()->id())
+                    ->whereNull('parent_id')
+                    ->whereIn('status', ['baru', 'dibaca'])
+                    ->whereHas('surat', fn($s) => $s->where('status', 'proses'))
+                    ->count()
+            );
+    }
+
+    $tabs = [];
+
+    // Eselon II: inbox harian di paling kiri
+    if ($adalahEs2) {
+        $tabs[] = ['perlu', 'Perlu Disposisi', route('disposisi.index', ['tampil' => 'perlu']), 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z', $jumlahPerlu];
+    }
+
+    // tampil=daftar harus eksplisit: tanpa parameter, Eselon II diarahkan ke Perlu Disposisi.
+    // Untuk Eselon II badge angkanya sudah ada di tab Perlu Disposisi, jadi di sini dimatikan.
+    $tabs[] = ['daftar', 'Daftar', route('disposisi.index', ['tampil' => 'daftar']), 'M4 6h16M4 12h16M4 18h16', ($tabBadge === 'daftar' && !$adalahEs2) ? $baruMasuk : 0];
+    $tabs[] = ['kalender', 'Kalender', route('disposisi.index', ['tampil' => 'kalender']), 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z', 0];
+    $tabs[] = ['jadwal', 'Jadwal Pegawai', route('disposisi.index', ['tampil' => 'jadwal']), 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z', $tabBadge === 'jadwal' ? $baruMasuk : 0];
 @endphp
 
 <nav @class([
