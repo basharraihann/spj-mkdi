@@ -46,7 +46,7 @@ Membutuhkan CSS dari disposisi/_gaya (kelas pp-*, kd-*) untuk bagian info/zoom/b
         <div id="m-isi" class="pp-body text-sm"></div>
 
         {{-- Form feedback --}}
-        <form id="m-form" method="POST" class="pp-foot space-y-2">
+        <form id="m-form" method="POST" class="pp-foot space-y-2" data-sekali-kirim>
             @csrf
             <input type="hidden" name="_dari" value="{{ $dari }}">
             <input type="hidden" name="_tanggal" id="m-tanggal" value="{{ $tanggal }}">
@@ -68,12 +68,34 @@ Membutuhkan CSS dari disposisi/_gaya (kelas pp-*, kd-*) untuk bagian info/zoom/b
                 <div class="flex gap-2 sm:ml-auto">
                     <a id="m-detail" href="#"
                         class="kd-btn-ghost flex-1 border border-gray-200 bg-white sm:flex-none">Detail lengkap</a>
-                    <button class="kd-btn-primary flex-1 sm:flex-none">Kirim Feedback</button>
+                    <button type="submit" class="kd-btn-primary flex-1 sm:flex-none">Kirim Feedback</button>
                 </div>
             </div>
         </form>
     </div>
 </div>
+
+<script>
+    // Kunci tombol begitu form dikirim, supaya tap berulang tidak membuat feedback & notifikasi ganda.
+    document.querySelectorAll('form[data-sekali-kirim]').forEach(function (f) {
+        f.addEventListener('submit', function (e) {
+            if (f.dataset.terkirim === '1') { e.preventDefault(); return; }
+            if (!f.checkValidity()) return;
+            f.dataset.terkirim = '1';
+            f.querySelectorAll('button[type="submit"], button:not([type])').forEach(function (b) {
+                b.disabled = true; b.style.opacity = '.6'; b.textContent = 'Mengirim…';
+            });
+        });
+    });
+    // Halaman yang dipulihkan dari cache (tombol Back) harus bisa dipakai lagi
+    window.addEventListener('pageshow', function (e) {
+        if (!e.persisted) return;
+        document.querySelectorAll('form[data-sekali-kirim]').forEach(function (f) {
+            f.dataset.terkirim = '0';
+            f.querySelectorAll('button[disabled]').forEach(function (b) { b.disabled = false; b.style.opacity = ''; b.textContent = 'Kirim Feedback'; });
+        });
+    });
+</script>
 
 <script>
     (function () {

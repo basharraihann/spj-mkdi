@@ -467,7 +467,8 @@
                         </ul>
 
                         <form method="POST" action="{{ route('disposisi.feedback', $surat) }}"
-                            class="space-y-3 border-t border-slate-100 pt-4">
+                            class="space-y-3 border-t border-slate-100 pt-4"
+                            onsubmit="if(this.dataset.terkirim==='1'){return false;} if(!this.checkValidity()){return true;} this.dataset.terkirim='1'; var b=this.querySelector('button'); b.disabled=true; b.style.opacity='.6'; b.textContent='Mengirim…';">
                             @csrf
                             <label for="isi-feedback" class="sr-only">Tulis feedback</label>
                             <textarea id="isi-feedback" name="isi" rows="2" required maxlength="2000"

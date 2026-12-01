@@ -594,6 +594,14 @@ class DisposisiController extends Controller
             'tandai_selesai' => ['nullable', 'boolean'],
         ]);
 
+        // Cegah feedback ganda: tap/klik berulang saat server masih memproses mengirim
+        // permintaan yang sama beberapa kali. Isi identik dari orang yang sama di surat yang
+        // sama dalam 15 detik dianggap satu kali kirim.
+        $kunciGanda = 'disposisi-feedback:' . $user->id . ':' . $surat->id . ':' . md5(trim($data['isi']));
+        if (!\Illuminate\Support\Facades\Cache::add($kunciGanda, 1, 15)) {
+            return $this->kembali($request, $surat->id, 'Feedback sudah terkirim.');
+        }
+
         // Disposisi milik saya di surat ini (yang masih terbuka diutamakan)
         $milik = Disposisi::where('surat_id', $surat->id)
             ->where('kepada_user_id', $user->id)

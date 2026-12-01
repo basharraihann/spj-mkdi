@@ -46,6 +46,100 @@
             opacity: 1;
         }
 
+        /* ==== Baris "Isi semua" (isi massal, seperti tarik ke bawah di Excel) ==== */
+        .isi-massal-row > td {
+            background: #f8fafc;
+            border-bottom: 2px dashed #cbd5e1;
+            vertical-align: top;
+        }
+
+        .isi-title {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+        .isi-hint {
+            display: block;
+            margin-top: 2px;
+            font-size: 10px;
+            line-height: 1.3;
+            color: #6b7280;
+        }
+
+        .isi-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            width: 100%;
+            margin-top: 6px;
+            padding: 5px 6px;
+            border-radius: 6px;
+            border: 1px solid #bfdbfe;
+            background: #eff6ff;
+            color: #1d4ed8;
+            font-size: 10.5px;
+            font-weight: 600;
+            line-height: 1.2;
+            cursor: pointer;
+            transition: background-color .15s, border-color .15s, color .15s;
+        }
+
+        .isi-btn:hover {
+            background: #dbeafe;
+        }
+
+        .isi-btn.is-done {
+            background: #dcfce7;
+            border-color: #86efac;
+            color: #15803d;
+        }
+
+        .isi-btn.is-warn {
+            background: #fef3c7;
+            border-color: #fcd34d;
+            color: #b45309;
+        }
+
+        .isi-btn-ghost {
+            background: transparent;
+            border-color: transparent;
+            color: #6b7280;
+            font-weight: 500;
+            margin-top: 2px;
+        }
+
+        .isi-btn-ghost:hover {
+            background: #f1f5f9;
+        }
+
+        .isi-input {
+            width: 100%;
+            min-width: 0;
+            border: 1px dashed #94a3b8;
+            border-radius: 6px;
+            padding: 5px 6px;
+            text-align: center;
+            font-size: 12px;
+            background: #fff;
+        }
+
+        .isi-input:focus {
+            outline: none;
+            border-style: solid;
+            border-color: #60a5fa;
+            box-shadow: 0 0 0 2px rgba(147, 197, 253, .35);
+        }
+
+        .isi-input.isi-hari {
+            width: 2.25rem;
+            flex-shrink: 0;
+            padding: 5px 2px;
+            font-size: 11px;
+        }
+
         @media (max-width: 1023px) {
             .peserta-scroll table {
                 width: max-content;
@@ -86,6 +180,10 @@
 
             .peserta-scroll tbody td:first-child:not(.cell-empty) {
                 background: #fff;
+            }
+
+            .peserta-scroll tbody tr.isi-massal-row td:first-child {
+                background: #f8fafc;
             }
 
             /* nama boleh turun baris di HP, tidak dipotong "..." */
@@ -170,6 +268,11 @@
 
                 $pnsList = $pegawaiList->filter(fn($p) => ($p->status_kepegawaian ?? 'PNS') === 'PNS')->values();
                 $nonPnsList = $pegawaiList->filter(fn($p) => ($p->status_kepegawaian ?? 'PNS') === 'Non PNS')->values();
+
+                // Baris "Isi semua" tampil sekali (di grup teratas yang ada pesertanya)
+                // kalau total peserta >= 2, dan berlaku untuk SEMUA peserta (PNS & Non PNS).
+                $isiMassalGrup = $pnsList->isNotEmpty() ? 'pns' : 'nonpns';
+                $tampilIsiMassal = $pegawaiList->count() > 1;
             @endphp
 
             @if ($errors->any())
@@ -235,6 +338,10 @@
                                     <span class="text-xs text-gray-400">{{ $group['list']->count() }} orang</span>
                                 </div>
                             </div>
+                            @if ($group['list']->count() > 1)
+                                <span class="text-[11px] text-gray-500">Tips: copy satu kolom dari Excel, lalu
+                                    paste di baris pertama. Isinya otomatis turun ke baris di bawahnya.</span>
+                            @endif
                             {{-- Petunjuk geser: hanya di HP/tablet --}}
                             <span class="lg:hidden text-[11px] text-gray-400">Geser tabel ke samping →</span>
                         </div>
@@ -261,6 +368,90 @@
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-gray-100">
+                                    {{-- Baris "Isi semua": isi sekali lalu terapkan ke semua peserta di grup ini.
+                                    Input di baris ini TIDAK punya name, jadi tidak ikut terkirim ke server. --}}
+                                    @if ($tampilIsiMassal && $group['key'] === $isiMassalGrup)
+                                        <tr class="isi-massal-row" data-group="{{ $group['key'] }}">
+                                            <td class="px-3 py-2">
+                                                <span class="isi-title">Isi semua</span>
+                                                <span class="isi-hint">Berlaku untuk semua peserta (PNS &amp; Non PNS). Isi kolom lalu klik "Terapkan".</span>
+                                                <button type="button" class="isi-btn" data-isi="salin-semua"
+                                                    title="Samakan semua kolom peserta lain dengan baris pertama">
+                                                    Samakan dgn baris 1
+                                                </button>
+                                            </td>
+
+                                            <td class="px-2 py-2" data-col="tanggal">
+                                                <div class="tgl-card rounded-xl border border-gray-200 bg-white p-2 shadow-sm">
+                                                    <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-1.5">
+                                                        <label class="block min-w-0">
+                                                            <span
+                                                                class="block text-[9px] uppercase tracking-wide text-gray-400 mb-0.5">Mulai</span>
+                                                            <input type="date" class="isi-mulai"
+                                                                aria-label="Tanggal mulai untuk semua peserta"
+                                                                min="{{ $agendaMulai }}" max="{{ $agendaSelesai }}"
+                                                                value="{{ $agendaMulai }}">
+                                                        </label>
+                                                        <svg xmlns="http://www.w3.org/2000/svg"
+                                                            class="h-3.5 w-3.5 mb-2 text-gray-300 flex-shrink-0" fill="none"
+                                                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                                d="M5 12h14M13 6l6 6-6 6" />
+                                                        </svg>
+                                                        <label class="block min-w-0">
+                                                            <span
+                                                                class="block text-[9px] uppercase tracking-wide text-gray-400 mb-0.5">Selesai</span>
+                                                            <input type="date" class="isi-selesai"
+                                                                aria-label="Tanggal selesai untuk semua peserta"
+                                                                min="{{ $agendaMulai }}" max="{{ $agendaSelesai }}"
+                                                                value="{{ $agendaSelesai }}">
+                                                        </label>
+                                                    </div>
+                                                    <button type="button" class="isi-btn" data-isi="tanggal">Terapkan ke
+                                                        semua</button>
+                                                </div>
+                                            </td>
+
+                                            @foreach ($simpleKomponen as $key => $label)
+                                                <td class="px-2 py-2 {{ in_array($key, $selectedKomponen) ? '' : 'hidden' }}"
+                                                    data-col="{{ $key }}">
+                                                    @if ($key === 'peng_riil')
+                                                        <button type="button" class="isi-btn" data-isi="peng_riil"
+                                                            title="Isi Peng. Riil di baris pertama, lalu klik ini untuk menyalinnya ke semua peserta">
+                                                            Salin baris 1 ke semua
+                                                        </button>
+                                                    @else
+                                                        <input type="text" inputmode="numeric" placeholder="0"
+                                                            class="isi-input isi-rupiah" data-key="{{ $key }}"
+                                                            aria-label="{{ $label }} untuk semua peserta">
+                                                        <button type="button" class="isi-btn" data-isi="simple"
+                                                            data-key="{{ $key }}">Terapkan</button>
+                                                    @endif
+                                                </td>
+                                            @endforeach
+
+                                            <td class="px-2 py-2 {{ in_array('lumpsum', $selectedKomponen) ? '' : 'hidden' }}"
+                                                data-col="lumpsum">
+                                                <div class="space-y-1">
+                                                    @foreach ($uhFieldMap as $uhKey => $f)
+                                                        <div class="{{ in_array($uhKey, $selectedUh) ? '' : 'hidden' }}"
+                                                            data-uh="{{ $uhKey }}">
+                                                            <div class="flex items-center gap-1.5">
+                                                                <input type="text" inputmode="numeric" placeholder="hr"
+                                                                    class="isi-input isi-hari" data-hari="{{ $f['hari'] }}"
+                                                                    aria-label="Hari {{ $f['label'] }} untuk semua peserta">
+                                                                <span class="text-[10px] text-gray-500">hari {{ $f['label'] }}</span>
+                                                            </div>
+                                                        </div>
+                                                    @endforeach
+                                                    <button type="button" class="isi-btn" data-isi="hari">Terapkan hari</button>
+                                                    <button type="button" class="isi-btn isi-btn-ghost" data-isi="hari-auto">↺
+                                                        Otomatis semua</button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @endif
+
                                     @forelse ($group['list'] as $p)
                                         @php
                                             $pivot = $p->pivot;
@@ -1061,6 +1252,212 @@
             syncRowDays(row);
         });
         ['pns', 'nonpns'].forEach(recalcTotals);
+
+        // ==== Isi massal & paste dari Excel ====
+        // Semua di sisi browser saja: hanya mengisi input yang sudah ada, lalu
+        // menghitung ulang total. Penyimpanan tetap lewat tombol Simpan seperti biasa.
+        function barisGrup(group) {
+            return Array.from(document.querySelectorAll('tr.peserta-row[data-group="' + group + '"]'));
+        }
+
+        function segarkanBaris(row) {
+            updateWarn(row);
+            updateRowLumpsumDisplay(row);
+        }
+
+        function tandaiTombol(btn, teks, kelas) {
+            if (!btn.dataset.teksAsli) btn.dataset.teksAsli = btn.textContent.trim();
+            btn.textContent = teks;
+            btn.classList.remove('is-done', 'is-warn');
+            btn.classList.add(kelas);
+            clearTimeout(btn._isiTimer);
+            btn._isiTimer = setTimeout(function () {
+                btn.textContent = btn.dataset.teksAsli;
+                btn.classList.remove('is-done', 'is-warn');
+            }, 1400);
+        }
+
+        function setPengRiil(row, json) {
+            const btn = row.querySelector('.peng-riil-open-btn');
+            const valueInput = row.querySelector('input.col-peng_riil');
+            const detailField = row.querySelector('.peng-riil-detail-field');
+            if (!btn || !valueInput || !detailField) return;
+            let entries = [];
+            try { entries = JSON.parse(json || '[]') || []; } catch (e) { entries = []; }
+            const total = entries.reduce(function (sum, e) { return sum + (parseInt(e.value, 10) || 0); }, 0);
+            const teks = JSON.stringify(entries);
+            btn.dataset.detail = teks;
+            detailField.value = teks;
+            valueInput.value = total;
+            btn.querySelector('.peng-riil-display').textContent = total ? 'Rp ' + formatRupiah(String(total)) : 'Isi Peng. Riil';
+            btn.querySelector('.peng-riil-sub').textContent = entries.length > 1
+                ? entries.length + ' item'
+                : (entries.length === 1 ? (entries[0].mode === 'sbm' ? 'SBM' : 'Manual') : '');
+        }
+
+        // Salin seluruh isian satu baris ke baris lain
+        function salinBaris(src, dst) {
+            const sm = src.querySelector('.tgl-mulai'), ss = src.querySelector('.tgl-selesai');
+            const dm = dst.querySelector('.tgl-mulai'), ds = dst.querySelector('.tgl-selesai');
+            if (sm && ss && dm && ds) {
+                dm.value = sm.value;
+                ds.value = ss.value;
+                ds.min = sm.value || AGENDA_MULAI;
+            }
+            SIMPLE_COLS.forEach(function (col) {
+                if (col === 'peng_riil') return;
+                const a = src.querySelector('input.col-' + col), b = dst.querySelector('input.col-' + col);
+                if (a && b) b.value = formatRupiah(a.value);
+            });
+            const detail = src.querySelector('.peng-riil-detail-field');
+            if (detail) setPengRiil(dst, detail.value);
+
+            if (src.dataset.manual === '1') {
+                LUMPSUM_FIELDS.forEach(function (f) {
+                    const a = src.querySelector('.col-' + f.hari), b = dst.querySelector('.col-' + f.hari);
+                    if (a && b) b.value = onlyDigits(a.value).slice(0, 2);
+                });
+                setMode(dst, true);
+            } else {
+                setMode(dst, false);
+            }
+            syncRowDays(dst);
+        }
+
+        document.querySelectorAll('tr.isi-massal-row').forEach(function (fill) {
+            const group = fill.dataset.group;
+
+            // Input nominal di baris isi massal: digit saja, format titik saat keluar
+            fill.querySelectorAll('.isi-rupiah').forEach(function (input) {
+                input.addEventListener('focus', function () { input.value = onlyDigits(input.value); });
+                input.addEventListener('input', function () { input.value = onlyDigits(input.value); });
+                input.addEventListener('blur', function () { input.value = formatRupiah(input.value); });
+            });
+            fill.querySelectorAll('.isi-hari').forEach(function (input) {
+                input.addEventListener('input', function () { input.value = onlyDigits(input.value).slice(0, 2); });
+            });
+
+            // Enter di baris ini = Terapkan (jangan sampai form ikut tersubmit)
+            fill.querySelectorAll('input').forEach(function (input) {
+                input.addEventListener('keydown', function (e) {
+                    if (e.key !== 'Enter') return;
+                    e.preventDefault();
+                    const td = input.closest('td');
+                    const btn = td ? td.querySelector('.isi-btn:not(.isi-btn-ghost)') : null;
+                    if (btn) btn.click();
+                });
+            });
+
+            fill.addEventListener('click', function (e) {
+                const btn = e.target.closest('.isi-btn');
+                if (!btn) return;
+                // Berlaku untuk semua peserta di kedua grup
+                const rows = Array.from(document.querySelectorAll('tr.peserta-row'));
+                if (!rows.length) return;
+                const aksi = btn.dataset.isi;
+
+                if (aksi === 'salin-semua') {
+                    rows.slice(1).forEach(function (r) { salinBaris(rows[0], r); });
+                } else if (aksi === 'tanggal') {
+                    let m = fill.querySelector('.isi-mulai').value;
+                    let s = fill.querySelector('.isi-selesai').value;
+                    if (!m || !s) { tandaiTombol(btn, 'Isi tanggal dulu', 'is-warn'); return; }
+                    if (m > s) { const t = m; m = s; s = t; }
+                    rows.forEach(function (r) {
+                        const rm = r.querySelector('.tgl-mulai'), rs = r.querySelector('.tgl-selesai');
+                        if (!rm || !rs) return;
+                        rm.value = m;
+                        rs.value = s;
+                        rs.min = m;
+                        syncRowDays(r);
+                    });
+                } else if (aksi === 'simple') {
+                    const key = btn.dataset.key;
+                    const src = fill.querySelector('.isi-rupiah[data-key="' + key + '"]');
+                    if (!src || onlyDigits(src.value) === '') { tandaiTombol(btn, 'Isi angka dulu', 'is-warn'); return; }
+                    const nilai = formatRupiah(src.value);
+                    rows.forEach(function (r) {
+                        const inp = r.querySelector('input.col-' + key);
+                        if (inp) inp.value = nilai;
+                    });
+                } else if (aksi === 'peng_riil') {
+                    const detail = rows[0].querySelector('.peng-riil-detail-field');
+                    if (!detail || detail.value === '[]' || detail.value === '') {
+                        tandaiTombol(btn, 'Isi baris 1 dulu', 'is-warn');
+                        return;
+                    }
+                    rows.slice(1).forEach(function (r) { setPengRiil(r, detail.value); });
+                } else if (aksi === 'hari') {
+                    const aktif = Array.from(fill.querySelectorAll('[data-uh]'))
+                        .filter(function (el) { return !el.classList.contains('hidden'); });
+                    const adaIsi = aktif.some(function (el) { return onlyDigits(el.querySelector('.isi-hari').value) !== ''; });
+                    if (!adaIsi) { tandaiTombol(btn, 'Isi jumlah hari dulu', 'is-warn'); return; }
+                    rows.forEach(function (r) {
+                        aktif.forEach(function (el) {
+                            const src = el.querySelector('.isi-hari');
+                            const dst = r.querySelector('.col-' + src.dataset.hari);
+                            if (dst) dst.value = onlyDigits(src.value).slice(0, 2);
+                        });
+                        setMode(r, true);
+                        segarkanBaris(r);
+                    });
+                } else if (aksi === 'hari-auto') {
+                    rows.forEach(function (r) { setMode(r, false); syncRowDays(r); });
+                } else {
+                    return;
+                }
+
+                ['pns', 'nonpns'].forEach(recalcTotals);
+                tandaiTombol(btn, '✓ Diterapkan ke ' + rows.length + ' orang', 'is-done');
+            });
+        });
+
+        // Paste dari Excel/Spreadsheet: kalau yang di-paste berisi beberapa baris (atau kolom),
+        // isinya disebar ke bawah mulai dari baris tempat paste, seperti di Excel.
+        function inputBisaDiisi(row) {
+            return Array.from(row.querySelectorAll('.rupiah-input:not([readonly]), .hari-input'))
+                .filter(function (el) { return !el.closest('.hidden'); });
+        }
+
+        function nilaiSel(teks) {
+            // "540.000", "Rp 540.000", "540000,00" -> 540000
+            return onlyDigits(String(teks).trim().replace(/[.,]\d{1,2}$/, ''));
+        }
+
+        document.querySelectorAll('tr.peserta-row .rupiah-input:not([readonly]), tr.peserta-row .hari-input')
+            .forEach(function (input) {
+                input.addEventListener('paste', function (e) {
+                    const data = (e.clipboardData || window.clipboardData);
+                    const teks = data ? data.getData('text') : '';
+                    if (!/[\t\n]/.test(teks.replace(/[\r\n]+$/, ''))) return; // satu nilai: paste biasa
+
+                    e.preventDefault();
+                    const row = input.closest('tr.peserta-row');
+                    const rows = barisGrup(row.dataset.group);
+                    const mulaiBaris = rows.indexOf(row);
+                    const mulaiKolom = inputBisaDiisi(row).indexOf(input);
+                    const baris = teks.replace(/\r/g, '').replace(/\n+$/, '').split('\n');
+
+                    baris.forEach(function (line, i) {
+                        const r = rows[mulaiBaris + i];
+                        if (!r) return;
+                        const target = inputBisaDiisi(r);
+                        line.split('\t').forEach(function (sel, j) {
+                            const el = target[mulaiKolom + j];
+                            if (!el) return;
+                            const v = nilaiSel(sel);
+                            if (el.classList.contains('hari-input')) {
+                                el.value = v.slice(0, 2);
+                                setMode(r, true);
+                            } else {
+                                el.value = el === document.activeElement ? v : formatRupiah(v);
+                            }
+                        });
+                        segarkanBaris(r);
+                    });
+                    recalcTotals(row.dataset.group);
+                });
+            });
 
         // sebelum submit, pastikan value yang dikirim adalah angka polos
         document.getElementById('peserta-form').addEventListener('submit', function () {
