@@ -60,12 +60,16 @@ class DisposisiController extends Controller
 
         $es2 = $user->role === User::ROLE_ESELON2;
 
-        $tampil = (string) $request->query('tampil', $es2 ? 'perlu' : 'daftar');
+        // Parameter khas tab Daftar: kalau ada, ini request Daftar walau ?tampil= tidak dikirim
+        // (form cari dan tombol Reset di Daftar tidak membawa tampil)
+        $adaFilterDaftar = $request->hasAny(['q', 'status', 'sifat', 'unit', 'dari', 'sampai', 'urut', 'page']);
+
+        $tampil = (string) $request->query('tampil', ($es2 && !$adaFilterDaftar) ? 'perlu' : 'daftar');
         if ($tampil === 'hari-ini') {
             $tampil = 'kalender';
         }
         if (!in_array($tampil, ['perlu', 'daftar', 'kalender', 'jadwal'], true)) {
-            $tampil = $es2 ? 'perlu' : 'daftar';
+            $tampil = ($es2 && !$adaFilterDaftar) ? 'perlu' : 'daftar';
         }
         // Tab Perlu Disposisi hanya untuk Eselon II
         if ($tampil === 'perlu' && !$es2) {
@@ -75,7 +79,6 @@ class DisposisiController extends Controller
         if ($tampil === 'perlu') {
             return view('disposisi.perlu', $this->dataPerlu($user) + ['tampil' => 'perlu']);
         }
-
         if ($tampil === 'kalender') {
             $data = app(KalenderDisposisiController::class)->dataKalender($request);
 

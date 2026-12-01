@@ -22,17 +22,16 @@ Tab 'perlu' (Perlu Disposisi) hanya muncul untuk Eselon II.
     // Di tab Perlu Disposisi hitung langsung dari data halaman; di tab lain pakai cache 30 detik
     $jumlahPerlu = 0;
     if ($adalahEs2) {
-        $jumlahPerlu = isset($perlu)
-            ? $perlu->count()
-            : \Illuminate\Support\Facades\Cache::remember(
-                'disposisi.perlu.' . auth()->id(),
-                30,
-                fn() => \App\Models\Disposisi::where('kepada_user_id', auth()->id())
-                    ->whereNull('parent_id')
-                    ->whereIn('status', ['baru', 'dibaca'])
-                    ->whereHas('surat', fn($s) => $s->where('status', 'proses'))
-                    ->count()
-            );
+        $hitungPerlu = fn() => \App\Models\Disposisi::where('kepada_user_id', auth()->id())
+            ->whereNull('parent_id')
+            ->whereIn('status', ['baru', 'dibaca'])
+            ->whereHas('surat', fn($s) => $s->where('status', 'proses'))
+            ->count();
+
+        // Di tab Perlu Disposisi hitung langsung (tanpa cache); di tab lain cache 30 detik
+        $jumlahPerlu = $tampil === 'perlu'
+            ? $hitungPerlu()
+            : \Illuminate\Support\Facades\Cache::remember('disposisi.perlu.' . auth()->id(), 30, $hitungPerlu);
     }
 
     $tabs = [];
