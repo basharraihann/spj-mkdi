@@ -217,6 +217,11 @@
 
             $lamaHariSpd = (int) $tglMulaiSpd->copy()->startOfDay()
                 ->diffInDays($tglSelesaiSpd->copy()->startOfDay()) + 1;
+
+            // Satu ST ke beberapa daerah: lama = jumlah hari semua tujuan yang diikuti peserta ini
+            if ($agenda->multiTujuan()) {
+                $lamaHariSpd = $agenda->lamaHariUntuk($pegawai);
+            }
         @endphp
 
         <table class="header-table">
@@ -347,7 +352,13 @@
                         <tr>
                             <td class="sub-abc">b.</td>
                             <td>
-                                {{ $agenda->tujuan }}{{ $agenda->kota_tujuan ? ' - ' . $agenda->kota_tujuan : '' }}
+                                @if ($agenda->multiTujuan())
+                                    {{ \App\Models\Agenda::gabung($agenda->tujuanUntuk($pegawai)->map(
+                                        fn($leg) => $leg->tujuan . ($leg->kota_tujuan ? ' - ' . $leg->kota_tujuan : '')
+                                    )->all()) }}
+                                @else
+                                    {{ $agenda->tujuan }}{{ $agenda->kota_tujuan ? ' - ' . $agenda->kota_tujuan : '' }}
+                                @endif
                             </td>
                         </tr>
                     </table>

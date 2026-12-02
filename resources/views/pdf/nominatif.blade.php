@@ -306,16 +306,23 @@
                     $tglSelesaiP = \Carbon\Carbon::parse(($p->pivot->tanggal_selesai ?? null) ?: $agenda->tanggal_selesai);
                     $lamaHari = (int) $tglMulaiP->copy()->startOfDay()
                         ->diffInDays($tglSelesaiP->copy()->startOfDay()) + 1;
+
+                    // Satu ST ke beberapa daerah: lama dinas = jumlah hari semua tujuan yang diikuti peserta
+                    if ($agenda->multiTujuan()) {
+                        $lamaHari = $agenda->lamaHariUntuk($p);
+                    }
                 @endphp
                 <tr class="row-data">
                     <td>{{ $i + 1 }}</td>
                     <td class="col-nama">{{ $p->nama_gelar ?? $p->nama }}</td>
                     <td>{{ $p->jabatan ?? '-' }}</td>
                     <td>{{ $p->golongan ?? '-' }}</td>
-                    <td>{{ $tujuanTampil }}</td>
+                    <td>{{ $agenda->multiTujuan() ? $agenda->tujuanTampilUntuk($p) : $tujuanTampil }}</td>
                     <td>{{ $lamaHari }} hari</td>
                     <td>
-                        @if ($tglMulaiP->isSameDay($tglSelesaiP))
+                        @if ($agenda->multiTujuan())
+                            {{ $agenda->tanggalTampilUntuk($p) }}
+                        @elseif ($tglMulaiP->isSameDay($tglSelesaiP))
                             {{ $tglMulaiP->translatedFormat('d F Y') }}
                         @else
                             {{ $tglMulaiP->translatedFormat('d F Y') }} s.d
