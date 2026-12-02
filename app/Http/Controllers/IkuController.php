@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Iku;
+use App\Models\KegiatanAnggaran;
 use App\Models\SasaranKegiatan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 /** Master Sasaran Kegiatan (SK) dan IKU per tahun. Hanya admin. */
@@ -31,7 +33,12 @@ class IkuController extends Controller
             'belum' => DB::table('disposisi_surat')->whereNull('iku_id')->where('non_iku', false)->count(),
         ];
 
-        return view('iku.index', compact('tahun', 'tahunList', 'sasaran', 'dipakai', 'ringkas'));
+        // Master Kegiatan & Anggaran per unit (diisi IkuTahun2026Seeder). Kosong kalau migrasinya belum jalan.
+        $kegiatan = Schema::hasTable('kegiatan_anggaran')
+            ? KegiatanAnggaran::where('tahun', $tahun)->orderBy('urutan')->orderBy('id')->get()->groupBy('unit_id')
+            : collect();
+
+        return view('iku.index', compact('tahun', 'tahunList', 'sasaran', 'dipakai', 'ringkas', 'kegiatan'));
     }
 
     // ---------------------------------------------------------------- Sasaran Kegiatan

@@ -229,6 +229,7 @@
                             $u = $unitMap[$uid] ?? null;
                             $nIku = $rows->sum(fn($s) => $s->iku->count());
                             $nSurat = $rows->sum(fn($s) => $s->iku->sum(fn($i) => $dipakai[$i->id] ?? 0));
+                            $nKegUnit = ($kegiatan ?? collect())->get($uid, collect())->count();
                         @endphp
 
                         <div x-data="{ open: {{ $bukaAwal ? 'true' : 'false' }} }"
@@ -240,7 +241,7 @@
                                 <span class="shrink-0 rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700">{{ $u->kode ?? '—' }}</span>
                                 <span class="min-w-0 flex-1">
                                     <span class="block truncate text-[15px] font-semibold text-slate-900">{{ $u->nama ?? 'Tanpa unit' }}</span>
-                                    <span class="mt-0.5 block text-xs text-slate-500">{{ $rows->count() }} sasaran · {{ $nSurat }} surat bertag</span>
+                                    <span class="mt-0.5 block text-xs text-slate-500">{{ $rows->count() }} sasaran · {{ $nSurat }} surat bertag{{ $nKegUnit ? ' · ' . $nKegUnit . ' kegiatan' : '' }}</span>
                                 </span>
                                 <span class="grid h-7 min-w-7 shrink-0 place-items-center rounded-full bg-blue-50 px-2 text-xs font-semibold text-blue-700" title="Jumlah IKU">{{ $nIku }}</span>
                                 <svg class="h-4 w-4 shrink-0 text-slate-400 transition-transform" :class="open ? 'rotate-180' : ''" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
@@ -360,6 +361,34 @@
                                             </div>
                                         </article>
                                     @endforeach
+
+                                    {{-- Kegiatan & anggaran unit (sumber tombol "Ambil" di Perjanjian Kinerja) --}}
+                                    @php
+                                        $kegUnit = ($kegiatan ?? collect())->get($uid, collect());
+                                    @endphp
+                                    @if ($kegUnit->isNotEmpty())
+                                        <article class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                                            <header class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+                                                <h3 class="text-sm font-semibold text-slate-900">Kegiatan &amp; Anggaran</h3>
+                                                <span class="text-xs text-slate-500">{{ $kegUnit->count() }} kegiatan · tahun {{ $tahun }}</span>
+                                            </header>
+                                            <div class="divide-y divide-slate-100">
+                                                @foreach ($kegUnit as $k)
+                                                    <div class="flex items-start gap-3 px-4 py-3 {{ $k->aktif ? '' : 'opacity-60' }}">
+                                                        <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-slate-100 text-xs font-semibold text-slate-600">{{ $loop->iteration }}</span>
+                                                        <div class="min-w-0 flex-1 sm:flex sm:items-start sm:justify-between sm:gap-4">
+                                                            <p class="min-w-0 text-sm text-slate-800">{{ $k->uraian }}</p>
+                                                            <span class="mt-1 block shrink-0 whitespace-nowrap text-sm font-medium tabular-nums text-slate-900 sm:mt-0">Rp{{ number_format($k->anggaran, 0, ',', '.') }},-</span>
+                                                        </div>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                            <footer class="flex items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-900">
+                                                <span>Jumlah anggaran</span>
+                                                <span class="whitespace-nowrap tabular-nums">Rp{{ number_format($kegUnit->sum('anggaran'), 0, ',', '.') }},-</span>
+                                            </footer>
+                                        </article>
+                                    @endif
                                 </div>
                             </div>
                         </div>
