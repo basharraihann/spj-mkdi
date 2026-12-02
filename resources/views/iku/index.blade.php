@@ -249,7 +249,84 @@
 
                             {{-- Isi unit --}}
                             <div x-show="open" x-cloak class="border-t border-slate-100 bg-slate-50/40 px-3 pb-4 pt-3 sm:px-5">
-                                <div class="space-y-4">
+                                @php
+                                    $kegUnit = ($kegiatan ?? collect())->get($uid, collect());
+                                    $dokSasaran = $rows->sortBy('urutan');
+                                @endphp
+
+                                {{-- Tampilan ala dokumen Perjanjian Kinerja: satu tabel, tiap sasaran satu blok baris --}}
+                                <div class="iku-doc-wrap">
+                                    <table class="iku-doc">
+                                        <thead>
+                                            <tr>
+                                                <th colspan="2">Sasaran Program</th>
+                                                <th colspan="2">Indikator Kinerja</th>
+                                                <th class="iku-doc-target">Target Tahunan</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach ($dokSasaran as $s)
+                                                @php
+                                                    $dokIku = $s->iku->sortBy(fn($i) => [$i->urutan ?? 0, $i->nomor]);
+                                                    $span = max(1, $dokIku->count());
+                                                @endphp
+                                                @forelse ($dokIku as $i)
+                                                    <tr class="{{ ($s->aktif && $i->aktif) ? '' : 'iku-doc-off' }}">
+                                                        @if ($loop->first)
+                                                            <td rowspan="{{ $span }}" class="iku-doc-kode">{{ $s->kode }}</td>
+                                                            <td rowspan="{{ $span }}" class="iku-doc-sasaran">{{ $s->nama }}</td>
+                                                        @endif
+                                                        <td class="iku-doc-no">{{ $i->nomor }}</td>
+                                                        <td>{{ $i->nama }}</td>
+                                                        <td class="iku-doc-target">{{ $i->target ?: '–' }}</td>
+                                                    </tr>
+                                                @empty
+                                                    <tr class="{{ $s->aktif ? '' : 'iku-doc-off' }}">
+                                                        <td class="iku-doc-kode">{{ $s->kode }}</td>
+                                                        <td class="iku-doc-sasaran">{{ $s->nama }}</td>
+                                                        <td colspan="3" class="iku-doc-kosong">Belum ada IKU</td>
+                                                    </tr>
+                                                @endforelse
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                @if ($kegUnit->isNotEmpty())
+                                    <div class="iku-doc-wrap mt-5">
+                                        <table class="iku-doc iku-doc-keg">
+                                            <thead>
+                                                <tr>
+                                                    <th class="iku-doc-no">No</th>
+                                                    <th>Kegiatan</th>
+                                                    <th class="iku-doc-uang">Anggaran</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach ($kegUnit as $k)
+                                                    <tr class="{{ $k->aktif ? '' : 'iku-doc-off' }}">
+                                                        <td class="iku-doc-no">{{ $loop->iteration }}</td>
+                                                        <td>{{ $k->uraian }}</td>
+                                                        <td class="iku-doc-uang">Rp{{ number_format($k->anggaran, 0, ',', '.') }},-</td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                            <tfoot>
+                                                <tr>
+                                                    <td colspan="2" class="iku-doc-jumlah">Jumlah Anggaran</td>
+                                                    <td class="iku-doc-uang iku-doc-jumlah">Rp{{ number_format($kegUnit->sum('anggaran'), 0, ',', '.') }},-</td>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+                                @endif
+
+                                {{-- Kelola sasaran & IKU (form ubah/tambah/hapus) --}}
+                                <div x-data="{ kelola: {{ $q !== '' ? 'true' : 'false' }} }" class="mt-4">
+                                    <button type="button" @click="kelola = !kelola" :aria-expanded="kelola" class="{{ $btnSm }}">
+                                        <span x-text="kelola ? 'Tutup pengelolaan' : 'Ubah / tambah sasaran & IKU'">Ubah / tambah sasaran &amp; IKU</span>
+                                    </button>
+                                <div x-show="kelola" x-cloak class="mt-3 space-y-4">
                                     @foreach ($rows->sortBy('urutan') as $s)
                                         @php
                                             $sasaranCocok = $cocokQ($s->kode . ' ' . $s->nama);
@@ -361,34 +438,7 @@
                                             </div>
                                         </article>
                                     @endforeach
-
-                                    {{-- Kegiatan & anggaran unit (sumber tombol "Ambil" di Perjanjian Kinerja) --}}
-                                    @php
-                                        $kegUnit = ($kegiatan ?? collect())->get($uid, collect());
-                                    @endphp
-                                    @if ($kegUnit->isNotEmpty())
-                                        <article class="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                                            <header class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
-                                                <h3 class="text-sm font-semibold text-slate-900">Kegiatan &amp; Anggaran</h3>
-                                                <span class="text-xs text-slate-500">{{ $kegUnit->count() }} kegiatan · tahun {{ $tahun }}</span>
-                                            </header>
-                                            <div class="divide-y divide-slate-100">
-                                                @foreach ($kegUnit as $k)
-                                                    <div class="flex items-start gap-3 px-4 py-3 {{ $k->aktif ? '' : 'opacity-60' }}">
-                                                        <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-slate-100 text-xs font-semibold text-slate-600">{{ $loop->iteration }}</span>
-                                                        <div class="min-w-0 flex-1 sm:flex sm:items-start sm:justify-between sm:gap-4">
-                                                            <p class="min-w-0 text-sm text-slate-800">{{ $k->uraian }}</p>
-                                                            <span class="mt-1 block shrink-0 whitespace-nowrap text-sm font-medium tabular-nums text-slate-900 sm:mt-0">Rp{{ number_format($k->anggaran, 0, ',', '.') }},-</span>
-                                                        </div>
-                                                    </div>
-                                                @endforeach
-                                            </div>
-                                            <footer class="flex items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-900">
-                                                <span>Jumlah anggaran</span>
-                                                <span class="whitespace-nowrap tabular-nums">Rp{{ number_format($kegUnit->sum('anggaran'), 0, ',', '.') }},-</span>
-                                            </footer>
-                                        </article>
-                                    @endif
+                                </div>
                                 </div>
                             </div>
                         </div>
@@ -397,4 +447,23 @@
             </section>
         @endforeach
     </div>
+
+    <style>
+        .iku-doc-wrap{overflow-x:auto;background:#fff;border:1px solid #94a3b8;border-radius:.25rem}
+        .iku-doc{width:100%;min-width:34rem;border-collapse:collapse;font-size:.8125rem;line-height:1.35;color:#1e293b}
+        .iku-doc th,.iku-doc td{border:1px solid #94a3b8;padding:.55rem .7rem;vertical-align:top;text-align:left}
+        .iku-doc thead th{background:#cfe2f3;color:#0f172a;font-weight:700;text-align:center;text-transform:uppercase;letter-spacing:.02em;font-size:.75rem}
+        .iku-doc .iku-doc-no{width:2.5rem;text-align:center}
+        .iku-doc .iku-doc-target{width:7rem;text-align:center}
+        .iku-doc .iku-doc-sasaran{width:30%}
+        .iku-doc .iku-doc-kode{width:3.5rem;font-weight:600;white-space:nowrap}
+        .iku-doc .iku-doc-uang{width:11rem;text-align:right;white-space:nowrap}
+        .iku-doc tfoot td{background:#f8fafc}
+        .iku-doc .iku-doc-jumlah{font-weight:700;text-align:center}
+        .iku-doc tfoot .iku-doc-uang{text-align:right}
+        .iku-doc .iku-doc-kosong{color:#94a3b8;font-style:italic}
+        .iku-doc tr.iku-doc-off td{opacity:.55}
+        .iku-doc-keg{min-width:0}
+        .iku-doc-keg .iku-doc-uang{width:1%}
+    </style>
 </x-app-layout>

@@ -37,20 +37,6 @@ class AgendaController extends Controller
     ];
 
     /**
-     * Aturan validasi tujuan tambahan (opsional). Tujuan utama = field tujuan/kota_tujuan/tanggal_*
-     * yang sudah ada; tujuan tambahan masuk sebagai legs[n][...]. Pemeriksaan isinya ada di bacaTujuan().
-     */
-    private const TUJUAN_TAMBAHAN_RULES = [
-        'legs' => 'nullable|array|max:5',
-        'legs.*.id' => 'nullable|integer',
-        'legs.*.tujuan' => 'nullable|string',
-        'legs.*.kota_tujuan' => 'nullable|string',
-        'legs.*.tanggal_mulai' => 'nullable|date',
-        'legs.*.tanggal_selesai' => 'nullable|date',
-        'leg_utama_id' => 'nullable|integer',
-    ];
-
-    /**
      * Daftar komponen biaya "simple" (satu nilai per peserta, di luar lumpsum)
      * yang bisa dipilih di chip "Komponen Biaya".
      */
@@ -154,7 +140,7 @@ class AgendaController extends Controller
             'penanggung_jawab_id' => 'nullable|exists:pegawai,id',
             'pegawai_id' => 'required|array|min:1',
             'pegawai_id.*' => 'exists:pegawai,id',
-        ] + self::TUJUAN_TAMBAHAN_RULES, [
+        ], [
             'pegawai_id.required' => 'Pilih minimal satu peserta.',
         ]);
 
@@ -164,14 +150,6 @@ class AgendaController extends Controller
 
         $pegawaiIds = $validated['pegawai_id'];
         unset($validated['pegawai_id']);
-
-        // Satu ST bisa ke lebih dari satu daerah: tujuan tambahan (opsional) dari legs[n][...].
-        // Kalau ada, rentang tanggal agenda = terawal s.d. terakhir semua tujuan.
-        $legs = $this->bacaTujuan($request, $validated);
-        unset($validated['legs'], $validated['leg_utama_id']);
-        if ($legs) {
-            $validated = array_merge($validated, $this->rentangDariTujuan($legs));
-        }
 
         // Nomor ST Kepala Biro wajib kalau salah satu peserta yang dipilih jabatannya
         // Kepala Biro (sama persis logic deteksi yg dipakai AgendaPdfController@generateSpd).
@@ -190,9 +168,6 @@ class AgendaController extends Controller
             $syncData[$pegawaiId] = self::DEFAULT_PIVOT_BIAYA;
         }
         $agenda->pegawai()->sync($syncData);
-
-        $legBaru = $this->simpanTujuan($agenda, $legs);
-        $this->selaraskanPesertaTujuan($agenda, $legBaru, $pegawaiIds);
 
         return redirect()->route('agendas.peserta', $agenda)
             ->with('success', 'Agenda berhasil dibuat, lanjut pilih komponen & isi rincian biaya peserta.');
@@ -289,7 +264,7 @@ class AgendaController extends Controller
             'penanggung_jawab_id' => 'nullable|exists:pegawai,id',
             'pegawai_id' => 'required|array|min:1',
             'pegawai_id.*' => 'exists:pegawai,id',
-        ] + self::TUJUAN_TAMBAHAN_RULES, [
+        ], [
             'pegawai_id.required' => 'Pilih minimal satu peserta.',
         ]);
 
@@ -298,14 +273,6 @@ class AgendaController extends Controller
 
         $pegawaiIds = collect($validated['pegawai_id'])->map(fn($id) => (int) $id);
         unset($validated['pegawai_id']);
-
-        // Tujuan tambahan (lihat store()). $wasMulti dicatat sebelum apa pun diubah.
-        $wasMulti = $agenda->multiTujuan();
-        $legs = $this->bacaTujuan($request, $validated);
-        unset($validated['legs'], $validated['leg_utama_id']);
-        if ($legs) {
-            $validated = array_merge($validated, $this->rentangDariTujuan($legs));
-        }
 
         // IKU: terkunci bila memo sudah SAKTI/SP2D (kecuali admin). Saat terkunci, isian IKU tidak disentuh.
         $ikuKunci = $this->adaMemoTerkunci($agenda) && !$this->adalahAdminIku($request->user());
@@ -345,24 +312,13 @@ class AgendaController extends Controller
             $agenda->pegawai()->attach($pegawaiId, self::DEFAULT_PIVOT_BIAYA);
         }
 
-        $legBaru = $this->simpanTujuan($agenda, $legs);
-        $this->selaraskanPesertaTujuan($agenda, $legBaru, $toAttach->all());
-
-        // Pindah satu tujuan <-> beberapa tujuan: uang harian disimpan di tempat yang berbeda,
-        // jadi rinciannya perlu diisi ulang di halaman Rincian Biaya.
-        $peringatanTujuan = $wasMulti !== (count($legs) > 1)
-            ? 'Jumlah tujuan berubah. Cek dan simpan ulang Rincian Biaya (uang harian dihitung per tujuan).'
-            : null;
-
         if ($toAttach->isNotEmpty()) {
             return redirect()->route('agendas.peserta', $agenda)
-                ->with('success', 'Agenda berhasil diperbarui. Lengkapi rincian biaya untuk peserta baru.')
-                ->with('warning', $peringatanTujuan);
+                ->with('success', 'Agenda berhasil diperbarui. Lengkapi rincian biaya untuk peserta baru.');
         }
 
         return redirect()->route('agendas.show', $agenda)
-            ->with('success', 'Agenda berhasil diperbarui.')
-            ->with('warning', $peringatanTujuan);
+            ->with('success', 'Agenda berhasil diperbarui.');
     }
 
     public function show(Agenda $agenda)
@@ -392,21 +348,7 @@ class AgendaController extends Controller
         // biar bisa dipisah jadi <optgroup> Provinsi / Jabodetabek di Blade.
         $pengRiilRates = PengRiilRate::orderBy('tujuan')->get()->groupBy('kategori');
 
-        // Multi-tujuan: rate UH dipatok per tujuan (provinsinya bisa beda), peserta ikut tujuan mana
-        // dibaca dari pivot tiap tujuan.
-        $agenda->load('tujuanList.pegawai');
-        $ratesPerLeg = [];
-        foreach ($agenda->daftarTujuan() as $leg) {
-            $sr = SbmRate::forProvinsi($leg->tujuan);
-            $ratesPerLeg[$leg->id ?? 0] = [
-                'uh_biasa' => (int) ($sr->uh_biasa ?? 0),
-                'uh_biasa_60' => (int) ($sr->uh_biasa_60 ?? 0),
-                'uh_fullday' => (int) ($sbmFlat->uh_fullday ?? 0),
-                'uh_fullboard' => (int) ($sbmFlat->uh_fullboard ?? 0),
-            ];
-        }
-
-        return view('agendas.peserta', compact('agenda', 'pegawaiList', 'sbmRate', 'sbmFlat', 'pengRiilRates', 'ratesPerLeg'));
+        return view('agendas.peserta', compact('agenda', 'pegawaiList', 'sbmRate', 'sbmFlat', 'pengRiilRates'));
     }
 
     public function pesertaStore(Request $request, Agenda $agenda)
@@ -498,42 +440,9 @@ class AgendaController extends Controller
             'uh_fullboard' => (int) ($sbmFlat->uh_fullboard ?? 0),
         ];
 
-        // Multi-tujuan: rate UH dipatok per tujuan, hari UH diisi per peserta per tujuan,
-        // dan tiap peserta bisa ikut sebagian tujuan saja (ikut_tujuan[pegawai][]).
-        $multi = $agenda->multiTujuan();
-        $legs = $multi ? $agenda->tujuanList()->get() : collect();
-        $legIds = $legs->pluck('id');
-        $legRates = [];
-        foreach ($legs as $leg) {
-            $sr = SbmRate::forProvinsi($leg->tujuan);
-            $legRates[$leg->id] = [
-                'uh_biasa' => (int) ($sr->uh_biasa ?? 0),
-                'uh_biasa_60' => (int) ($sr->uh_biasa_60 ?? 0),
-                'uh_fullday' => (int) ($sbmFlat->uh_fullday ?? 0),
-                'uh_fullboard' => (int) ($sbmFlat->uh_fullboard ?? 0),
-            ];
-        }
-        $legSync = []; // [leg_id => [pegawai_id => data pivot]]
-
         $syncData = [];
         foreach ($pegawaiIds as $pegawaiId) {
             $rowData = [];
-
-            $ikutIds = collect();
-            if ($multi) {
-                $ikutIds = collect((array) $request->input("ikut_tujuan.$pegawaiId", []))
-                    ->map(fn($v) => (int) $v)
-                    ->intersect($legIds)
-                    ->values();
-
-                if ($ikutIds->isEmpty()) {
-                    $namaPeserta = $agenda->pegawai->firstWhere('id', $pegawaiId)?->nama ?? 'peserta';
-
-                    return back()
-                        ->withErrors(['tujuan' => "Pilih minimal satu tujuan untuk {$namaPeserta}."])
-                        ->withInput();
-                }
-            }
 
             // ==== Tanggal dinas per peserta ====
             // null kalau sama dengan rentang agenda, supaya ikut otomatis
@@ -626,58 +535,13 @@ class AgendaController extends Controller
             }
 
             $lumpsumTotal = 0;
+            foreach ($activeUhFields as $uhKey => $f) {
+                $hari = $toInt($request->input("{$f['hari']}.$pegawaiId"));
+                $rate = $uhRates[$uhKey];
 
-            if ($multi) {
-                // Hari x rate disimpan per tujuan (pivot agenda_tujuan_pegawai); pivot agenda_pegawai
-                // hanya menyimpan total lumpsum + rentang tanggal & lama dinas gabungan.
-                $tMulai = null;
-                $tSelesai = null;
-                $lamaTotal = 0;
-
-                foreach ($legs as $leg) {
-                    if (!$ikutIds->contains($leg->id)) {
-                        continue;
-                    }
-
-                    $legRow = [];
-                    $legLumpsum = 0;
-                    foreach ($activeUhFields as $uhKey => $f) {
-                        $hari = $toInt($request->input("uh_leg.$pegawaiId.{$leg->id}.{$f['hari']}"));
-                        $rate = $legRates[$leg->id][$uhKey];
-
-                        $legRow[$f['hari']] = $hari;
-                        $legRow[$f['rate']] = $rate;
-                        $legLumpsum += $hari * $rate;
-                    }
-                    foreach (self::UH_FIELD_MAP as $f) {
-                        $legRow[$f['hari']] ??= 0;
-                        $legRow[$f['rate']] ??= 0;
-                    }
-                    $legRow['lumpsum'] = $legLumpsum;
-
-                    $legSync[$leg->id][$pegawaiId] = $legRow;
-                    $lumpsumTotal += $legLumpsum;
-                    $lamaTotal += $leg->lamaHari();
-
-                    $m = $leg->tanggal_mulai->toDateString();
-                    $s = $leg->tanggal_selesai->toDateString();
-                    $tMulai = $tMulai === null || $m < $tMulai ? $m : $tMulai;
-                    $tSelesai = $tSelesai === null || $s > $tSelesai ? $s : $tSelesai;
-                }
-
-                // Nominatif/SPD membaca tanggal peserta dari pivot ini, jadi diisi rentang tujuan yang diikuti.
-                $rowData['tanggal_mulai'] = ($tMulai && $tMulai !== $min) ? $tMulai : null;
-                $rowData['tanggal_selesai'] = ($tSelesai && $tSelesai !== $max) ? $tSelesai : null;
-                $rowData['lama_hari'] = $lamaTotal;
-            } else {
-                foreach ($activeUhFields as $uhKey => $f) {
-                    $hari = $toInt($request->input("{$f['hari']}.$pegawaiId"));
-                    $rate = $uhRates[$uhKey];
-
-                    $rowData[$f['hari']] = $hari;
-                    $rowData[$f['rate']] = $rate;
-                    $lumpsumTotal += $hari * $rate;
-                }
+                $rowData[$f['hari']] = $hari;
+                $rowData[$f['rate']] = $rate;
+                $lumpsumTotal += $hari * $rate;
             }
 
             if (in_array('lumpsum', $komponenAktif)) {
@@ -702,11 +566,6 @@ class AgendaController extends Controller
         }
 
         $agenda->pegawai()->sync($syncData);
-
-        // Multi-tujuan: sync() juga melepas peserta yang tidak dicentang untuk tujuan itu.
-        foreach ($legs as $leg) {
-            $leg->pegawai()->sync($legSync[$leg->id] ?? []);
-        }
 
         // Rincian baru saja berubah: perbarui snapshot nominal memo yang masih outstanding
         // (yang sudah punya nomor memo). Kalau tidak, nominal di daftar memo tertinggal angka lama.
@@ -935,138 +794,6 @@ class AgendaController extends Controller
 
         return redirect()->back()
             ->with('success', 'Dokumen berhasil dihapus.');
-    }
-
-    /**
-     * Susun daftar tujuan dari request. Tujuan utama = field tujuan/kota_tujuan/tanggal_* yang sudah ada
-     * (selalu tujuan pertama), tujuan tambahan = legs[n][...] (baris kosong dilewati).
-     * Return [] kalau cuma satu tujuan: agenda tetap memakai bentuk lama dan tabel agenda_tujuan dikosongkan.
-     *
-     * @return list<array{id: ?int, tujuan: string, kota_tujuan: ?string, tanggal_mulai: string, tanggal_selesai: string}>
-     */
-    private function bacaTujuan(Request $request, array $utama): array
-    {
-        $tambahan = [];
-
-        foreach ((array) $request->input('legs', []) as $row) {
-            $tujuan = trim((string) ($row['tujuan'] ?? ''));
-            $mulai = $row['tanggal_mulai'] ?? null;
-            $selesai = $row['tanggal_selesai'] ?? null;
-
-            if ($tujuan === '' && !$mulai && !$selesai) {
-                continue; // baris kosong
-            }
-
-            if ($tujuan === '' || !$mulai || !$selesai || Carbon::parse($selesai)->lt(Carbon::parse($mulai))) {
-                throw ValidationException::withMessages([
-                    'legs' => 'Tujuan tambahan harus lengkap: provinsi, tanggal mulai, dan tanggal selesai (tidak boleh mundur).',
-                ]);
-            }
-
-            $tambahan[] = [
-                'id' => !empty($row['id']) ? (int) $row['id'] : null,
-                'tujuan' => $tujuan,
-                'kota_tujuan' => trim((string) ($row['kota_tujuan'] ?? '')) ?: null,
-                'tanggal_mulai' => Carbon::parse($mulai)->toDateString(),
-                'tanggal_selesai' => Carbon::parse($selesai)->toDateString(),
-            ];
-        }
-
-        if (!$tambahan) {
-            return [];
-        }
-
-        array_unshift($tambahan, [
-            'id' => $request->filled('leg_utama_id') ? (int) $request->input('leg_utama_id') : null,
-            'tujuan' => $utama['tujuan'],
-            'kota_tujuan' => ($utama['kota_tujuan'] ?? null) ?: null,
-            'tanggal_mulai' => Carbon::parse($utama['tanggal_mulai'])->toDateString(),
-            'tanggal_selesai' => Carbon::parse($utama['tanggal_selesai'])->toDateString(),
-        ]);
-
-        return $tambahan;
-    }
-
-    /** Rentang tanggal agenda dari semua tujuan: terawal mulai s.d. terakhir selesai. */
-    private function rentangDariTujuan(array $legs): array
-    {
-        return [
-            'tanggal_mulai' => collect($legs)->pluck('tanggal_mulai')->min(),
-            'tanggal_selesai' => collect($legs)->pluck('tanggal_selesai')->max(),
-        ];
-    }
-
-    /**
-     * Simpan daftar tujuan agenda. Baris yang punya id diperbarui (pivot peserta & uang harian-nya
-     * tidak hilang), baris tanpa id dibuat baru, yang tidak dikirim lagi dihapus.
-     * Kurang dari dua tujuan = bentuk lama, tabel agenda_tujuan dikosongkan.
-     *
-     * @return list<int> id tujuan yang baru dibuat
-     */
-    private function simpanTujuan(Agenda $agenda, array $legs): array
-    {
-        $existing = $agenda->tujuanList()->get()->keyBy('id');
-        $baru = [];
-
-        if (count($legs) < 2) {
-            $agenda->tujuanList()->delete();
-            $agenda->unsetRelation('tujuanList');
-
-            return [];
-        }
-
-        $simpanIds = [];
-        foreach (array_values($legs) as $i => $row) {
-            $attrs = [
-                'urutan' => $i + 1,
-                'tujuan' => $row['tujuan'],
-                'kota_tujuan' => $row['kota_tujuan'],
-                'tanggal_mulai' => $row['tanggal_mulai'],
-                'tanggal_selesai' => $row['tanggal_selesai'],
-            ];
-
-            $leg = $row['id'] ? $existing->get($row['id']) : null;
-            if ($leg) {
-                $leg->update($attrs);
-            } else {
-                $leg = $agenda->tujuanList()->create($attrs);
-                $baru[] = $leg->id;
-            }
-            $simpanIds[] = $leg->id;
-        }
-
-        $agenda->tujuanList()->whereNotIn('id', $simpanIds)->delete();
-        $agenda->unsetRelation('tujuanList');
-
-        return $baru;
-    }
-
-    /**
-     * Samakan peserta tiap tujuan dengan peserta agenda: yang sudah bukan peserta dilepas, peserta baru
-     * dan tujuan baru default ikut semua (tinggal di-uncheck di halaman Rincian Biaya).
-     * Peserta lama di tujuan lama tidak disentuh supaya centang & uang harian yang sudah diisi tidak hilang.
-     */
-    private function selaraskanPesertaTujuan(Agenda $agenda, array $legBaruIds, array $pesertaBaruIds): void
-    {
-        $legs = $agenda->tujuanList()->get();
-        if ($legs->count() < 2) {
-            return;
-        }
-
-        $semua = $agenda->pegawai()->pluck('pegawai.id');
-
-        foreach ($legs as $leg) {
-            $sudah = $leg->pegawai()->pluck('pegawai.id');
-            $leg->pegawai()->detach($sudah->diff($semua)->all());
-
-            $perluAttach = in_array($leg->id, $legBaruIds, true)
-                ? $semua->diff($sudah)
-                : collect($pesertaBaruIds)->intersect($semua)->diff($sudah);
-
-            if ($perluAttach->isNotEmpty()) {
-                $leg->pegawai()->attach($perluAttach->values()->all());
-            }
-        }
     }
 
     // generateSpd(), generateNominatif(), validateMemoStatus() DIPINDAH ke

@@ -126,7 +126,7 @@ class AgendaPdfController extends Controller
         // Jumlahkan tiap item dari semua peserta, buang yang totalnya 0
         $totalPerItem = [];
         foreach ($peserta as $p) {
-            foreach ($this->itemBiayaPeserta($p->pivot, $agenda, $p) as $label => $nilai) {
+            foreach ($this->itemBiayaPeserta($p->pivot) as $label => $nilai) {
                 $totalPerItem[$label] = ($totalPerItem[$label] ?? 0) + $nilai;
             }
         }
@@ -177,26 +177,15 @@ class AgendaPdfController extends Controller
      * lampiran; Uang Harian dipecah per jenis (hari x rate), totalnya sama
      * dengan lumpsum di Agenda::hitungBiaya().
      */
-    private function itemBiayaPeserta($pivot, ?Agenda $agenda = null, $pegawai = null): array
+    private function itemBiayaPeserta($pivot): array
     {
         $v = fn($k) => (float) ($pivot->{$k} ?? 0);
 
-        // Uang harian: agenda multi-tujuan menjumlah hari x rate semua tujuan yang diikuti peserta
-        // (rate-nya bisa beda antar provinsi); agenda satu tujuan tetap membaca pivot seperti biasa.
-        $uh = function (string $jenis, string $hari, string $rate) use ($v, $agenda, $pegawai) {
-            if ($agenda && $pegawai && $agenda->multiTujuan()) {
-                return (float) collect($agenda->uhDetail($pegawai)[$jenis] ?? [])
-                    ->sum(fn($e) => $e['hari'] * $e['rate']);
-            }
-
-            return $v($hari) * $v($rate);
-        };
-
         return [
-            'UH Dinas Biasa' => $uh('uh_biasa', 'hari_dinas_biasa', 'rate_dinas_biasa'),
-            'UH Biasa 60%' => $uh('uh_biasa_60', 'hari_biasa_60', 'rate_biasa_60'),
-            'UH Fullday' => $uh('uh_fullday', 'hari_fullday', 'rate_fullday'),
-            'UH Fullboard' => $uh('uh_fullboard', 'hari_fullboard', 'rate_fullboard'),
+            'UH Dinas Biasa' => $v('hari_dinas_biasa') * $v('rate_dinas_biasa'),
+            'UH Biasa 60%' => $v('hari_biasa_60') * $v('rate_biasa_60'),
+            'UH Fullday' => $v('hari_fullday') * $v('rate_fullday'),
+            'UH Fullboard' => $v('hari_fullboard') * $v('rate_fullboard'),
             'Hotel' => $v('hotel') + $v('penginapan_30'),
             'Peng. Riil' => $v('peng_riil'),
             'Tiket' => $v('tiket'),
@@ -279,14 +268,10 @@ class AgendaPdfController extends Controller
     /**
      * True kalau tujuan agenda (provinsi atau kab/kota) mengandung kata "jakarta".
      * Dipakai buat milih format PDF khusus Jakarta.
-     * Multi-tujuan: format Jakarta hanya kalau SEMUA tujuan Jakarta; ada satu saja tujuan
-     * di luar Jakarta -> format biasa.
      */
     private function isTujuanJakarta(Agenda $agenda): bool
     {
-        return $agenda->daftarTujuan()->every(
-            fn($leg) => str_contains(strtolower($leg->tujuan ?? ''), 'jakarta')
-                || str_contains(strtolower($leg->kota_tujuan ?? ''), 'jakarta')
-        );
+        return str_contains(strtolower($agenda->tujuan ?? ''), 'jakarta')
+            || str_contains(strtolower($agenda->kota_tujuan ?? ''), 'jakarta');
     }
 }

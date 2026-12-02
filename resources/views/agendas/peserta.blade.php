@@ -256,11 +256,6 @@
                 $agendaMulai = $agenda->tanggal_mulai->format('Y-m-d');
                 $agendaSelesai = $agenda->tanggal_selesai->format('Y-m-d');
 
-                // Multi-tujuan (satu ST ke beberapa daerah): peserta memilih tujuan mana yang diikuti dan
-                // uang harian diisi per tujuan dengan rate SBM provinsi tujuan itu ($ratesPerLeg dari controller).
-                $legsAgenda = $agenda->daftarTujuan();
-                $multiTujuan = $legsAgenda->count() > 1;
-
                 // Urutan sama kayak halaman Pegawai
                 $pegawaiList = $pegawaiList->sort(function ($a, $b) {
                     $urutanA = $a->urutan ?? PHP_INT_MAX;
@@ -287,13 +282,6 @@
                             <li>{{ $err }}</li>
                         @endforeach
                     </ul>
-                </div>
-            @endif
-
-            @if ($multiTujuan)
-                <div class="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-blue-700">
-                    Agenda ini punya {{ $legsAgenda->count() }} tujuan: {{ $agenda->tujuanTanggalUntuk() }}.
-                    Centang tujuan yang diikuti tiap peserta; uang harian diisi per tujuan memakai rate SBM provinsi tujuan itu.
                 </div>
             @endif
 
@@ -469,22 +457,8 @@
                                             $pivot = $p->pivot;
                                             $nama = $p->nama_gelar ?? $p->nama;
                                             $lumpsumAwal = 0;
-                                            $ikutLeg = [];
-                                            if ($multiTujuan) {
-                                                // Multi-tujuan: hari x rate ada di pivot tiap tujuan. Default ikut semua tujuan.
-                                                $oldIkut = old('ikut_tujuan.' . $p->id);
-                                                foreach ($legsAgenda as $leg) {
-                                                    $ikutLeg[$leg->id] = $oldIkut !== null
-                                                        ? in_array($leg->id, array_map('intval', (array) $oldIkut), true)
-                                                        : $leg->pegawai->contains('id', $p->id);
-                                                    if ($ikutLeg[$leg->id]) {
-                                                        $lumpsumAwal += (int) ($leg->pegawai->firstWhere('id', $p->id)?->pivot->lumpsum ?? 0);
-                                                    }
-                                                }
-                                            } else {
-                                                foreach ($uhFieldMap as $f) {
-                                                    $lumpsumAwal += ($pivot->{$f['hari']} ?? 0) * ($pivot->{$f['rate']} ?? 0);
-                                                }
+                                            foreach ($uhFieldMap as $f) {
+                                                $lumpsumAwal += ($pivot->{$f['hari']} ?? 0) * ($pivot->{$f['rate']} ?? 0);
                                             }
 
                                             // Tanggal efektif peserta: kolom pivot kalau diisi, kalau tidak ikut agenda
@@ -501,34 +475,13 @@
                                                 : $agendaSelesai
                                             );
                                         @endphp
-                                        <tr class="peserta-row hover:bg-gray-50/60 transition" data-group="{{ $group['key'] }}"
-                                            data-multi="{{ $multiTujuan ? '1' : '' }}">
+                                        <tr class="peserta-row hover:bg-gray-50/60 transition" data-group="{{ $group['key'] }}">
                                             <td class="px-3 py-2 overflow-hidden">
                                                 <span class="font-medium text-gray-800 text-sm truncate block"
                                                     title="{{ $nama }}">{{ $nama }}</span>
                                             </td>
 
                                             {{-- Tanggal dinas per peserta --}}
-                                            @if ($multiTujuan)
-                                                {{-- Satu ST ke beberapa daerah: pilih tujuan yang diikuti peserta ini --}}
-                                                <td class="px-2 py-2" data-col="tanggal">
-                                                    <div class="rounded-xl border border-gray-200 bg-white p-2 space-y-1.5 shadow-sm">
-                                                        <div class="text-[9px] uppercase tracking-wide text-gray-400">Ikut tujuan</div>
-                                                        @foreach ($legsAgenda as $leg)
-                                                            <label class="flex items-start gap-1.5 text-[11px] text-gray-700 cursor-pointer">
-                                                                <input type="checkbox" name="ikut_tujuan[{{ $p->id }}][]"
-                                                                    value="{{ $leg->id }}" data-leg="{{ $leg->id }}"
-                                                                    class="leg-ikut mt-0.5 rounded border-gray-300"
-                                                                    @checked($ikutLeg[$leg->id] ?? false)>
-                                                                <span class="leading-tight">
-                                                                    <span class="font-medium">{{ $leg->namaSingkat() }}</span><br>
-                                                                    <span class="text-gray-400">{{ \App\Models\Agenda::rentang($leg->tanggal_mulai, $leg->tanggal_selesai) }}</span>
-                                                                </span>
-                                                            </label>
-                                                        @endforeach
-                                                    </div>
-                                                </td>
-                                            @else
                                             <td class="px-2 py-2" data-col="tanggal">
                                                 <div
                                                     class="tgl-card rounded-xl border border-gray-200 bg-white p-2 space-y-2 shadow-sm">
@@ -579,7 +532,6 @@
                                                     </div>
                                                 </div>
                                             </td>
-                                            @endif
 
                                             @foreach ($simpleKomponen as $key => $label)
                                                 @if ($key === 'peng_riil')
@@ -650,60 +602,6 @@
                                                 @endif
                                             @endforeach
 
-                                            @if ($multiTujuan)
-                                                <td class="px-2 py-2 {{ in_array('lumpsum', $selectedKomponen) ? '' : 'hidden' }}"
-                                                    data-col="lumpsum">
-                                                    <div class="space-y-2">
-                                                        @foreach ($legsAgenda as $leg)
-                                                            @php
-                                                                $legPivot = $leg->pegawai->firstWhere('id', $p->id)?->pivot;
-                                                                $legRatesView = $ratesPerLeg[$leg->id] ?? [];
-                                                                // Belum pernah diisi: jenis UH aktif pertama langsung diisi sebesar lama tujuan ini
-                                                                $legAdaHari = collect($uhFieldMap)->contains(
-                                                                    fn($f) => (int) ($legPivot->{$f['hari']} ?? 0) > 0
-                                                                );
-                                                                $uhPertama = collect($selectedUh)->first(fn($k) => isset($uhFieldMap[$k]));
-                                                            @endphp
-                                                            <div class="leg-uh rounded-lg border border-gray-100 bg-gray-50/60 p-1.5 space-y-1 {{ ($ikutLeg[$leg->id] ?? false) ? '' : 'hidden' }}"
-                                                                data-leg-block="{{ $leg->id }}">
-                                                                <div class="text-[9px] font-semibold text-gray-500">
-                                                                    {{ $leg->namaSingkat() }} · {{ $leg->lamaHari() }} hari
-                                                                </div>
-                                                                @foreach ($uhFieldMap as $uhKey => $f)
-                                                                    @php
-                                                                        $hariDefault = $legAdaHari
-                                                                            ? ($legPivot->{$f['hari']} ?? '')
-                                                                            : ($uhKey === $uhPertama ? $leg->lamaHari() : '');
-                                                                        $hariNilai = old("uh_leg.{$p->id}.{$leg->id}.{$f['hari']}", $hariDefault);
-                                                                    @endphp
-                                                                    <div class="{{ in_array($uhKey, $selectedUh) ? '' : 'hidden' }}"
-                                                                        data-uh="{{ $uhKey }}">
-                                                                        <div class="text-[9px] text-gray-400 leading-tight">{{ $f['label'] }}</div>
-                                                                        <div class="flex items-center gap-1">
-                                                                            <input type="text" inputmode="numeric"
-                                                                                name="uh_leg[{{ $p->id }}][{{ $leg->id }}][{{ $f['hari'] }}]"
-                                                                                placeholder="hr"
-                                                                                class="hari-input w-9 flex-shrink-0 border border-gray-200 rounded-md px-1 py-1.5 text-center text-[11px] focus:border-{{ $group['accent'] }}-400 focus:ring-1 focus:ring-{{ $group['accent'] }}-400 outline-none transition"
-                                                                                data-group="{{ $group['key'] }}"
-                                                                                value="{{ $hariNilai }}">
-                                                                            <span class="text-[10px] text-gray-300 flex-shrink-0">x</span>
-                                                                            <input type="text" inputmode="numeric" readonly
-                                                                                class="rupiah-input w-full border border-gray-200 bg-gray-50 rounded-md px-1.5 py-1.5 text-center text-[11px] text-gray-500 cursor-not-allowed outline-none"
-                                                                                data-group="{{ $group['key'] }}"
-                                                                                title="Dipatok dari SBM sesuai tujuan {{ $leg->namaSingkat() }}"
-                                                                                value="{{ $legRatesView[$uhKey] ?? 0 }}">
-                                                                        </div>
-                                                                    </div>
-                                                                @endforeach
-                                                            </div>
-                                                        @endforeach
-                                                        <div class="text-[10px] text-gray-500 text-center pt-0.5 border-t border-gray-100">
-                                                            Total: <span class="row-lumpsum-total font-semibold">Rp
-                                                                {{ number_format($lumpsumAwal) }}</span>
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                            @else
                                             <td class="px-2 py-2 {{ in_array('lumpsum', $selectedKomponen) ? '' : 'hidden' }}"
                                                 data-col="lumpsum">
                                                 <div class="space-y-1">
@@ -741,7 +639,6 @@
                                                     </div>
                                                 </div>
                                             </td>
-                                            @endif
                                         </tr>
                                     @empty
                                         <tr>
@@ -918,19 +815,14 @@
         }
 
         // Hitung total lumpsum satu baris dari semua pasangan hari/rate yang aktif
-        // Tiap blok [data-uh] berisi satu pasang hari x rate. Agenda satu tujuan: satu blok per jenis UH.
-        // Multi-tujuan: satu blok per jenis UH per tujuan (di dalam [data-leg-block]).
         function rowLumpsumValue(row) {
             let total = 0;
-            row.querySelectorAll('[data-uh]').forEach(function (blk) {
-                if (blk.classList.contains('hidden')) return; // jenis UH tidak aktif
-                const legBlk = blk.closest('[data-leg-block]');
-                if (legBlk && legBlk.classList.contains('hidden')) return; // tujuan tidak diikuti
-                const hariEl = blk.querySelector('.hari-input');
-                const rateEl = blk.querySelector('.rupiah-input');
-                if (!hariEl || !rateEl) return;
-                const hari = parseInt(onlyDigits(hariEl.value) || '0', 10);
-                const rate = parseInt(onlyDigits(rateEl.value) || '0', 10);
+            LUMPSUM_FIELDS.forEach(function (f) {
+                const hariEl = row.querySelector('.col-' + f.hari);
+                const blk = hariEl ? hariEl.closest('[data-uh]') : null;
+                if (blk && blk.classList.contains('hidden')) return; // jenis UH tidak aktif
+                const hari = parseInt(onlyDigits(hariEl?.value) || '0', 10);
+                const rate = parseInt(onlyDigits(row.querySelector('.col-' + f.rate)?.value) || '0', 10);
                 total += hari * rate;
             });
             return total;
@@ -1026,13 +918,6 @@
         }
 
         function syncRowDays(row) {
-            // Multi-tujuan: hari UH diisi per tujuan (bukan dari tanggal peserta), jadi cukup hitung ulang total.
-            if (row.dataset.multi === '1') {
-                updateRowLumpsumDisplay(row);
-                recalcTotals(row.dataset.group);
-                return;
-            }
-
             const lama = lamaHari(row);
             const lamaEl = row.querySelector('.row-lama');
             if (lamaEl) lamaEl.textContent = lama || '-';
@@ -1367,18 +1252,6 @@
             syncRowDays(row);
         });
         ['pns', 'nonpns'].forEach(recalcTotals);
-
-        // ==== Multi-tujuan: centang tujuan yang diikuti peserta -> munculkan/sembunyikan uang harian tujuan itu ====
-        document.querySelectorAll('tr.peserta-row[data-multi="1"]').forEach(function (row) {
-            row.querySelectorAll('.leg-ikut').forEach(function (cb) {
-                cb.addEventListener('change', function () {
-                    const blk = row.querySelector('[data-leg-block="' + cb.dataset.leg + '"]');
-                    if (blk) blk.classList.toggle('hidden', !cb.checked);
-                    updateRowLumpsumDisplay(row);
-                    recalcTotals(row.dataset.group);
-                });
-            });
-        });
 
         // ==== Isi massal & paste dari Excel ====
         // Semua di sisi browser saja: hanya mengisi input yang sudah ada, lalu
