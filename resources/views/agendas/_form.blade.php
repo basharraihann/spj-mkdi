@@ -87,6 +87,23 @@
 
     // Nilai-nilai field: old() menang, fallback ke data agenda (edit) atau kosong (create)
     $vTujuan = old('tujuan', $agenda?->tujuan);
+
+    // Satu ST bisa ke lebih dari satu daerah. Field tujuan/kota/tanggal di atas = tujuan pertama;
+    // tujuan berikutnya ada di bagian "Tujuan tambahan". Untuk agenda multi-tujuan, tanggal agenda
+    // (rentang gabungan) diisi otomatis, jadi field tanggal di form menampilkan tanggal tujuan pertama.
+    $leg1 = $agenda?->daftarTujuan()->first();
+    $legTambahan = old('legs');
+    if ($legTambahan === null) {
+        $legTambahan = ($agenda && $agenda->multiTujuan())
+            ? $agenda->daftarTujuan()->slice(1)->map(fn($l) => [
+                'id' => $l->id,
+                'tujuan' => $l->tujuan,
+                'kota_tujuan' => $l->kota_tujuan,
+                'tanggal_mulai' => $l->tanggal_mulai->format('Y-m-d'),
+                'tanggal_selesai' => $l->tanggal_selesai->format('Y-m-d'),
+            ])->values()->all()
+            : [];
+    }
     $vAlatAngkut = old('alat_angkut', $agenda?->alat_angkut);
     $vPpk = old('ppk_id', $agenda?->ppk_id);
     $vBendahara = old('bendahara_id', $agenda?->bendahara_id);
@@ -121,6 +138,7 @@
             'tipe_pembayaran' => 'Tipe Pembayaran',
             'tanggal_mulai' => 'Tanggal Mulai',
             'tanggal_selesai' => 'Tanggal Selesai',
+            'legs' => 'Tujuan Tambahan',
             'ppk_id' => 'Pejabat Pembuat Komitmen (PPK)',
             'bendahara_id' => 'Bendahara',
             'penanggung_jawab_id' => 'Penanggung Jawab Kegiatan',
@@ -430,18 +448,131 @@
                     <label class="block text-xs font-semibold text-gray-500 mb-1.5">Tanggal Mulai <span
                             class="text-red-400">*</span></label>
                     <input type="date" name="tanggal_mulai" id="tanggal-mulai"
-                        value="{{ old('tanggal_mulai', $agenda?->tanggal_mulai?->format('Y-m-d')) }}" required
+                        value="{{ old('tanggal_mulai', $leg1?->tanggal_mulai?->format('Y-m-d')) }}" required
                         class="w-full border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none transition">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-gray-500 mb-1.5">Tanggal Selesai <span
                             class="text-red-400">*</span></label>
                     <input type="date" name="tanggal_selesai" id="tanggal-selesai"
-                        value="{{ old('tanggal_selesai', $agenda?->tanggal_selesai?->format('Y-m-d')) }}" required
+                        value="{{ old('tanggal_selesai', $leg1?->tanggal_selesai?->format('Y-m-d')) }}" required
                         class="w-full border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none transition">
                     <p id="durasi-info" class="hidden text-xs text-blue-500 mt-1"></p>
                 </div>
             </div>
+            <input type="hidden" name="leg_utama_id"
+                value="{{ old('leg_utama_id', ($agenda && $agenda->multiTujuan()) ? $leg1->id : '') }}">
+
+            {{-- ===== Tujuan tambahan: satu ST ke lebih dari satu daerah ===== --}}
+            <div id="tujuan-tambahan" class="space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-xs text-gray-500">
+                        <span class="font-semibold">Tujuan tambahan</span>
+                        <span class="text-gray-400">— isi kalau satu ST ini ke lebih dari satu daerah. Kosongkan kalau hanya satu tujuan.</span>
+                    </p>
+                    <button type="button" id="tambah-tujuan"
+                        class="rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50 transition">
+                        + Tambah tujuan
+                    </button>
+                </div>
+
+                @error('legs')
+                    <p class="text-xs text-red-500">{{ $message }}</p>
+                @enderror
+
+                <div id="tujuan-tambahan-list" class="space-y-3">
+                    @foreach ($legTambahan as $i => $legRow)
+                        @include('agendas.partials.tujuan-tambahan-row', ['idx' => $i, 'leg' => $legRow])
+                    @endforeach
+                </div>
+
+                <template id="tujuan-tambahan-template">
+                    @include('agendas.partials.tujuan-tambahan-row', ['idx' => '__IDX__', 'leg' => []])
+                </template>
+            </div>
+
+            <script>
+                (function () {
+                    const list = document.getElementById('tujuan-tambahan-list');
+                    const tpl = document.getElementById('tujuan-tambahan-template');
+                    const tambah = document.getElementById('tambah-tujuan');
+                    if (!list || !tpl || !tambah) return;
+
+                    const kabKotaMap = @json($kabKotaMap);
+                    const MAKS_TAMBAHAN = 4;
+                    let nomor = 1000;
+
+                    function isiKota(row) {
+                        const provinsi = row.querySelector('.leg-provinsi').value;
+                        const sel = row.querySelector('.leg-kota');
+                        const sekarang = sel.dataset.current || sel.value || '';
+                        const daftar = kabKotaMap[provinsi] || [];
+
+                        sel.innerHTML = '';
+                        const kosong = document.createElement('option');
+                        kosong.value = '';
+                        kosong.textContent = 'Pilih kab/kota';
+                        sel.appendChild(kosong);
+
+                        daftar.forEach(function (nama) {
+                            const o = document.createElement('option');
+                            o.value = nama;
+                            o.textContent = nama;
+                            sel.appendChild(o);
+                        });
+
+                        // Data lama yang kotanya tidak ada di master tetap ditampilkan, jangan berubah diam-diam
+                        if (sekarang && daftar.indexOf(sekarang) === -1) {
+                            const o = document.createElement('option');
+                            o.value = sekarang;
+                            o.textContent = sekarang;
+                            sel.appendChild(o);
+                        }
+                        sel.value = sekarang;
+                        sel.dataset.current = '';
+                    }
+
+                    function pasang(row) {
+                        const provinsi = row.querySelector('.leg-provinsi');
+                        const mulai = row.querySelector('.leg-mulai');
+                        const selesai = row.querySelector('.leg-selesai');
+
+                        provinsi.addEventListener('change', function () { isiKota(row); });
+                        mulai.addEventListener('change', function () {
+                            if (mulai.value) selesai.min = mulai.value;
+                            if (selesai.value && selesai.value < mulai.value) selesai.value = mulai.value;
+                        });
+                        if (mulai.value) selesai.min = mulai.value;
+
+                        row.querySelector('.leg-hapus').addEventListener('click', function () {
+                            row.remove();
+                            segarkanTombol();
+                        });
+                        isiKota(row);
+                    }
+
+                    function segarkanTombol() {
+                        const penuh = list.querySelectorAll('.tujuan-tambahan-row').length >= MAKS_TAMBAHAN;
+                        tambah.disabled = penuh;
+                        tambah.classList.toggle('opacity-50', penuh);
+                        tambah.classList.toggle('cursor-not-allowed', penuh);
+                    }
+
+                    tambah.addEventListener('click', function () {
+                        if (list.querySelectorAll('.tujuan-tambahan-row').length >= MAKS_TAMBAHAN) return;
+                        nomor += 1;
+                        const wadah = document.createElement('div');
+                        wadah.innerHTML = tpl.innerHTML.replace(/__IDX__/g, String(nomor));
+                        const row = wadah.firstElementChild;
+                        list.appendChild(row);
+                        pasang(row);
+                        segarkanTombol();
+                    });
+
+                    list.querySelectorAll('.tujuan-tambahan-row').forEach(pasang);
+                    segarkanTombol();
+                })();
+            </script>
 
             {{-- Alat Angkut + Tipe Pembayaran (sebaris di layar sm ke atas) --}}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
