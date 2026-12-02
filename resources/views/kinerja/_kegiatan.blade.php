@@ -14,7 +14,8 @@
             <option value="">Semua IKU</option>
             @foreach ($ikuList as $i)
                 <option value="{{ $i->id }}" @selected(request('iku') == $i->id)>IKU {{ $i->nomor }} ·
-                    {{ \Illuminate\Support\Str::limit($i->nama, 70) }}</option>
+                    {{ \Illuminate\Support\Str::limit($i->nama, 70) }}
+                </option>
             @endforeach
         </select>
         <span class="text-sm text-slate-500">{{ $daftarSurat->count() }} kegiatan</span>
@@ -38,8 +39,10 @@
         @forelse ($daftarSurat as $s)
             @php
                 $tgl = \Illuminate\Support\Carbon::parse($s->tanggal_kegiatan ?? $s->tanggal_terima);
-                $jumlah = $s->disposisi->count();
-                $laporan = $s->disposisi->whereNotNull('laporan');
+                // Hasil penyelesaian disposisi: yang sudah diselesaikan penerima (bukan feedback).
+                $penerima = $s->disposisi->where('ikut', 0);
+                $selesai = $penerima->whereNotNull('selesai_at');
+                $jumlah = $penerima->count();
             @endphp
             <div x-data="{ buka: false }" class="rounded-xl border bg-white transition"
                 :class="dipilih.includes('{{ $s->id }}') ? 'border-blue-400 ring-2 ring-blue-100' : 'border-slate-200'">
@@ -79,8 +82,8 @@
 
                     <div class="flex items-center gap-2">
                         <button type="button" @click="buka = !buka"
-                            class="rounded-full px-2.5 py-1 text-xs font-medium {{ $laporan->count() ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-amber-50 text-amber-700' }}">
-                            Hasil rapat {{ $laporan->count() }}/{{ $jumlah }}
+                            class="rounded-full px-2.5 py-1 text-xs font-medium {{ $selesai->count() ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-amber-50 text-amber-700' }}">
+                            Selesai {{ $selesai->count() }}/{{ $jumlah }}
                         </button>
                         <a href="{{ route('disposisi.show', $s) }}" class="{{ $btnSm }}">Detail</a>
                     </div>
@@ -88,10 +91,14 @@
 
                 {{-- Hasil rapat per penerima --}}
                 <div x-show="buka" x-cloak class="space-y-2 border-t border-slate-100 bg-slate-50/60 px-5 py-4">
-                    @forelse ($laporan as $d)
+                    @forelse ($selesai as $d)
                         <div class="rounded-lg border border-slate-200 bg-white px-4 py-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <p class="text-xs font-semibold text-slate-700">{{ $d->kepada->name ?? '–' }}</p>
+                                <p class="text-xs font-semibold text-slate-700">
+                                    {{ $d->kepada->name ?? '–' }}
+                                    <span class="font-normal text-slate-400">· selesai
+                                        {{ $d->selesai_at->translatedFormat('d M Y H:i') }}</span>
+                                </p>
                                 @if ($d->laporan_file_path)
                                     <a href="{{ route('disposisi.laporan-berkas', $d) }}" target="_blank"
                                         class="text-xs font-medium text-blue-700 hover:underline">
@@ -99,10 +106,14 @@
                                     </a>
                                 @endif
                             </div>
-                            <p class="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-700">{{ $d->laporan }}</p>
+                            @if ($d->laporan)
+                                <p class="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-700">{{ $d->laporan }}</p>
+                            @else
+                                <p class="mt-1 text-sm text-slate-400">Diselesaikan tanpa laporan teks.</p>
+                            @endif
                         </div>
                     @empty
-                        <p class="text-sm text-slate-400">Laporan belum diisi.</p>
+                        <p class="text-sm text-slate-400">Belum ada disposisi yang diselesaikan.</p>
                     @endforelse
                 </div>
             </div>

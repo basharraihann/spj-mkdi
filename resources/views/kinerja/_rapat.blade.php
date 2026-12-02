@@ -5,7 +5,8 @@
 <div class="space-y-4">
     @if (session('status'))
         <div class="rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-            {{ session('status') }}</div>
+            {{ session('status') }}
+        </div>
     @endif
 
     <div class="flex flex-wrap items-center justify-between gap-2 px-1">
@@ -58,7 +59,8 @@
                 <div id="ringkasan-ai-{{ $r->id }}"
                     class="rounded-xl border border-blue-100 bg-blue-50/50 px-4 py-3 text-sm leading-relaxed text-slate-700 whitespace-pre-line">
                     @if ($r->isi){{ $r->isi }}@else<span class="text-slate-400">Belum diringkas. Klik "Ringkas dengan AI"
-                    untuk membuat ringkasan dari laporan kegiatan di bawah.</span>@endif</div>
+                    untuk membuat ringkasan dari laporan kegiatan di bawah.</span>@endif
+                </div>
 
                 <button type="button" @click="sumber = !sumber" class="text-xs font-medium text-blue-700 hover:underline"
                     x-text="sumber ? 'Sembunyikan kegiatan sumber' : 'Lihat {{ $sumber->count() }} kegiatan sumber'"></button>
@@ -72,13 +74,13 @@
                                 @if ($s->iku) · IKU {{ $s->iku->nomor }} @endif
                             </p>
                             <p class="text-sm font-semibold text-slate-900">{{ $s->perihal }}</p>
-                            @forelse ($s->disposisi->whereNotNull('laporan') as $d)
+                            @forelse ($s->disposisi->where('ikut', 0)->whereNotNull('selesai_at') as $d)
                                 <p class="mt-1.5 text-sm text-slate-600">
                                     <span class="font-medium text-slate-700">{{ $d->kepada->name ?? '–' }}:</span>
-                                    <span class="whitespace-pre-line">{{ $d->laporan }}</span>
+                                    <span class="whitespace-pre-line">{{ $d->laporan ?: '(selesai tanpa laporan teks)' }}</span>
                                 </p>
                             @empty
-                                <p class="mt-1 text-xs text-slate-400">Laporan belum diisi.</p>
+                                <p class="mt-1 text-xs text-slate-400">Belum ada disposisi yang diselesaikan.</p>
                             @endforelse
                         </div>
                     @endforeach
