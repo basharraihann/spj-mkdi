@@ -6,6 +6,7 @@ use App\Models\DisposisiSurat;
 use App\Models\KinerjaRingkasan;
 use App\Models\SasaranKegiatan;
 use App\Services\IkuSerapanService;
+use App\Services\RingkasAi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -110,7 +111,7 @@ class KinerjaController extends Controller
 
         abort_if($surat->isEmpty(), 422, 'Tidak ada kegiatan yang valid.');
 
-        KinerjaRingkasan::create([
+        $ringkasan = KinerjaRingkasan::create([
             'unit_id' => $user->unit_id,
             'tahun' => $data['tahun'],
             'judul' => $data['judul'] ?: 'Ringkasan ' . now()->translatedFormat('d M Y H:i'),
@@ -118,11 +119,41 @@ class KinerjaController extends Controller
             'dibuat_oleh' => $user->id,
         ]);
 
-        // Nanti: panggil AI di sini, isi kolom `isi` dari laporan semua disposisi pada $surat.
+        $pesan = 'Ringkasan dibuat dari ' . $surat->count() . ' kegiatan.';
+        $galat = null;
+
+        // Kalau API key AI sudah dipasang, langsung diringkas. Gagal = ringkasan tetap tersimpan, bisa diulang.
+        if (RingkasAi::siap()) {
+            try {
+                RingkasAi::ringkas($ringkasan);
+                $pesan .= ' Ringkasan AI sudah terisi.';
+            } catch (\RuntimeException $e) {
+                $galat = $e->getMessage();
+            }
+        }
 
         return redirect()
             ->route('kinerja.index', ['tampil' => 'rapat', 'tahun' => $data['tahun']])
-            ->with('status', 'Ringkasan dibuat dari ' . $surat->count() . ' kegiatan.');
+            ->with('status', $pesan)
+            ->with('galat', $galat);
+    }
+
+    /** Buat / ulangi ringkasan AI untuk satu ringkasan tersimpan. */
+    public function ringkasAi(Request $request, KinerjaRingkasan $ringkasan)
+    {
+        $user = $request->user();
+        $admin = in_array($user->role, ['admin', 'super_admin'], true);
+        abort_unless($admin || $ringkasan->unit_id === $user->unit_id, 403);
+
+        $rute = redirect()->route('kinerja.index', ['tampil' => 'rapat', 'tahun' => $ringkasan->tahun]);
+
+        try {
+            RingkasAi::ringkas($ringkasan);
+        } catch (\RuntimeException $e) {
+            return $rute->with('galat', $e->getMessage());
+        }
+
+        return $rute->with('status', 'Ringkasan AI diperbarui.');
     }
 
     public function hapus(Request $request, KinerjaRingkasan $ringkasan)

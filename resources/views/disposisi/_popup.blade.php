@@ -60,11 +60,6 @@ Membutuhkan CSS dari disposisi/_gaya (kelas pp-*, kd-*) untuk bagian info/zoom/b
             @enderror
 
             <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                <label id="m-selesai-wrap" class="hidden items-center gap-2 text-xs text-gray-600">
-                    <input type="checkbox" name="tandai_selesai" value="1"
-                        class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                    Sekalian tandai disposisi saya selesai
-                </label>
                 <div class="flex gap-2 sm:ml-auto">
                     <a id="m-detail" href="#"
                         class="kd-btn-ghost flex-1 border border-gray-200 bg-white sm:flex-none">Detail lengkap</a>
@@ -259,8 +254,6 @@ Membutuhkan CSS dari disposisi/_gaya (kelas pp-*, kd-*) untuk bagian info/zoom/b
             // Form feedback
             $('m-form').action = s.url_feedback;
             $('m-detail').href = s.url_detail;
-            $('m-selesai-wrap').classList.toggle('hidden', !s.bisa_selesai);
-            $('m-selesai-wrap').classList.toggle('flex', !!s.bisa_selesai);
 
             // Kartu info: jadwal, tempat, asal surat
             const info = [];

@@ -3,6 +3,12 @@
 @endphp
 
 <div class="space-y-4">
+    @if (session('galat'))
+        <div class="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {{ session('galat') }}
+        </div>
+    @endif
+
     @if (session('status'))
         <div class="rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
             {{ session('status') }}
@@ -44,8 +50,11 @@
                     </div>
                 </div>
                 <div class="flex gap-2">
-                    {{-- Titik pasang fitur AI: ringkas laporan semua kegiatan di ringkasan ini --}}
-                    <button type="button" data-ringkas-ai="{{ $r->id }}" class="{{ $btnSm }}">Ringkas dengan AI</button>
+                    <form method="POST" action="{{ route('kinerja.ringkas.ai', $r) }}"
+                        onsubmit="var b=this.querySelector('button'); if(b.disabled){return false;} b.disabled=true; b.textContent='Meringkas…';">
+                        @csrf
+                        <button type="submit" class="{{ $btnSm }}">{{ $r->isi ? 'Ringkas ulang dengan AI' : 'Ringkas dengan AI' }}</button>
+                    </form>
                     <form method="POST" action="{{ route('kinerja.ringkas.hapus', $r) }}"
                         onsubmit="return confirm('Hapus ringkasan ini?')">
                         @csrf @method('DELETE')

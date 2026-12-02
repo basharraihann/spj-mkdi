@@ -51,8 +51,11 @@ class Disposisi extends Model
         'diteruskan_at',
         'selesai_at',
         'laporan',
+        'laporan_link',
         'laporan_file_path',
         'laporan_file_name',
+        'laporan_file_teks',
+        'selesai_oleh_id',
         'google_event_id',
     ];
 
@@ -101,6 +104,12 @@ class Disposisi extends Model
     public function kepada(): BelongsTo
     {
         return $this->belongsTo(User::class, 'kepada_user_id');
+    }
+
+    /** Penerima lain yang menyelesaikan disposisi ini atas nama bersama. */
+    public function selesaiOleh(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'selesai_oleh_id');
     }
 
     /**

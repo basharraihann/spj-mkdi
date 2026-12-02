@@ -32,7 +32,12 @@
                     @click="dipilih = {{ $semuaId->toJson() }}">Pilih semua</button>
                 <button type="button" class="font-medium text-slate-600 hover:underline"
                     @click="dipilih = []">Kosongkan</button>
-                <span>Centang beberapa kegiatan, lalu buat ringkasan.</span>
+                <span class="text-slate-300">|</span>
+                <button type="button" class="font-medium text-slate-600 hover:underline"
+                    @click="$dispatch('keg-buka')">Buka semua</button>
+                <button type="button" class="font-medium text-slate-600 hover:underline"
+                    @click="$dispatch('keg-tutup')">Tutup semua</button>
+                <span class="hidden sm:inline">· Centang kegiatan untuk dibuatkan ringkasan.</span>
             </div>
         @endif
 
@@ -42,9 +47,12 @@
                 // Hasil penyelesaian disposisi: yang sudah diselesaikan penerima (bukan feedback).
                 $penerima = $s->disposisi->where('ikut', 0);
                 $selesai = $penerima->whereNotNull('selesai_at');
+                // Penerima yang ikut selesai karena rekannya sudah melapor tidak ditampilkan ulang laporannya
+                $pelapor = $selesai->filter(fn($d) => empty($d->selesai_oleh_id ?? null));
                 $jumlah = $penerima->count();
             @endphp
-            <div x-data="{ buka: false }" class="rounded-xl border bg-white transition"
+            <div x-data="{ buka: false }" @keg-buka.window="buka = true" @keg-tutup.window="buka = false"
+                class="rounded-xl border bg-white transition"
                 :class="dipilih.includes('{{ $s->id }}') ? 'border-blue-400 ring-2 ring-blue-100' : 'border-slate-200'">
                 <div class="flex flex-wrap items-center gap-4 px-5 py-4">
                     <input type="checkbox" name="surat_id[]" value="{{ $s->id }}" x-model="dipilih"
@@ -56,7 +64,7 @@
                         <p class="text-xs text-slate-500">{{ $tgl->translatedFormat('M Y') }}</p>
                     </div>
 
-                    <div class="min-w-0 flex-1">
+                    <div class="min-w-0 flex-1 cursor-pointer" @click="buka = !buka">
                         <h3 class="text-sm font-semibold leading-snug text-slate-900">{{ $s->perihal }}</h3>
                         <p class="mt-0.5 text-xs text-slate-500">
                             {{ $s->asal_surat }}@if ($s->waktu_label) · {{ $s->waktu_label }}@endif @if ($s->tempat) ·
@@ -86,12 +94,55 @@
                             Selesai {{ $selesai->count() }}/{{ $jumlah }}
                         </button>
                         <a href="{{ route('disposisi.show', $s) }}" class="{{ $btnSm }}">Detail</a>
+                        <button type="button" @click="buka = !buka" :aria-expanded="buka" aria-label="Buka atau tutup detail kegiatan"
+                            class="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50">
+                            <svg class="h-4 w-4 transition-transform" :class="buka ? 'rotate-180' : ''" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+                        </button>
                     </div>
                 </div>
 
-                {{-- Hasil rapat per penerima --}}
-                <div x-show="buka" x-cloak class="space-y-2 border-t border-slate-100 bg-slate-50/60 px-5 py-4">
-                    @forelse ($selesai as $d)
+                {{-- Detail kegiatan + hasil rapat per penerima --}}
+                <div x-show="buka" x-cloak class="space-y-3 border-t border-slate-100 bg-slate-50/60 px-5 py-4">
+                    <dl class="grid gap-x-6 gap-y-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm sm:grid-cols-2">
+                        @foreach ([
+                            'Asal surat' => $s->asal_surat,
+                            'Nomor surat' => $s->nomor_surat,
+                            'Waktu' => $tgl->translatedFormat('l, d F Y') . ($s->waktu_label ? ' · ' . $s->waktu_label : ''),
+                            'Tempat' => $s->tempat,
+                        ] as $label => $nilai)
+                            @if ($nilai)
+                                <div>
+                                    <dt class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{{ $label }}</dt>
+                                    <dd class="text-slate-800">{{ $nilai }}</dd>
+                                </div>
+                            @endif
+                        @endforeach
+                        @if ($s->iku)
+                            <div class="sm:col-span-2">
+                                <dt class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">IKU</dt>
+                                <dd class="text-slate-800">IKU {{ $s->iku->nomor }} · {{ $s->iku->nama }}</dd>
+                            </div>
+                        @endif
+                        @if ($s->isi_ringkas)
+                            <div class="sm:col-span-2">
+                                <dt class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Ringkasan surat</dt>
+                                <dd class="whitespace-pre-line text-slate-700">{{ $s->isi_ringkas }}</dd>
+                            </div>
+                        @endif
+                        @if ($s->link_daring || $s->link_berkas)
+                            <div class="flex flex-wrap gap-3 sm:col-span-2">
+                                @if ($s->link_daring)
+                                    <a href="{{ $s->link_daring }}" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-blue-700 hover:underline">Link rapat daring</a>
+                                @endif
+                                @if ($s->link_berkas)
+                                    <a href="{{ $s->link_berkas }}" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-blue-700 hover:underline">Link berkas surat</a>
+                                @endif
+                            </div>
+                        @endif
+                    </dl>
+
+                    <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Hasil tindak lanjut</p>
+                    @forelse ($pelapor as $d)
                         <div class="rounded-lg border border-slate-200 bg-white px-4 py-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <p class="text-xs font-semibold text-slate-700">
@@ -99,6 +150,10 @@
                                     <span class="font-normal text-slate-400">· selesai
                                         {{ $d->selesai_at->translatedFormat('d M Y H:i') }}</span>
                                 </p>
+                                @if ($d->laporan_link ?? null)
+                                    <a href="{{ $d->laporan_link }}" target="_blank" rel="noopener noreferrer"
+                                        class="text-xs font-medium text-blue-700 hover:underline">Link Google Drive</a>
+                                @endif
                                 @if ($d->laporan_file_path)
                                     <a href="{{ route('disposisi.laporan-berkas', $d) }}" target="_blank"
                                         class="text-xs font-medium text-blue-700 hover:underline">
@@ -110,6 +165,12 @@
                                 <p class="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-700">{{ $d->laporan }}</p>
                             @else
                                 <p class="mt-1 text-sm text-slate-400">Diselesaikan tanpa laporan teks.</p>
+                            @endif
+                            @if ($d->laporan_file_teks ?? null)
+                                <details class="mt-1.5 text-xs">
+                                    <summary class="cursor-pointer font-medium text-blue-700">Teks dari PDF (hasil baca otomatis)</summary>
+                                    <p class="mt-1 max-h-48 overflow-y-auto whitespace-pre-line rounded-md bg-slate-50 p-2 text-slate-700">{{ \Illuminate\Support\Str::limit($d->laporan_file_teks, 4000) }}</p>
+                                </details>
                             @endif
                         </div>
                     @empty

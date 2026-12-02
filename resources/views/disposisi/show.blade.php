@@ -215,11 +215,27 @@
                             @endif
                         </div>
                         <div>
+                            <label for="link-{{ $m->id }}" class="{{ $lbl }}">Link Google Drive <span
+                                    class="font-normal text-slate-400">(opsional)</span></label>
+                            <input id="link-{{ $m->id }}" type="url" name="laporan_link" inputmode="url"
+                                value="{{ $formIni ? old('laporan_link') : '' }}"
+                                placeholder="https://drive.google.com/…"
+                                class="{{ $dasar }} {{ $formIni && $errors->has('laporan_link') ? $salah : $normal }}">
+                            <p class="mt-1 text-xs text-slate-500">Pastikan akses link diatur "Siapa saja yang memiliki link" atau dibagikan ke atasan.</p>
+                            @if ($formIni)
+                                @error('laporan_link')
+                                <p class="{{ $galat }}">{{ $message }}</p> @enderror
+                            @endif
+                        </div>
+                        <div>
                             <label for="file-{{ $m->id }}" class="{{ $lbl }}">Lampiran <span
-                                    class="font-normal text-slate-400">(opsional, maks 10 MB)</span></label>
+                                    class="font-normal text-slate-400">(opsional, maks 10 MB; teks PDF otomatis dibaca)</span></label>
                             <input id="file-{{ $m->id }}" type="file" name="file"
                                 accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                                data-baca-url="{{ route('disposisi.baca-lampiran') }}"
+                                data-target="laporan-{{ $m->id }}" data-status="baca-status-{{ $m->id }}"
                                 class="block w-full rounded-xl border border-slate-300 bg-white text-sm text-slate-600 file:mr-3 file:cursor-pointer file:border-0 file:bg-emerald-50 file:px-4 file:py-3 file:text-sm file:font-medium file:text-emerald-700 hover:file:bg-emerald-100">
+                            <p id="baca-status-{{ $m->id }}" class="mt-1.5 hidden text-xs" role="status" aria-live="polite"></p>
                             @if ($formIni)
                                 @error('file')
                                 <p class="{{ $galat }}">{{ $message }}</p> @enderror
@@ -477,15 +493,7 @@
                             @error('isi')
                             <p class="{{ $galat }}">{{ $message }}</p> @enderror
                             <div class="flex flex-wrap items-center justify-between gap-3">
-                                @if ($milikSaya->isNotEmpty() && $bolehSelesai)
-                                    <label class="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
-                                        <input type="checkbox" name="tandai_selesai" value="1"
-                                            class="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
-                                        Sekalian tandai disposisi saya selesai
-                                    </label>
-                                @else
-                                    <span></span>
-                                @endif
+                                <span></span>
                                 <button
                                     class="inline-flex items-center justify-center rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-300">Kirim
                                     feedback</button>
@@ -517,4 +525,42 @@
             </div>
         </div>
     </div>
+    <script>
+        // Lampiran dipilih -> AI membaca isinya dan menuliskannya ke kolom "Laporan tindak lanjut" (bisa diedit).
+        document.addEventListener('change', async function (e) {
+            const input = e.target;
+            if (!input.matches || !input.matches('input[type=file][data-baca-url]')) return;
+            const status = document.getElementById(input.dataset.status);
+            const area = document.getElementById(input.dataset.target);
+            const file = input.files && input.files[0];
+            const tampil = (pesan, warna) => { status.textContent = pesan; status.className = 'mt-1.5 text-xs ' + warna; };
+            if (!file) { status.className = 'hidden'; return; }
+            if (!/\.(pdf|jpe?g|png)$/i.test(file.name)) { tampil('Format ini tidak dibaca otomatis (hanya PDF, JPG, PNG). Silakan ketik laporan.', 'text-slate-500'); return; }
+
+            tampil('AI sedang membaca lampiran…', 'text-blue-600');
+            input.disabled = true;
+            try {
+                const fd = new FormData();
+                fd.append('file', file);
+                const res = await fetch(input.dataset.bacaUrl, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content || '', 'Accept': 'application/json' },
+                    body: fd,
+                });
+                const json = await res.json().catch(() => ({}));
+                if (!res.ok || !json.teks) {
+                    tampil(json.galat || 'Lampiran tidak bisa dibaca. Silakan ketik laporan.', 'text-amber-700');
+                } else {
+                    const lama = area.value.trim();
+                    area.value = (lama ? lama + '\n\n' : '') + json.teks;
+                    area.dispatchEvent(new Event('input', { bubbles: true }));
+                    tampil('Isi lampiran sudah dituliskan ke laporan. Periksa dan edit bila perlu.', 'text-emerald-700');
+                }
+            } catch (err) {
+                tampil('Gagal menghubungi server. Silakan ketik laporan.', 'text-amber-700');
+            } finally {
+                input.disabled = false;
+            }
+        });
+    </script>
 </x-app-layout>

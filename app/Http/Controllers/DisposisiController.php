@@ -12,10 +12,13 @@ use App\Models\User;
 use App\Services\GoogleKalenderService;
 use App\Services\BebanAgenda;
 use App\Services\NotifikasiDisposisi;
+use App\Services\PdfTeks;
+use App\Services\RingkasAi;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -520,7 +523,12 @@ class DisposisiController extends Controller
             ->with('success', 'Disposisi diperbarui.' . $g);
     }
 
-    /** Selesaikan disposisi saya dengan laporan tindak lanjut. */
+    /**
+     * Selesaikan disposisi saya dengan laporan tindak lanjut.
+     * Lampiran: link Google Drive dan/atau berkas (PDF dibaca jadi teks).
+     * Kalau disposisi ini dikirim ke beberapa orang sekaligus, satu orang yang menyelesaikan
+     * dengan laporan membuat semua penerima sederajat yang masih terbuka ikut selesai.
+     */
     public function selesai(Request $request, Disposisi $disposisi)
     {
         $user = $request->user();
@@ -531,23 +539,71 @@ class DisposisiController extends Controller
         }
 
         $data = $request->validate([
-            'laporan' => ['required', 'string', 'max:3000'],
+            'laporan' => ['required', 'string'],
+            'laporan_link' => ['nullable', 'url', 'max:500', function ($attr, $nilai, $gagal) {
+                $host = strtolower((string) parse_url((string) $nilai, PHP_URL_HOST));
+                $ok = $host === 'goo.gl' || $host === 'g.co' || $host === 'google.com' || str_ends_with($host, '.google.com');
+                if ($nilai && !$ok) {
+                    $gagal('Link harus berasal dari Google Drive (drive.google.com / docs.google.com).');
+                }
+            }],
             'file' => self::FILE_RULE,
+        ], [
+            'laporan_link.url' => 'Link lampiran tidak valid. Awali dengan https://',
         ]);
 
-        DB::transaction(function () use ($request, $disposisi, $data) {
+        $adaKolomBaru = Schema::hasColumn('disposisi', 'laporan_link');
+        $rekan = collect();
+
+        DB::transaction(function () use ($request, $disposisi, $data, $user, $adaKolomBaru, &$rekan) {
             $isi = [
                 'status' => 'selesai',
                 'selesai_at' => now(),
                 'dibaca_at' => $disposisi->dibaca_at ?? now(),
                 'laporan' => $data['laporan'],
             ];
+            if ($adaKolomBaru && !empty($data['laporan_link'])) {
+                $isi['laporan_link'] = $data['laporan_link'];
+            }
             if ($request->hasFile('file')) {
                 $f = $request->file('file');
                 $isi['laporan_file_path'] = $f->store("disposisi/{$disposisi->surat_id}/laporan", 'local');
                 $isi['laporan_file_name'] = $f->getClientOriginalName();
+
+                // PDF dibaca jadi teks (PDF hasil scan tanpa teks dilewati, tanpa OCR)
+                if ($adaKolomBaru && strtolower($f->getClientOriginalExtension()) === 'pdf') {
+                    $isi['laporan_file_teks'] = PdfTeks::dari(Storage::disk('local')->path($isi['laporan_file_path']));
+                }
             }
             $disposisi->update($isi);
+
+            // Penerima lain dari pengirim yang sama di surat ini ikut selesai
+            $rekan = Disposisi::where('surat_id', $disposisi->surat_id)
+                ->where('dari_user_id', $disposisi->dari_user_id)
+                ->where('parent_id', $disposisi->parent_id)
+                ->where('id', '!=', $disposisi->id)
+                ->whereIn('status', Disposisi::TERBUKA)
+                ->get();
+
+            foreach ($rekan as $r) {
+                $ikut = [
+                    'status' => 'selesai',
+                    'selesai_at' => $disposisi->selesai_at,
+                    'dibaca_at' => $r->dibaca_at ?? now(),
+                    'laporan' => $data['laporan'],
+                ];
+                if ($adaKolomBaru) {
+                    $ikut['selesai_oleh_id'] = $user->id;
+                    $ikut['laporan_link'] = $isi['laporan_link'] ?? null;
+                    $ikut['laporan_file_teks'] = $isi['laporan_file_teks'] ?? null;
+                }
+                if (isset($isi['laporan_file_path'])) {
+                    $ikut['laporan_file_path'] = $isi['laporan_file_path'];
+                    $ikut['laporan_file_name'] = $isi['laporan_file_name'];
+                }
+                $r->update($ikut);
+            }
+
             $disposisi->surat->perbaruiStatus();
         });
 
@@ -558,8 +614,52 @@ class DisposisiController extends Controller
 
         // Event di Google Calendar diberi tanda selesai, pengingat dimatikan
         GoogleKalenderService::sinkron($disposisi);
+        foreach ($rekan as $r) {
+            GoogleKalenderService::sinkron($r->fresh());
+        }
 
-        return $this->kembali($request, $disposisi->surat_id, 'Disposisi ditandai selesai.');
+        $pesan = 'Disposisi ditandai selesai.';
+        if ($rekan->isNotEmpty()) {
+            $pesan .= ' ' . $rekan->count() . ' penerima lain pada disposisi yang sama ikut selesai.';
+        }
+
+        return $this->kembali($request, $disposisi->surat_id, $pesan);
+    }
+
+    /**
+     * Baca lampiran (PDF/foto) dengan AI dan kembalikan teks untuk diisikan ke kolom laporan.
+     * Hanya mengembalikan teks; berkas tidak disimpan di sini (tersimpan nanti saat disposisi diselesaikan).
+     * Tanpa API key AI, PDF yang berteks tetap dibaca lewat ekstraksi biasa.
+     */
+    public function bacaLampiran(Request $request)
+    {
+        $request->validate(['file' => ['required', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png']]);
+
+        $f = $request->file('file');
+        $mime = (string) $f->getMimeType();
+        $teks = null;
+        $galat = null;
+
+        try {
+            $teks = RingkasAi::dariBerkas($f->getRealPath(), $mime);
+        } catch (\RuntimeException $e) {
+            $galat = $e->getMessage();
+        }
+
+        // Cadangan: PDF berteks dibaca tanpa AI
+        if ($teks === null && $mime === 'application/pdf') {
+            $mentah = PdfTeks::dari($f->getRealPath());
+            if ($mentah) {
+                $teks = $mentah;
+                $galat = null;
+            }
+        }
+
+        if ($teks === null) {
+            return response()->json(['galat' => $galat ?: 'Isi lampiran tidak terbaca. Silakan ketik laporannya.'], 422);
+        }
+
+        return response()->json(['teks' => trim($teks)]);
     }
 
     /** Tarik kembali disposisi yang saya kirim, selama belum diteruskan atau diselesaikan penerima. */
@@ -595,7 +695,7 @@ class DisposisiController extends Controller
 
     /**
      * Feedback / tanggapan disposisi. Boleh oleh siapa pun yang terlibat di surat itu.
-     * Penerima bisa sekalian menandai disposisinya selesai (feedback jadi laporan).
+     * Feedback tidak menyelesaikan disposisi; menyelesaikan hanya lewat form laporan di detail.
      */
     public function feedback(Request $request, DisposisiSurat $surat)
     {
@@ -604,7 +704,6 @@ class DisposisiController extends Controller
 
         $data = $request->validate([
             'isi' => ['required', 'string', 'max:2000'],
-            'tandai_selesai' => ['nullable', 'boolean'],
         ]);
 
         // Cegah feedback ganda: tap/klik berulang saat server masih memproses mengirim
@@ -624,7 +723,7 @@ class DisposisiController extends Controller
 
         $feedback = null;
 
-        $selesai = DB::transaction(function () use ($surat, $user, $data, $milik, &$feedback) {
+        DB::transaction(function () use ($surat, $user, $data, $milik, &$feedback) {
             $feedback = DisposisiFeedback::create([
                 'surat_id' => $surat->id,
                 'disposisi_id' => $milik?->id,
@@ -632,33 +731,15 @@ class DisposisiController extends Controller
                 'isi' => $data['isi'],
             ]);
 
-            if (!empty($data['tandai_selesai']) && $milik && $milik->status !== 'selesai') {
-                $milik->update([
-                    'status' => 'selesai',
-                    'selesai_at' => now(),
-                    'dibaca_at' => $milik->dibaca_at ?? now(),
-                    'laporan' => $milik->laporan ?: $data['isi'],
-                ]);
-                $surat->perbaruiStatus();
-
-                return true;
-            }
-
             if ($milik && $milik->status === 'baru') {
                 $milik->update(['status' => 'dibaca', 'dibaca_at' => now()]);
             }
-
-            return false;
         });
 
         // Notifikasi lonceng, dikirim setelah transaksi selesai
-        NotifikasiDisposisi::feedback($surat, $feedback, $user, $selesai);
+        NotifikasiDisposisi::feedback($surat, $feedback, $user, false);
 
-        if ($selesai) {
-            GoogleKalenderService::sinkron($milik->fresh());
-        }
-
-        return $this->kembali($request, $surat->id, $selesai ? 'Feedback terkirim dan disposisi ditandai selesai.' : 'Feedback terkirim.');
+        return $this->kembali($request, $surat->id, 'Feedback terkirim.');
     }
 
     /** Hapus surat beserta alurnya (pencatat / admin, selama belum ditindaklanjuti). */

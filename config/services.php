@@ -18,6 +18,16 @@ return [
         'key' => env('POSTMARK_API_KEY'),
     ],
 
+    // AI gratis untuk ringkasan rapat (Google AI Studio). Isi GEMINI_API_KEY di .env
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-3.8-flash'),
+        'revision' => env('GEMINI_API_REVISION', '2026-05-20'),
+        // Model cadangan (pisah koma) kalau model utama sibuk/kuota habis
+        'model_cadangan' => env('GEMINI_MODEL_CADANGAN', 'gemini-4-hydrogen'),
+        'ca_bundle' => env('GEMINI_CA_BUNDLE'), // opsional: path cacert.pem
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],

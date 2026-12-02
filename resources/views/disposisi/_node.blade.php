@@ -55,13 +55,29 @@
             @endif
         </div>
 
-        @if ($d->laporan)
+        @if (($d->selesai_oleh_id ?? null) && $d->status === 'selesai')
+            {{-- Penerima lain pada disposisi yang sama: laporan cukup tampil di kartu yang mengisinya --}}
+            <div class="mt-2 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2 text-sm text-emerald-800">
+                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.7 7.7a1 1 0 0 0-1.4-1.4L10.5 13.1l-1.8-1.8a1 1 0 1 0-1.4 1.4l2.5 2.5a1 1 0 0 0 1.4 0l5.5-5.5Z" clip-rule="evenodd"/></svg>
+                <p>Sudah diselesaikan dan dilaporkan oleh <span class="font-semibold">{{ $d->selesaiOleh?->name ?? 'penerima lain' }}</span>.</p>
+            </div>
+        @elseif ($d->laporan)
             <div class="mt-2 rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2 text-sm text-emerald-900">
                 <p class="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">Laporan tindak lanjut</p>
                 <p class="whitespace-pre-line">{{ $d->laporan }}</p>
                 @if ($d->laporan_file_path)
                     <a href="{{ route('disposisi.laporan-berkas', $d) }}" target="_blank"
                         class="mt-1 inline-block text-xs font-medium text-emerald-700 underline">{{ $d->laporan_file_name ?? 'Lampiran laporan' }}</a>
+                @endif
+                @if ($d->laporan_link ?? null)
+                    <a href="{{ $d->laporan_link }}" target="_blank" rel="noopener noreferrer"
+                        class="mt-1 block break-all text-xs font-medium text-emerald-700 underline">Buka link Google Drive</a>
+                @endif
+                @if ($d->laporan_file_teks ?? null)
+                    <details class="mt-1.5 text-xs">
+                        <summary class="cursor-pointer font-medium text-emerald-700">Teks dari PDF (hasil baca otomatis)</summary>
+                        <p class="mt-1 max-h-48 overflow-y-auto whitespace-pre-line rounded-md bg-white/70 p-2 text-slate-700">{{ \Illuminate\Support\Str::limit($d->laporan_file_teks, 4000) }}</p>
+                    </details>
                 @endif
             </div>
         @endif

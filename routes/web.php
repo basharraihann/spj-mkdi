@@ -364,6 +364,7 @@ Route::middleware('auth')->group(function () {
             Route::get('surat/{surat}/lembar', 'lembar')->whereNumber('surat')->name('lembar');
             Route::post('surat/{surat}/feedback', 'feedback')->whereNumber('surat')->name('feedback');
 
+            Route::post('baca-lampiran', 'bacaLampiran')->middleware('throttle:12,1')->name('baca-lampiran');
             Route::post('{disposisi}/selesai', 'selesai')->whereNumber('disposisi')->name('selesai');
             Route::get('{disposisi}/laporan-berkas', 'berkasLaporan')->whereNumber('disposisi')->name('laporan-berkas');
         });
@@ -408,6 +409,7 @@ Route::middleware('auth')->group(function () {
         ->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('ringkas', 'ringkas')->name('ringkas');
+            Route::post('ringkas/{ringkasan}/ai', 'ringkasAi')->whereNumber('ringkasan')->name('ringkas.ai');
             Route::delete('ringkas/{ringkasan}', 'hapus')->whereNumber('ringkasan')->name('ringkas.hapus');
         });
 
