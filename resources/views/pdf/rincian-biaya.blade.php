@@ -124,6 +124,29 @@
                 /* jarak antara "hari @" dan nominalnya */
             }
 
+            /* Baris per tujuan (multi-tujuan): nama daerah kiri, "hari @ rate" rata kanan.
+               Selector dibuat lebih spesifik dari `table.main tbody td` supaya padding-nya tidak tertimpa. */
+            #rincian-biaya-page table.main table.sub-leg {
+                width: 100%;
+                border-collapse: collapse;
+            }
+
+            #rincian-biaya-page table.main table.sub-leg td {
+                padding: 0;
+                border: none;
+                color: #333;
+            }
+
+            #rincian-biaya-page table.main table.sub-leg td.sl-label {
+                padding-left: 16px;
+            }
+
+            #rincian-biaya-page table.main table.sub-leg td.sl-fixed {
+                width: 1%;
+                white-space: nowrap;
+                text-align: right;
+            }
+
             #rincian-biaya-page .text-center {
                 text-align: center;
             }
@@ -288,15 +311,33 @@
                 // setelah 'tiket' (posisi row 2 asli), bukan ikut $urutanSimple.
                 if ($key === 'tiket' && in_array('lumpsum', $komponenAktif)) {
                     $subRows = [];
+                    // Multi-tujuan: satu baris rincian per tujuan (rate bisa beda antar provinsi).
+                    // Satu tujuan: satu baris dari pivot, seperti sebelumnya.
+                    $multiTujuan = $agenda->multiTujuan();
+                    $uhDetail = $multiTujuan ? $agenda->uhDetail($pegawai) : [];
                     foreach ($uhAktif as $uhKey) {
                         if (!isset($uhFieldMap[$uhKey])) {
                             continue;
                         }
                         $f = $uhFieldMap[$uhKey];
-                        $hari = $pivot->{$f['hari']} ?? 0;
-                        $rate = $pivot->{$f['rate']} ?? 0;
-                        if ($hari > 0 || $rate > 0) {
-                            $subRows[] = ['label' => $f['label'], 'hari' => $hari, 'rate' => $rate];
+                        $entri = $multiTujuan
+                            ? ($uhDetail[$uhKey] ?? [])
+                            : [['leg' => null, 'hari' => $pivot->{$f['hari']} ?? 0, 'rate' => $pivot->{$f['rate']} ?? 0]];
+
+                        $entriAda = array_values(array_filter($entri, fn($e) => $e['hari'] > 0 || $e['rate'] > 0));
+
+                        // Multi-tujuan: judul jenis UH dulu, lalu satu baris per tujuan (nama daerah bisa panjang,
+                        // jadi tidak digabung ke label supaya tidak menabrak kolom "hari @ rate").
+                        if ($multiTujuan && $entriAda) {
+                            $subRows[] = ['judul' => true, 'label' => $f['label']];
+                        }
+                        foreach ($entriAda as $e) {
+                            $subRows[] = [
+                                'label' => $multiTujuan ? ($e['leg']?->namaSingkat() ?? '') : $f['label'],
+                                'hari' => $e['hari'],
+                                'rate' => $e['rate'],
+                                'indent' => $multiTujuan,
+                            ];
                         }
                     }
                     $baris[] = ['jenis' => 'lumpsum', 'label' => 'Lumpsum', 'nilai' => $pivot->lumpsum ?? 0, 'sub' => $subRows];
@@ -354,11 +395,25 @@
                             <tr class="sub-row">
                                 <td></td>
                                 <td>
-                                    <div class="sub-detail">
-                                        <span class="sd-label">{{ $sub['label'] }}</span>
-                                        <span class="sd-fixed">{{ $sub['hari'] }} hari @<span
-                                                class="sd-nominal">Rp{{ number_format($sub['rate']) }}</span></span>
-                                    </div>
+                                    @if (!empty($sub['judul']))
+                                        <div class="sub-detail">
+                                            <span class="sd-label">{{ $sub['label'] }}</span>
+                                        </div>
+                                    @elseif (!empty($sub['indent']))
+                                        {{-- Multi-tujuan: nama daerah di kiri, "hari @ rate" rata kanan --}}
+                                        <table class="sub-leg">
+                                            <tr>
+                                                <td class="sl-label">{{ $sub['label'] }}</td>
+                                                <td class="sl-fixed">{{ $sub['hari'] }} hari @ Rp{{ number_format($sub['rate']) }}</td>
+                                            </tr>
+                                        </table>
+                                    @else
+                                        <div class="sub-detail">
+                                            <span class="sd-label">{{ $sub['label'] }}</span>
+                                            <span class="sd-fixed">{{ $sub['hari'] }} hari @<span
+                                                    class="sd-nominal">Rp{{ number_format($sub['rate']) }}</span></span>
+                                        </div>
+                                    @endif
                                 </td>
                                 <td class="rp-col">Rp</td>
                                 <td class="jml-col"></td>

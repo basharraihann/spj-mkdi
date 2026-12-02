@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Concerns\BelongsToUnit;
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
 
 class Agenda extends Model
 {
@@ -19,6 +21,17 @@ class Agenda extends Model
         'surat_tugas' => 'Surat Tugas',
         'sppd_lanjutan' => 'SPPD Lanjutan',
         'laporan_kegiatan' => 'Laporan Kegiatan',
+    ];
+
+    /**
+     * Pasangan kolom hari/rate tiap jenis uang harian (sama dengan UH_FIELD_MAP di AgendaController).
+     * Dipakai model & PDF supaya rincian UH satu agenda satu tujuan dan multi-tujuan dibaca lewat satu jalur.
+     */
+    public const UH_FIELDS = [
+        'uh_biasa' => ['hari' => 'hari_dinas_biasa', 'rate' => 'rate_dinas_biasa', 'label' => 'Uang Harian Dinas Biasa'],
+        'uh_biasa_60' => ['hari' => 'hari_biasa_60', 'rate' => 'rate_biasa_60', 'label' => 'Uang Harian Dinas Biasa 60%'],
+        'uh_fullday' => ['hari' => 'hari_fullday', 'rate' => 'rate_fullday', 'label' => 'Uang Harian Fullday'],
+        'uh_fullboard' => ['hari' => 'hari_fullboard', 'rate' => 'rate_fullboard', 'label' => 'Uang Harian FullBoard'],
     ];
 
     protected $casts = [
@@ -104,6 +117,174 @@ class Agenda extends Model
         return $this->belongsTo(Pegawai::class, 'pic_id');
     }
 
+    // ==================== Multi-tujuan (satu ST ke lebih dari satu daerah) ====================
+
+    /** Tujuan tersimpan (hanya ada kalau agenda punya 2+ tujuan). */
+    public function tujuanList()
+    {
+        return $this->hasMany(AgendaTujuan::class)->orderBy('urutan');
+    }
+
+    /**
+     * Semua tujuan agenda, berurutan. Agenda satu tujuan (bentuk lama) mengembalikan satu leg
+     * "virtual" yang dibuat dari kolom agenda, jadi pemanggil tidak perlu membedakan dua bentuk.
+     */
+    public function daftarTujuan(): Collection
+    {
+        $this->loadMissing('tujuanList');
+
+        if ($this->tujuanList->isNotEmpty()) {
+            return $this->tujuanList;
+        }
+
+        return collect([new AgendaTujuan([
+            'agenda_id' => $this->id,
+            'urutan' => 1,
+            'tujuan' => $this->tujuan,
+            'kota_tujuan' => $this->kota_tujuan,
+            'tanggal_mulai' => $this->tanggal_mulai,
+            'tanggal_selesai' => $this->tanggal_selesai,
+        ])]);
+    }
+
+    public function multiTujuan(): bool
+    {
+        return $this->daftarTujuan()->count() > 1;
+    }
+
+    /**
+     * Tujuan yang diikuti seorang peserta. Kalau belum ada pengaturan sama sekali, dianggap ikut semua.
+     *
+     * @param  Pegawai|int  $pegawai
+     */
+    public function tujuanUntuk($pegawai): Collection
+    {
+        $legs = $this->daftarTujuan();
+        if ($legs->count() < 2) {
+            return $legs;
+        }
+
+        $this->loadMissing('tujuanList.pegawai');
+        $id = is_object($pegawai) ? $pegawai->id : (int) $pegawai;
+
+        $ikut = $legs->filter(fn($leg) => $leg->pegawai->contains('id', $id))->values();
+
+        return $ikut->isNotEmpty() ? $ikut : $legs;
+    }
+
+    /** "A", "A dan B", atau "A, B, dan C". */
+    public static function gabung(array $items): string
+    {
+        $items = array_values(array_filter($items, fn($v) => $v !== null && $v !== ''));
+        $n = count($items);
+
+        if ($n <= 1) {
+            return $items[0] ?? '';
+        }
+        if ($n === 2) {
+            return $items[0] . ' dan ' . $items[1];
+        }
+
+        return implode(', ', array_slice($items, 0, -1)) . ', dan ' . end($items);
+    }
+
+    /** "04 November 2026", "04 s.d 05 November 2026", atau "30 November s.d 02 Desember 2026". */
+    public static function rentang($mulai, $selesai): string
+    {
+        $m = Carbon::parse($mulai);
+        $s = Carbon::parse($selesai);
+
+        if ($m->isSameDay($s)) {
+            return $m->translatedFormat('d F Y');
+        }
+        if ($m->isSameMonth($s)) {
+            return $m->translatedFormat('d') . ' s.d ' . $s->translatedFormat('d F Y');
+        }
+        if ($m->isSameYear($s)) {
+            return $m->translatedFormat('d F') . ' s.d ' . $s->translatedFormat('d F Y');
+        }
+
+        return $m->translatedFormat('d F Y') . ' s.d ' . $s->translatedFormat('d F Y');
+    }
+
+    /** Teks kolom Tujuan di nominatif: "Bandung, Jawa Barat dan Surabaya, Jawa Timur". */
+    public function tujuanTampilUntuk($pegawai): string
+    {
+        return self::gabung($this->tujuanUntuk($pegawai)->map(fn($leg) => $leg->label())->all());
+    }
+
+    /** Teks kolom Tanggal di nominatif: "04 s.d 05 November 2026 (Bandung) dan 06 s.d 07 November 2026 (Surabaya)". */
+    public function tanggalTampilUntuk($pegawai): string
+    {
+        return self::gabung($this->tujuanUntuk($pegawai)->map(
+            fn($leg) => self::rentang($leg->tanggal_mulai, $leg->tanggal_selesai) . ' (' . $leg->namaSingkat() . ')'
+        )->all());
+    }
+
+    /** Satu kalimat: "04 s.d 05 November 2026 Bandung dan 06 s.d 07 November 2026 Surabaya". */
+    public function tujuanTanggalUntuk($pegawai = null): string
+    {
+        $legs = $pegawai ? $this->tujuanUntuk($pegawai) : $this->daftarTujuan();
+
+        return self::gabung($legs->map(
+            fn($leg) => self::rentang($leg->tanggal_mulai, $leg->tanggal_selesai) . ' ' . $leg->namaSingkat()
+        )->all());
+    }
+
+    /** Tujuan saja, tanpa tanggal: "Bandung dan Surabaya". */
+    public function tujuanGabungan(): string
+    {
+        return self::gabung($this->daftarTujuan()->map(fn($leg) => $leg->namaSingkat())->all());
+    }
+
+    /** Lama dinas peserta = jumlah hari semua tujuan yang diikuti (hari di antara tujuan tidak dihitung). */
+    public function lamaHariUntuk($pegawai): int
+    {
+        return (int) $this->tujuanUntuk($pegawai)->sum(fn($leg) => $leg->lamaHari());
+    }
+
+    /**
+     * Rincian uang harian satu peserta per jenis UH, satu entri per tujuan.
+     * Agenda satu tujuan membaca pivot agenda_pegawai (cara lama); multi-tujuan membaca pivot tiap tujuan.
+     *
+     * @param  Pegawai|int  $pegawai
+     * @return array<string, list<array{leg: ?AgendaTujuan, hari: int, rate: int}>>
+     */
+    public function uhDetail($pegawai): array
+    {
+        $id = is_object($pegawai) ? $pegawai->id : (int) $pegawai;
+        $out = [];
+
+        if (!$this->multiTujuan()) {
+            $pivot = (is_object($pegawai) ? ($pegawai->pivot ?? null) : null)
+                ?? $this->pegawai->firstWhere('id', $id)?->pivot;
+
+            foreach (self::UH_FIELDS as $key => $f) {
+                $out[$key][] = [
+                    'leg' => null,
+                    'hari' => (int) ($pivot->{$f['hari']} ?? 0),
+                    'rate' => (int) ($pivot->{$f['rate']} ?? 0),
+                ];
+            }
+
+            return $out;
+        }
+
+        foreach ($this->tujuanUntuk($id) as $leg) {
+            $pivot = $leg->pegawai->firstWhere('id', $id)?->pivot;
+
+            foreach (self::UH_FIELDS as $key => $f) {
+                $out[$key][] = [
+                    'leg' => $leg,
+                    'hari' => (int) ($pivot->{$f['hari']} ?? 0),
+                    'rate' => (int) ($pivot->{$f['rate']} ?? 0),
+                ];
+            }
+        }
+
+        return $out;
+    }
+
     public function getTotalBiayaAttribute()
     {
         return $this->pegawai->sum(fn($p) => $this->hitungBiaya($p));
@@ -111,11 +292,17 @@ class Agenda extends Model
 
     protected function hitungBiaya($p)
     {
-        // Lumpsum = jumlah dari semua pasang hari x rate yang aktif (4 jenis UH)
-        $lumpsum = ($p->pivot->hari_dinas_biasa ?? 0) * ($p->pivot->rate_dinas_biasa ?? 0)
-            + ($p->pivot->hari_biasa_60 ?? 0) * ($p->pivot->rate_biasa_60 ?? 0)
-            + ($p->pivot->hari_fullday ?? 0) * ($p->pivot->rate_fullday ?? 0)
-            + ($p->pivot->hari_fullboard ?? 0) * ($p->pivot->rate_fullboard ?? 0);
+        // Lumpsum = jumlah dari semua pasang hari x rate yang aktif (4 jenis UH).
+        // Kolom `lumpsum` di pivot sudah berisi total itu (pesertaStore menyimpannya), dan untuk agenda
+        // multi-tujuan itulah satu-satunya sumber (hari x rate-nya disimpan per tujuan, bukan di pivot ini).
+        // Data lama yang kolom lumpsum-nya belum terisi dihitung dari pasang hari x rate seperti dulu.
+        $lumpsum = (float) ($p->pivot->lumpsum ?? 0);
+        if ($lumpsum <= 0) {
+            $lumpsum = ($p->pivot->hari_dinas_biasa ?? 0) * ($p->pivot->rate_dinas_biasa ?? 0)
+                + ($p->pivot->hari_biasa_60 ?? 0) * ($p->pivot->rate_biasa_60 ?? 0)
+                + ($p->pivot->hari_fullday ?? 0) * ($p->pivot->rate_fullday ?? 0)
+                + ($p->pivot->hari_fullboard ?? 0) * ($p->pivot->rate_fullboard ?? 0);
+        }
 
         return ($p->pivot->tiket ?? 0)
             + ($p->pivot->dukungan_transportasi ?? 0)
