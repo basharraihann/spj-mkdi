@@ -397,6 +397,8 @@ Route::middleware('auth')->group(function () {
     | Kinerja (Persuratan): Eselon II, TU Sekretariat, admin
     | Tab (?tampil=): iku (IKU dan Anggaran), rapat (Ringkasan Rapat), kegiatan (Kegiatan dan IKU).
     | Data dibatasi per unit di KinerjaController (admin dan super admin melihat semua).
+    | - ringkas: simpan ringkasan dari kegiatan yang dicentang di tab Kegiatan dan IKU
+    | - ringkas/{ringkasan} (DELETE): hapus ringkasan (dicek unit di controller)
     |--------------------------------------------------------------------------
     */
     Route::middleware('role:eselon2,tu_sekretariat,admin,super_admin')
@@ -405,9 +407,8 @@ Route::middleware('auth')->group(function () {
         ->name('kinerja.')
         ->group(function () {
             Route::get('/', 'index')->name('index');
-
-            // Nanti untuk fitur AI (ringkas rapat / ringkas hasil per IKU):
-            // Route::post('ringkas', 'ringkas')->name('ringkas');
+            Route::post('ringkas', 'ringkas')->name('ringkas');
+            Route::delete('ringkas/{ringkasan}', 'hapus')->whereNumber('ringkasan')->name('ringkas.hapus');
         });
 
     // Alamat lama laporan IKU diarahkan ke halaman Kinerja (supaya bookmark tidak mati)

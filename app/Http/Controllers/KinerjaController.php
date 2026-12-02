@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\DisposisiSurat;
+use App\Models\KinerjaRingkasan;
 use App\Models\SasaranKegiatan;
 use App\Services\IkuSerapanService;
 use Illuminate\Http\Request;
@@ -37,6 +38,8 @@ class KinerjaController extends Controller
         $data = null;
         $sakti = null;
         $daftarSurat = collect();
+        $ringkasan = collect();
+        $suratMap = collect();
 
         if ($tab === 'iku') {
             $idIku = $sasaran->flatMap(fn($s) => $s->iku)->pluck('id')->all();
@@ -53,19 +56,84 @@ class KinerjaController extends Controller
                     ? ['realisasi' => (int) $up->total_realisasi, 'per_tanggal' => Carbon::parse($up->per_tanggal)]
                     : null;
             }
-        } else {
+        } elseif ($tab === 'kegiatan') {
             $daftarSurat = DisposisiSurat::query()
                 ->with(['iku.sasaran', 'disposisi' => fn($q) => $q->with('kepada')])
                 ->whereRaw('YEAR(COALESCE(tanggal_kegiatan, tanggal_terima)) = ?', [$tahun])
                 ->when($batasiUnit, fn($q) => $unitId ? $q->where('unit_id', $unitId) : $q->whereRaw('1 = 0'))
-                // Tab Rapat: hanya surat yang sudah ada laporannya.
-                ->when($tab === 'rapat', fn($q) => $q->whereHas('disposisi', fn($d) => $d->whereNotNull('laporan')))
-                // Filter per IKU (tab Kegiatan).
                 ->when($request->filled('iku'), fn($q) => $q->where('iku_id', $request->query('iku')))
                 ->orderByRaw('COALESCE(tanggal_kegiatan, tanggal_terima) DESC')
                 ->get();
+        } else { // rapat: daftar ringkasan tersimpan
+            $ringkasan = KinerjaRingkasan::with('pembuat')
+                ->where('tahun', $tahun)
+                ->when($batasiUnit, fn($q) => $unitId ? $q->where('unit_id', $unitId) : $q->whereRaw('1 = 0'))
+                ->latest()
+                ->get();
+
+            $suratMap = DisposisiSurat::with(['iku.sasaran', 'disposisi' => fn($q) => $q->with('kepada')])
+                ->whereIn('id', $ringkasan->flatMap(fn($r) => $r->surat_ids)->unique()->all())
+                ->get()->keyBy('id');
         }
 
-        return view('kinerja.index', compact('tahun', 'tab', 'tahunList', 'sasaran', 'data', 'sakti', 'daftarSurat', 'batasiUnit'));
+        return view('kinerja.index', compact(
+            'tahun',
+            'tab',
+            'tahunList',
+            'sasaran',
+            'data',
+            'sakti',
+            'daftarSurat',
+            'ringkasan',
+            'suratMap',
+            'batasiUnit'
+        ));
+    }
+
+    /** Simpan ringkasan dari kegiatan yang dicentang di tab Kegiatan dan IKU. */
+    public function ringkas(Request $request)
+    {
+        $data = $request->validate([
+            'surat_id' => ['required', 'array', 'min:1'],
+            'surat_id.*' => ['integer'],
+            'judul' => ['nullable', 'string', 'max:150'],
+            'tahun' => ['required', 'integer'],
+        ]);
+
+        $user = $request->user();
+        $batasiUnit = !in_array($user->role, ['admin', 'super_admin'], true);
+
+        // Hanya surat yang boleh dilihat user ini.
+        $surat = DisposisiSurat::whereIn('id', $data['surat_id'])
+            ->when($batasiUnit, fn($q) => $q->where('unit_id', $user->unit_id))
+            ->get();
+
+        abort_if($surat->isEmpty(), 422, 'Tidak ada kegiatan yang valid.');
+
+        KinerjaRingkasan::create([
+            'unit_id' => $user->unit_id,
+            'tahun' => $data['tahun'],
+            'judul' => $data['judul'] ?: 'Ringkasan ' . now()->translatedFormat('d M Y H:i'),
+            'surat_ids' => $surat->pluck('id')->all(),
+            'dibuat_oleh' => $user->id,
+        ]);
+
+        // Nanti: panggil AI di sini, isi kolom `isi` dari laporan semua disposisi pada $surat.
+
+        return redirect()
+            ->route('kinerja.index', ['tampil' => 'rapat', 'tahun' => $data['tahun']])
+            ->with('status', 'Ringkasan dibuat dari ' . $surat->count() . ' kegiatan.');
+    }
+
+    public function hapus(Request $request, KinerjaRingkasan $ringkasan)
+    {
+        $user = $request->user();
+        $admin = in_array($user->role, ['admin', 'super_admin'], true);
+        abort_unless($admin || $ringkasan->unit_id === $user->unit_id, 403);
+
+        $tahun = $ringkasan->tahun;
+        $ringkasan->delete();
+
+        return redirect()->route('kinerja.index', ['tampil' => 'rapat', 'tahun' => $tahun]);
     }
 }

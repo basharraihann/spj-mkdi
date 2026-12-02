@@ -3,63 +3,93 @@
 @endphp
 
 <div class="space-y-4">
-    <p class="px-1 text-sm text-slate-500">{{ $daftarSurat->count() }} rapat dengan laporan pada tahun {{ $tahun }}.</p>
+    @if (session('status'))
+        <div class="rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+            {{ session('status') }}</div>
+    @endif
 
-    @forelse ($daftarSurat as $s)
+    <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+        <p class="text-sm text-slate-500">{{ $ringkasan->count() }} ringkasan pada tahun {{ $tahun }}.</p>
+        <a href="{{ route('kinerja.index', ['tampil' => 'kegiatan', 'tahun' => $tahun]) }}" class="{{ $btnSm }}">Pilih
+            kegiatan untuk diringkas</a>
+    </div>
+
+    @forelse ($ringkasan as $r)
         @php
-            $tgl = \Illuminate\Support\Carbon::parse($s->tanggal_kegiatan ?? $s->tanggal_terima);
-            $laporan = $s->disposisi->whereNotNull('laporan');
+            $sumber = collect($r->surat_ids)->map(fn($id) => $suratMap->get($id))->filter();
+            $ikuUnik = $sumber->pluck('iku')->filter()->unique('id');
         @endphp
-        <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <header class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+        <article x-data="{ sumber: false }" class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <header
+                class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-4">
                 <div class="min-w-0 flex-1">
-                    <p class="text-xs text-slate-500">
-                        {{ $tgl->translatedFormat('d M Y') }}
-                        @if ($s->iku)
-                            · IKU {{ $s->iku->nomor }} ({{ $s->iku->sasaran->kode ?? '–' }})
-                        @elseif ($s->non_iku)
-                            · Non-IKU
-                        @else
-                            · <span class="text-red-600">Belum bertag IKU</span>
-                        @endif
+                    <h3 class="text-sm font-semibold leading-snug text-slate-900">{{ $r->judul }}</h3>
+                    <p class="mt-0.5 text-xs text-slate-500">
+                        {{ $r->created_at->translatedFormat('d M Y H:i') }}
+                        @if ($r->pembuat) · {{ $r->pembuat->name }} @endif
+                        · {{ $sumber->count() }} kegiatan
                     </p>
-                    <h3 class="mt-0.5 text-sm font-semibold leading-snug text-slate-900">{{ $s->perihal }}</h3>
+                    <div class="mt-2 flex flex-wrap gap-1.5">
+                        @foreach ($ikuUnik as $i)
+                            <span class="inline-flex rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">
+                                IKU {{ $i->nomor }} · {{ $i->sasaran->kode ?? '–' }}
+                            </span>
+                        @endforeach
+                        @if ($sumber->contains(fn($s) => !$s->iku))
+                            <span
+                                class="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">Non-IKU
+                                / belum bertag</span>
+                        @endif
+                    </div>
                 </div>
                 <div class="flex gap-2">
-                    {{-- Titik pasang fitur AI: ringkas semua laporan rapat ini --}}
-                    <button type="button" data-ringkas-rapat="{{ $s->id }}" class="{{ $btnSm }}">Ringkas dengan AI</button>
-                    <a href="{{ route('disposisi.show', $s) }}" class="{{ $btnSm }}">Detail</a>
+                    {{-- Titik pasang fitur AI: ringkas laporan semua kegiatan di ringkasan ini --}}
+                    <button type="button" data-ringkas-ai="{{ $r->id }}" class="{{ $btnSm }}">Ringkas dengan AI</button>
+                    <form method="POST" action="{{ route('kinerja.ringkas.hapus', $r) }}"
+                        onsubmit="return confirm('Hapus ringkasan ini?')">
+                        @csrf @method('DELETE')
+                        <button type="submit" class="{{ $btnSm }} text-red-600 hover:bg-red-50">Hapus</button>
+                    </form>
                 </div>
             </header>
 
             <div class="space-y-3 px-5 py-4">
-                <div id="ringkasan-rapat-{{ $s->id }}"
-                    class="hidden rounded-xl border border-blue-100 bg-blue-50/50 px-4 py-3 text-sm text-slate-700"></div>
+                {{-- Hasil ringkasan --}}
+                <div id="ringkasan-ai-{{ $r->id }}"
+                    class="rounded-xl border border-blue-100 bg-blue-50/50 px-4 py-3 text-sm leading-relaxed text-slate-700 whitespace-pre-line">
+                    @if ($r->isi){{ $r->isi }}@else<span class="text-slate-400">Belum diringkas. Klik "Ringkas dengan AI"
+                    untuk membuat ringkasan dari laporan kegiatan di bawah.</span>@endif</div>
 
-                @foreach ($laporan as $d)
-                    <div x-data="{ penuh: false }" class="rounded-xl border border-slate-100 bg-slate-50 px-4 py-3">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <p class="text-xs font-semibold text-slate-700">{{ $d->kepada->name ?? '–' }}</p>
-                            @if ($d->laporan_file_path)
-                                <a href="{{ route('disposisi.laporan-berkas', $d) }}" target="_blank"
-                                    class="text-xs font-medium text-blue-700 hover:underline">
-                                    {{ $d->laporan_file_name ?: 'Berkas laporan' }}
-                                </a>
-                            @endif
+                <button type="button" @click="sumber = !sumber" class="text-xs font-medium text-blue-700 hover:underline"
+                    x-text="sumber ? 'Sembunyikan kegiatan sumber' : 'Lihat {{ $sumber->count() }} kegiatan sumber'"></button>
+
+                <div x-show="sumber" x-cloak class="space-y-2">
+                    @foreach ($sumber as $s)
+                        @php $tgl = \Illuminate\Support\Carbon::parse($s->tanggal_kegiatan ?? $s->tanggal_terima); @endphp
+                        <div class="rounded-lg border border-slate-100 bg-slate-50 px-4 py-3">
+                            <p class="text-xs text-slate-500">
+                                {{ $tgl->translatedFormat('d M Y') }}
+                                @if ($s->iku) · IKU {{ $s->iku->nomor }} @endif
+                            </p>
+                            <p class="text-sm font-semibold text-slate-900">{{ $s->perihal }}</p>
+                            @forelse ($s->disposisi->whereNotNull('laporan') as $d)
+                                <p class="mt-1.5 text-sm text-slate-600">
+                                    <span class="font-medium text-slate-700">{{ $d->kepada->name ?? '–' }}:</span>
+                                    <span class="whitespace-pre-line">{{ $d->laporan }}</span>
+                                </p>
+                            @empty
+                                <p class="mt-1 text-xs text-slate-400">Laporan belum diisi.</p>
+                            @endforelse
                         </div>
-                        <div class="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-700"
-                            :class="penuh ? '' : 'line-clamp-4'">{{ $d->laporan }}</div>
-                        <button type="button" @click="penuh = !penuh"
-                            class="mt-1 text-xs font-medium text-blue-700 hover:underline"
-                            x-text="penuh ? 'Tutup' : 'Selengkapnya'"></button>
-                    </div>
-                @endforeach
+                    @endforeach
+                </div>
             </div>
         </article>
     @empty
         <div
-            class="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-sm text-slate-600">
-            Belum ada rapat dengan laporan pada tahun {{ $tahun }}.
+            class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-12 text-center text-sm text-slate-600">
+            Belum ada ringkasan pada tahun {{ $tahun }}.<br>
+            Buka tab <b>Kegiatan dan IKU</b>, centang beberapa kegiatan, lalu klik <b>Buat ringkasan</b>.
         </div>
     @endforelse
 </div>
