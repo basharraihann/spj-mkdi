@@ -3,13 +3,16 @@
 namespace Database\Seeders;
 
 use App\Models\Iku;
+use App\Models\KegiatanAnggaran;
 use App\Models\SasaranKegiatan;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Master IKU / Target Kinerja 2026 seluruh unit kerja Kemenko Pangan.
- * Sumber: Target_Kinerja_2026_Kemenko_Pangan_Gabungan_Per_Unit.xlsx
+ * Sumber: Target_Kinerja_2026_Kemenko_Pangan_Gabungan_Per_Unit_dgn_Kegiatan.xlsx
+ * Berisi Sasaran + IKU, serta Kegiatan + Anggaran (tabel kegiatan_anggaran) tiap unit.
  * Unit dicari lewat units.kode (tidak membuat unit baru).
  * Jalankan: php artisan db:seed --class=IkuTahun2026Seeder  (aman diulang)
  */
@@ -49,9 +52,282 @@ class IkuTahun2026Seeder extends Seeder
         }
 
         $this->command?->info("Master IKU {$nSasaran} sasaran, {$nIku} IKU diproses.");
+        $this->isiKegiatan($unitIds);
         if ($hilang) {
             $this->command?->warn('Unit tidak ditemukan di tabel units (dilewati): ' . implode(', ', $hilang));
         }
+    }
+
+    /**
+     * Kegiatan + Anggaran tiap unit (tabel "Kegiatan / Anggaran" Perjanjian Kinerja).
+     * Aman diulang: baris dicocokkan lewat tahun + unit + urutan, jadi tidak menggandakan data.
+     * Dilewati dengan peringatan kalau migrasi kegiatan_anggaran belum dijalankan.
+     */
+    private function isiKegiatan($unitIds): void
+    {
+        if (!Schema::hasTable('kegiatan_anggaran')) {
+            $this->command?->warn('Tabel kegiatan_anggaran belum ada: jalankan "php artisan migrate" lalu seeder ini lagi.');
+
+            return;
+        }
+
+        $n = 0;
+        foreach ($this->kegiatan() as [$kodeUnit, $daftar]) {
+            $unitId = $unitIds[$kodeUnit] ?? null;
+            if (!$unitId) {
+                continue;
+            }
+
+            foreach ($daftar as $i => [$uraian, $anggaran]) {
+                KegiatanAnggaran::updateOrCreate(
+                    ['tahun' => self::TAHUN, 'unit_id' => $unitId, 'urutan' => $i + 1],
+                    ['uraian' => $uraian, 'anggaran' => $anggaran, 'aktif' => true]
+                );
+                $n++;
+            }
+        }
+
+        $this->command?->info("Master kegiatan & anggaran {$n} baris diproses.");
+    }
+
+    /** [units.kode, [[uraian kegiatan, anggaran (Rp)], ...]] */
+    private function kegiatan(): array
+    {
+        return [
+            ['Menko',
+                [
+                    ['Program Dukungan Manajemen', 140870096000],
+                    ['Program Koordinasi Pelaksanaan Kebijakan', 66117053000],
+                ]
+            ],
+            ['Setmenko',
+                [
+                    ['Peningkatan Pelayanan Manajemen Kinerja, Data, dan Informasi', 1683124000],
+                    ['Pengelolaan Sumber Daya Manusia dan Organisasi', 1286187000],
+                    ['Pengelolaan Layanan Hukum, dan Kerja Sama', 1398015000],
+                    ['Penyelenggaraan Layanan Umum dan Hubungan Masyarakat', 66183039000],
+                    ['Penyelenggaraan Layanan Keuangan dan Belanja Milik Negara', 64182088000],
+                ]
+            ],
+            ['Sahli Transformasi',
+                [
+                    ['Fasilitasi Kegiatan Staf Ahli Bidang Transformasi Digital dan Antar Lembaga', 150000000],
+                ]
+            ],
+            ['Sahli Manajemen',
+                [
+                    ['Fasilitasi Kegiatan Staf Ahli Bidang Manajemen Konektivitas', 150000000],
+                ]
+            ],
+            ['Sahli Ekonomi',
+                [
+                    ['Fasilitasi Kegiatan Staf Ahli Bidang Ekonomi Maritim', 150000000],
+                ]
+            ],
+            ['Biro UHM',
+                [
+                    ['Penyelenggaraan Layanan Umum dan Hubungan Masyarakat', 66183039000],
+                ]
+            ],
+            ['Biro SDMO',
+                [
+                    ['Pengelolaan Sumber Daya Manusia dan Organisasi', 1286187000],
+                ]
+            ],
+            ['Biro MKDI',
+                [
+                    ['Peningkatan Pelayanan Manajemen Kinerja, Data, dan Informasi', 1683124000],
+                ]
+            ],
+            ['Biro KBMN',
+                [
+                    ['Penyelenggaraan Layanan Keuangan dan Barang Milik Negara', 64182088000],
+                ]
+            ],
+            ['Biro HKS',
+                [
+                    ['Pengelolaan Layanan Hukum, dan Kerja Sama', 1398015000],
+                ]
+            ],
+            ['Inspektorat',
+                [
+                    ['Layanan Umum', 148996000],
+                    ['Layanan Audit Internal', 1166377000],
+                ]
+            ],
+            ['Deputi 1',
+                [
+                    ['Rekomendasi Kebijakan Tata Niaga Perdagangan Pangan Luar Negeri', 1085307000],
+                    ['Rekomendasi Kebijakan Tata Niaga Perdagangan Pangan Dalam Negeri', 1142347000],
+                    ['Rekomendasi Kebijakan Stabilisasi Harga Pangan', 1018086000],
+                    ['Rekomendasi Kebijakan Logistik Pangan Dalam Negeri', 1050864000],
+                    ['Rekomendasi Kebijakan Sistem Distribusi Pangan', 1078796000],
+                    ['Rekomendasi Kebijakan Program Prioritas Nasional Bidang Tata Niaga dan Distribusi Pangan', 2568049000],
+                    ['Layanan Sekretariat Deputi Bidang Koordinasi Tata Niaga dan Distribusi Pangan', 275493000],
+                    ['Pemenuhan Prioritas Direktif Presiden', 22673604000],
+                ]
+            ],
+            ['Sesdep D1',
+                [
+                    ['Rekomendasi Kebijakan Program Prioritas Nasional Bidang Tata Niaga dan Distribusi Pangan', 2368871710],
+                    ['Layanan Sekretariat Deputi Bidang Koordinasi Tata Niaga dan Distribusi Pangan', 275493000],
+                ]
+            ],
+            ['Asdep 1 D1',
+                [
+                    ['Rekomendasi Kebijakan Tata Niaga Perdagangan Pangan Luar Negeri', 1085307000],
+                ]
+            ],
+            ['Asdep 2 D1',
+                [
+                    ['Rekomendasi Kebijakan Tata Niaga Perdagangan Pangan Dalam Negeri', 1142347000],
+                ]
+            ],
+            ['Asdep 3 D1',
+                [
+                    ['Rekomendasi Kebijakan Stabilisasi Harga Pangan', 1018086000],
+                ]
+            ],
+            ['Asdep 4 D1',
+                [
+                    ['Rekomendasi Kebijakan Logistik Pangan Dalam Negeri', 1050864000],
+                ]
+            ],
+            ['Asdep 5 D1',
+                [
+                    ['Rekomendasi Kebijakan Sistem Distribusi Pangan', 1078796000],
+                ]
+            ],
+            ['Deputi 2',
+                [
+                    ['Rekomendasi Kebijakan Peningkatan Daya Saing Produk Tanaman Pangan', 582974000],
+                    ['Rekomendasi Kebijakan Peningkatan Daya Saing Produk Pertanian', 653457000],
+                    ['Rekomendasi Kebijakan Pengelolaan Sarana dan Prasarana Produksi Pertanian', 555041000],
+                    ['Rekomendasi Kebijakan Peningkatan Daya Saing Produk Perkebunan dan Hortikultura', 542334000],
+                    ['Rekomendasi Kebijakan Peningkatan Daya Saing Produk Peternakan', 549282000],
+                    ['Rekomendasi Kebijakan Program Prioritas Nasional Bidang Usaha Pangan dan Pertanian', 3971854000],
+                    ['Layanan Sekretariat Deputi Bidang Koordinasi Usaha Pangan dan Pertanian', 271363000],
+                    ['Pemenuhan Prioritas Direktif Presiden', 5145058000],
+                ]
+            ],
+            ['Sesdep D2',
+                [
+                    ['Rekomendasi Kebijakan Program Prioritas Nasional Bidang Usaha Pangan dan Pertanian', 3971854000],
+                    ['Layanan Sekretariat Deputi Bidang Koordinasi Usaha Pangan dan Pertanian', 271363000],
+                ]
+            ],
+            ['Asdep 1 D2',
+                [
+                    ['Rekomendasi Kebijakan Peningkatan Daya Saing Produk Tanaman Pangan', 582974000],
+                ]
+            ],
+            ['Asdep 2 D2',
+                [
+                    ['Rekomendasi Kebijakan Peningkatan Daya Saing Produk Pertanian', 653457000],
+                ]
+            ],
+            ['Asdep 3 D2',
+                [
+                    ['Rekomendasi Kebijakan Pengelolaan Sarana dan Prasarana Produksi Pertanian', 555041000],
+                ]
+            ],
+            ['Asdep 4 D2',
+                [
+                    ['Rekomendasi Kebijakan Peningkatan Daya Saing Produk Perkebunan dan Hortikultura', 542334000],
+                ]
+            ],
+            ['Asdep 5 D2',
+                [
+                    ['Rekomendasi Kebijakan Peningkatan Daya Saing Produk Peternakan', 549282000],
+                ]
+            ],
+            ['Deputi 3',
+                [
+                    ['Rekomendasi Kebijakan Cadangan Pangan dan Bantuan Pangan', 952809000],
+                    ['Rekomendasi Kebijakan Pengelolaan Hutan Berkelanjutan', 894229000],
+                    ['Rekomendasi Kebijakan Keamanan Pangan dan Mutu Pangan dan Gizi', 1208060000],
+                    ['Rekomendasi Kebijakan Pengembangan Ekonomi Sirkular dan Dampak Lingkungan', 955058000],
+                    ['Rekomendasi Kebijakan Produksi Pangan dan Perubahan Iklim', 857533000],
+                    ['Rekomendasi Kebijakan Program Prioritas Nasional Bidang Keterjangkauan dan Keamanan Pangan', 2469386000],
+                    ['Layanan Sekretariat Deputi Bidang Koordinasi Keterjangkauan dan Keamanan Pangan', 280073000],
+                    ['Pemenuhan Prioritas Direktif Presiden', 6162925000],
+                ]
+            ],
+            ['Sesdep D3',
+                [
+                    ['Rekomendasi Kebijakan Program Prioritas Nasional Bidang Keterjangkauan dan Keamanan Pangan', 2469386000],
+                    ['Layanan Sekretariat Deputi Bidang Koordinasi Keterjangkauan dan Keamanan Pangan', 280073000],
+                ]
+            ],
+            ['Asdep 1 D3',
+                [
+                    ['Rekomendasi Kebijakan Cadangan Pangan dan Bantuan Pangan', 952809000],
+                ]
+            ],
+            ['Asdep 2 D3',
+                [
+                    ['Rekomendasi Kebijakan Pengelolaan Hutan Berkelanjutan', 894229000],
+                ]
+            ],
+            ['Asdep 3 D3',
+                [
+                    ['Rekomendasi Kebijakan Keamanan Pangan dan Mutu Pangan dan Gizi', 1900000000],
+                ]
+            ],
+            ['Asdep 4 D3',
+                [
+                    ['Rekomendasi Kebijakan Pengembangan Ekonomi Sirkular dan Dampak Lingkungan', 955058000],
+                ]
+            ],
+            ['Asdep 5 D3',
+                [
+                    ['Rekomendasi Kebijakan Produksi Pangan dan Perubahan Iklim', 857533000],
+                ]
+            ],
+            ['Deputi 4',
+                [
+                    ['Rekomendasi Kebijakan Pengelolaan Kelautan dan Ruang Laut', 678968000],
+                    ['Rekomendasi Kebijakan Pengelolaan Perikanan Tangkap', 683759000],
+                    ['Rekomendasi Kebijakan Pengembangan Perikanan Budidaya', 700358000],
+                    ['Rekomendasi Kebijakan Peningkatan Daya Saing Sumber Daya Maritim', 736164000],
+                    ['Rekomendasi Kebijakan Sarana dan Prasarana Kelautan dan Perikanan', 679537000],
+                    ['Rekomendasi Kebijakan Program Prioritas Nasional Bidang Sumber Daya Maritim', 1779234000],
+                    ['Layanan Sekretariat Deputi Bidang Koordinasi Sumber Daya Maritim', 271126000],
+                    ['Pemenuhan Prioritas Direktif Presiden', 4741980000],
+                ]
+            ],
+            ['Sesdep D4',
+                [
+                    ['Rekomendasi Kebijakan Program Prioritas Nasional Bidang Sumber Daya Maritim', 1779234000],
+                    ['Layanan Sekretariat Deputi Bidang Koordinasi Sumber Daya Maritim', 271126000],
+                ]
+            ],
+            ['Asdep 1 D4',
+                [
+                    ['Rekomendasi Kebijakan Pengelolaan Kelautan dan Ruang Laut', 678968000],
+                ]
+            ],
+            ['Asdep 2 D4',
+                [
+                    ['Rekomendasi Kebijakan Pengelolaan Perikanan Tangkap', 683759000],
+                ]
+            ],
+            ['Asdep 3 D4',
+                [
+                    ['Rekomendasi Kebijakan Pengembangan Perikanan Budidaya', 700358000],
+                ]
+            ],
+            ['Asdep 4 D4',
+                [
+                    ['Rekomendasi Kebijakan Peningkatan Daya Saing Sumber Daya Maritim', 736164000],
+                ]
+            ],
+            ['Asdep 5 D4',
+                [
+                    ['Rekomendasi Kebijakan Sarana dan Prasarana Kelautan dan Perikanan', 679537000],
+                ]
+            ],
+        ];
     }
 
     /** [units.kode, label Excel, [[kode sasaran, nama sasaran, [[no IKU, indikator, target], ...]], ...]] */

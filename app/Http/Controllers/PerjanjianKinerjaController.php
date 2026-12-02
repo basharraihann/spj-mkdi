@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\KegiatanAnggaran;
 use App\Models\Pejabat;
 use App\Models\PerjanjianKinerja;
 use App\Models\SasaranKegiatan;
@@ -161,6 +162,7 @@ class PerjanjianKinerjaController extends Controller
             // unit_id dipakai form untuk memilih Pihak Pertama/Kedua berdasarkan unit.
             'pejabatList' => Pejabat::urut()->get(['id', 'nama', 'jabatan', 'unit_id']),
             'ikuMaster' => $this->ikuMaster(),
+            'kegiatanMaster' => $this->kegiatanMaster(),
             'action' => $action,
             'method' => $method,
             'submitLabel' => $submitLabel,
@@ -195,6 +197,30 @@ class PerjanjianKinerjaController extends Controller
                     'uraian' => $i->nama,
                     'target' => (string) $i->target,
                 ])->values()->all(),
+            ])->values()->all())
+            ->all();
+    }
+
+    /**
+     * Master Kegiatan & Anggaran per tahun (diisi IkuTahun2026Seeder), untuk tombol "Ambil" di form:
+     * [2026 => [{unit_id: 3, uraian: "...", anggaran: 1683124000}]]
+     * Hanya yang aktif. Aman kalau migrasi kegiatan_anggaran belum dijalankan (hasilnya kosong).
+     */
+    private function kegiatanMaster(): array
+    {
+        if (!Schema::hasTable('kegiatan_anggaran')) {
+            return [];
+        }
+
+        return KegiatanAnggaran::query()
+            ->where('aktif', true)
+            ->orderByDesc('tahun')->orderBy('urutan')->orderBy('id')
+            ->get()
+            ->groupBy('tahun')
+            ->map(fn($daftar) => $daftar->map(fn($k) => [
+                'unit_id' => $k->unit_id,
+                'uraian' => $k->uraian,
+                'anggaran' => (int) $k->anggaran,
             ])->values()->all())
             ->all();
     }

@@ -3,7 +3,8 @@ Form Perjanjian Kinerja + preview live (kolom kanan).
 Dipakai oleh create.blade.php dan edit.blade.php.
 
 Variabel: $pk, $pejabatList, $action, $method, $submitLabel
-Opsional: $unitList (Unit), $pejabatUnit (pejabat.id => unit_id), $ikuMaster ([tahun => [sasaran...]]).
+Opsional: $unitList (Unit), $pejabatUnit (pejabat.id => unit_id), $ikuMaster ([tahun => [sasaran...]]),
+$kegiatanMaster ([tahun => [{unit_id, uraian, anggaran}]]).
 Kalau $unitList / $pejabatUnit tidak dikirim controller, diambil langsung di sini.
 Tiap sasaran di $ikuMaster sebaiknya membawa 'unit_id' supaya bisa difilter per unit.
 Tabel lampiran (sasaran & kegiatan) dikelola Alpine lalu dikirim sebagai JSON
@@ -69,7 +70,7 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
 
 @include('perjanjian-kinerja._gaya')
 
-<div x-data="pkForm(@js($awal), @js($pejabatList), @js($ikuMaster ?? []), @js($unitJs), @js($pejabatUnit))"
+<div x-data="pkForm(@js($awal), @js($pejabatList), @js($ikuMaster ?? []), @js($unitJs), @js($pejabatUnit), @js($kegiatanMaster ?? []))"
     x-init="mulai()" class="pk-grid">
 
     {{-- ===================== KOLOM KIRI: FORM ===================== --}}
@@ -198,8 +199,8 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
             {{-- Isi cepat dari menu Master IKU (muncul kalau master IKU unit terpilih ada isinya) --}}
             <div class="pk-iku" x-show="tahunIku().length" x-cloak>
                 <div class="pk-iku-teks">
-                    <b>Ambil dari Master IKU</b>
-                    <span>Isi tabel di bawah dengan Sasaran Kegiatan &amp; IKU unit dan tahun terpilih, lalu tetap bisa
+                    <b>Ambil dari Master IKU &amp; Kegiatan</b>
+                    <span>Isi tabel Sasaran, IKU, serta Kegiatan &amp; Anggaran unit dan tahun terpilih, lalu tetap bisa
                         diedit.</span>
                 </div>
                 <div class="pk-iku-aksi">
@@ -267,7 +268,8 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
                 <span class="pk-step">4</span>
                 <div class="flex-1">
                     <h3>Kegiatan &amp; Anggaran</h3>
-                    <p>Opsional. Kalau dikosongkan, tabel kegiatan tidak dicetak.</p>
+                    <p>Opsional. Terisi otomatis dari master saat unit dipilih atau tombol Ambil ditekan. Kalau dikosongkan,
+                        tabel kegiatan tidak dicetak.</p>
                 </div>
             </div>
 
@@ -343,7 +345,7 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
 
 <script>
     // Komponen Alpine form PK. Didefinisikan global sebelum Alpine.start() (app.js dimuat sebagai module).
-    window.pkForm = function (awal, pejabat, ikuMaster, units, pejabatUnit) {
+    window.pkForm = function (awal, pejabat, ikuMaster, units, pejabatUnit, kegiatanMaster) {
         let urut = 0;
         const k = () => ++urut;
         const nf = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
@@ -356,6 +358,7 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
             unitId: String(awal.unit_id || ''),
             catatan: [],
             ikuMaster: (ikuMaster && !Array.isArray(ikuMaster)) ? ikuMaster : {},
+            kegiatanMaster: (kegiatanMaster && !Array.isArray(kegiatanMaster)) ? kegiatanMaster : {},
             ikuTahun: '',
             tahun: awal.tahun,
             judul: awal.judul || '',
@@ -452,7 +455,7 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
 
                 const th = this.tahunIku();
                 if (!th.length) {
-                    this.catatan.push({ t: 'warn', teks: 'Master IKU untuk unit ini belum ada. Isi Target Kinerja manual.' });
+                    this.catatan.push({ t: 'warn', teks: 'Master IKU & kegiatan untuk unit ini belum ada. Isi Target Kinerja dan kegiatan manual.' });
                     return;
                 }
                 this.ikuTahun = th.includes(String(this.tahun)) ? String(this.tahun) : th[0];
@@ -531,29 +534,47 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
                 if (!this.unitId) return [];
                 return data.filter((s) => String(s.unit_id) === this.unitId);
             },
-            tahunIku() { return Object.keys(this.ikuMaster).filter((th) => this.ikuUntukUnit(th).length).sort((a, b) => b - a); },
+            // Kegiatan & anggaran master untuk satu tahun, disaring ke unit terpilih.
+            kegiatanUntukUnit(th) {
+                if (!this.unitId) return [];
+                return (this.kegiatanMaster[th] || []).filter((g) => String(g.unit_id) === this.unitId);
+            },
+            // Tahun yang punya master IKU atau master kegiatan untuk unit terpilih (terbaru dulu).
+            tahunIku() {
+                const th = new Set([...Object.keys(this.ikuMaster), ...Object.keys(this.kegiatanMaster)]);
+                return [...th].filter((t) => this.ikuUntukUnit(t).length || this.kegiatanUntukUnit(t).length).sort((a, b) => b - a);
+            },
             async isiDariIku() {
                 const data = this.ikuUntukUnit(this.ikuTahun);
-                if (!data.length) return;
-                const terisi = this.sasaran.some((s) => s.uraian.trim() || s.indikator.some((i) => i.uraian.trim()));
+                const keg = this.kegiatanUntukUnit(this.ikuTahun);
+                if (!data.length && !keg.length) return;
+                const terisi = (data.length && this.sasaran.some((s) => s.uraian.trim() || s.indikator.some((i) => i.uraian.trim())))
+                    || (keg.length && this.kegiatan.some((g) => String(g.uraian || '').trim() || this.angka(g.anggaran)));
                 if (terisi) {
                     const o = {
-                        judul: 'Ganti isi Target Kinerja?',
-                        pesan: 'Sasaran & indikator di form akan diganti dengan Master IKU ' + this.ikuTahun + '. Kegiatan & anggaran tidak berubah.',
+                        judul: 'Ganti isi form?',
+                        pesan: 'Isi form akan diganti dengan data master ' + this.ikuTahun + ': '
+                            + [data.length ? 'sasaran & indikator' : '', keg.length ? 'kegiatan & anggaran' : ''].filter(Boolean).join(' dan ') + '.',
                         teksOk: 'Ganti',
                     };
                     const ok = window.appDialog ? await window.appDialog.confirm(o) : window.confirm(o.judul);
                     if (!ok) return;
                 }
-                this.sasaran = data.map((s) => ({
-                    _k: k(),
-                    kode: s.kode || '',
-                    uraian: s.uraian || '',
-                    indikator: (s.indikator || []).map((i) => ({ _k: k(), uraian: i.uraian || '', target: i.target || '' })),
-                }));
-                const nInd = this.sasaran.reduce((t, s) => t + s.indikator.length, 0);
-                this.catatan = this.catatan.filter((c) => !c.teks.startsWith('Master IKU '));
-                this.catatan.push({ t: 'ok', teks: 'Master IKU ' + this.ikuTahun + ': ' + this.sasaran.length + ' sasaran, ' + nInd + ' IKU dimuat.' });
+                this.catatan = this.catatan.filter((c) => !c.teks.startsWith('Master IKU ') && !c.teks.startsWith('Master kegiatan '));
+                if (data.length) {
+                    this.sasaran = data.map((s) => ({
+                        _k: k(),
+                        kode: s.kode || '',
+                        uraian: s.uraian || '',
+                        indikator: (s.indikator || []).map((i) => ({ _k: k(), uraian: i.uraian || '', target: i.target || '' })),
+                    }));
+                    const nInd = this.sasaran.reduce((t, s) => t + s.indikator.length, 0);
+                    this.catatan.push({ t: 'ok', teks: 'Master IKU ' + this.ikuTahun + ': ' + this.sasaran.length + ' sasaran, ' + nInd + ' IKU dimuat.' });
+                }
+                if (keg.length) {
+                    this.kegiatan = keg.map((g) => ({ _k: k(), uraian: g.uraian || '', anggaran: this.formatAngka(String(g.anggaran || '')) }));
+                    this.catatan.push({ t: 'ok', teks: 'Master kegiatan ' + this.ikuTahun + ': ' + this.kegiatan.length + ' kegiatan dimuat.' });
+                }
             },
 
             // ---------- kegiatan ----------
