@@ -27,16 +27,16 @@ class DatabaseSeeder extends Seeder
         );
 
         $this->call([
-            AnggaranPemetaanSeeder::class,
-            IkuTahun2026Seeder::class,
-            KabupatenKotaSeeder::class,
+            UnitSeeder::class,            // 1. harus pertama: dipakai seeder lain
+            UserSeeder::class,            // 2. user terhubung ke unit
             PegawaiSeeder::class,
-            PejabatSeeder::class,
+            PejabatSeeder::class,         // butuh units
+            AnggaranPemetaanSeeder::class,
+            IkuTahun2026Seeder::class,    // butuh units (sasaran + IKU per unit)
+            KabupatenKotaSeeder::class,
             PengRiilRateSeeder::class,
             SbmFlatRateSeeder::class,
             SbmRateSeeder::class,
-            UnitSeeder::class,
-            UserSeeder::class,
         ]);
     }
 }
