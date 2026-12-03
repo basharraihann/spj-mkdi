@@ -242,10 +242,9 @@
                             </svg>
                         </button>
                     </div>
-                    <div class="relative sm:w-40 flex-shrink-0">
-                        <select id="peserta-unit-filter"
-                            class="w-full appearance-none border border-gray-200 rounded-lg pl-3 pr-7 py-2.5 text-sm focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none transition bg-white text-gray-600">
-                            <option value="">Semua unit</option>
+                   <div class="relative sm:w-52 flex-shrink-0">
+    <select id="peserta-unit-filter" data-allow-empty="1" data-placeholder="Cari unit..."
+        class="js-searchable w-full appearance-none bg-none border border-gray-200 rounded-lg pl-3.5 pr-9 py-2.5 text-sm focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none transition bg-white text-gray-600">                            <option value="">Semua unit</option>
                             @foreach ($unitKerjaList as $unit)
                                 <option value="{{ strtolower($unit) }}">{{ $unit }}</option>
                             @endforeach
@@ -580,8 +579,8 @@
                     <label class="block text-xs font-semibold text-gray-500 mb-1.5">Alat Angkut <span
                             class="text-red-400">*</span></label>
                     <div class="relative">
-                        <select name="alat_angkut" required
-                            class="w-full appearance-none bg-none border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none transition bg-white">
+                       <select name="alat_angkut" required data-placeholder="Pilih alat angkut"
+    class="js-searchable w-full appearance-none bg-none border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none transition bg-white">
                             <option value="" disabled {{ $vAlatAngkut ? '' : 'selected' }}>— Pilih —</option>
                             <option value="darat" @selected($vAlatAngkut === 'darat')>Angkutan Darat</option>
                             <option value="udara" @selected($vAlatAngkut === 'udara')>Angkutan Udara</option>
@@ -639,8 +638,7 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div>
-                        <label class="block text-xs text-gray-400 mb-1.5">PPK</label>
-                        <div class="relative">
+<label class="block text-xs font-semibold text-gray-500 mb-1.5">PPK</label>                        <div class="relative">
                             <select name="ppk_id" required data-placeholder="Cari PPK..."
                                 class="js-searchable w-full appearance-none bg-none border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none transition bg-white">
                                 <option value="" disabled {{ $vPpk ? '' : 'selected' }}>— Pilih —</option>
