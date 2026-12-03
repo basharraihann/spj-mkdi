@@ -33,7 +33,12 @@
     $peta = $daftar->mapWithKeys(fn($p) => [(string) $p['id'] => ['nama' => $p['nama'], 'unit' => $p['unit'], 'pns' => $adalahPns($p)]])->all();
 
     $awalKepada = collect($pakaiOld ? (array) old('kepada', []) : ($awal['kepada'] ?? []))->map(fn($i) => (string) $i)->values()->all();
-    $awalInstruksi = array_values($pakaiOld ? (array) old('instruksi', []) : (array) ($awal['instruksi'] ?? []));
+    $semuaIns = array_values($pakaiOld ? (array) old('instruksi', []) : (array) ($awal['instruksi'] ?? []));
+    // Instruksi bawaan (dicentang) dan instruksi ketik manual dipisah
+    $awalInstruksi = array_values(array_filter($semuaIns, fn($i) => array_key_exists($i, \App\Models\Disposisi::INSTRUKSI)));
+    $awalLain = $pakaiOld && old('instruksi_lain') !== null
+        ? (string) old('instruksi_lain')
+        : implode('; ', array_filter($semuaIns, fn($i) => is_string($i) && !array_key_exists($i, \App\Models\Disposisi::INSTRUKSI)));
     $nilaiCatatan = $pakaiOld ? old('catatan') : ($awal['catatan'] ?? '');
     $nilaiBatas = $pakaiOld ? old('batas_waktu') : ($awal['batas_waktu'] ?? '');
 
@@ -52,6 +57,7 @@
         bolehKosong: @js((bool) $edit),
         dipilih: @js($awalKepada),
         instruksi: @js($awalInstruksi),
+        lain: @js($awalLain),
         batas: @js((string) $nilaiBatas),
         peta: @js((object) $peta),
         kunci: @js($kunci),
@@ -88,9 +94,10 @@
         get pesan() {
             if (this.dipilih.length > this.maks) return 'Maksimal ' + this.maks + ' penerima';
             if (!this.bolehKosong && this.dipilih.length === 0) return 'Pilih minimal satu penerima';
-            if (this.instruksi.length === 0) return 'Pilih minimal satu instruksi';
+            if (this.jumlahIns === 0) return 'Pilih atau ketik minimal satu instruksi';
             return '';
         },
+        get jumlahIns() { return this.instruksi.length + this.lain.split(';').filter((x) => x.trim() !== '').length; },
         get siap() { return this.pesan === ''; },
     }">
 
@@ -235,7 +242,7 @@
                         <span class="{{ $noStep }}">2</span>
                         Pilih instruksi
                     </h4>
-                    <p class="text-xs text-slate-500">Boleh lebih dari satu</p>
+                    <p class="text-xs text-slate-500">Boleh lebih dari satu, atau ketik sendiri</p>
                 </div>
 
                 <div class="grid grid-cols-2 gap-1.5">
@@ -258,6 +265,15 @@
                             </div>
                         </label>
                     @endforeach
+                </div>
+
+                <div>
+                    <label for="{{ $idForm }}-instruksi-lain" class="mb-1 block text-xs font-medium text-slate-600">
+                        Instruksi lainnya <span class="font-normal text-slate-400">(ketik manual, pisahkan dengan titik koma bila lebih dari satu)</span>
+                    </label>
+                    <input type="text" id="{{ $idForm }}-instruksi-lain" name="instruksi_lain" x-model="lain" maxlength="300"
+                        placeholder="Contoh: Siapkan paparan untuk rapat Senin"
+                        class="{{ $inputDasar }} px-3 py-2">
                 </div>
 
                 @if ($pakaiOld)
@@ -320,7 +336,7 @@
         <p class="text-sm text-slate-600">
             <span x-show="siap">
                 <b class="text-slate-900" x-text="dipilih.length"></b> penerima ·
-                <b class="text-slate-900" x-text="instruksi.length"></b> instruksi
+                <b class="text-slate-900" x-text="jumlahIns"></b> instruksi
             </span>
             <span x-show="!siap" x-cloak class="text-amber-700" x-text="pesan"></span>
         </p>

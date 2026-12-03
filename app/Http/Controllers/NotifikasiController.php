@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,7 +33,18 @@ class NotifikasiController extends Controller
         $n = $request->user()->notifications()->findOrFail($id);
         $n->markAsRead();
 
-        return redirect($n->data['url'] ?? route('disposisi.index'));
+        $url = $n->data['url'] ?? route('disposisi.index');
+
+        // Notifikasi "Permohonan disposisi baru" untuk Eselon II selalu membuka tab "Perlu Disposisi"
+        // (termasuk notifikasi lama yang url-nya masih ke tab Daftar)
+        if (
+            $request->user()->role === User::ROLE_ESELON2
+            && ($n->data['judul'] ?? '') === 'Permohonan disposisi baru'
+        ) {
+            $url = route('disposisi.index', ['tampil' => 'perlu'], false);
+        }
+
+        return redirect($url);
     }
 
     public function bacaSemua(Request $request): JsonResponse

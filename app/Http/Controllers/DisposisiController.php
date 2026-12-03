@@ -405,6 +405,8 @@ class DisposisiController extends Controller
             return back()->with('error', 'Disposisi ini sudah diteruskan. Gunakan tombol Ubah disposisi.');
         }
 
+        $this->gabungInstruksi($request);
+
         $data = $request->validate(
             $this->aturanTujuan($user) + ['ikut' => ['nullable', 'boolean']],
             [
@@ -460,6 +462,8 @@ class DisposisiController extends Controller
         if ($disposisi->status !== 'diteruskan') {
             return back()->with('error', 'Disposisi ini belum diteruskan, gunakan tombol Teruskan.');
         }
+
+        $this->gabungInstruksi($request);
 
         // Penerima boleh kosong: mis. hanya mengubah tanda "ikut" atau menarik semua penerima.
         $data = $request->validate(
@@ -640,18 +644,20 @@ class DisposisiController extends Controller
         $teks = null;
         $galat = null;
 
-        try {
-            $teks = RingkasAi::dariBerkas($f->getRealPath(), $mime);
-        } catch (\RuntimeException $e) {
-            $galat = $e->getMessage();
+        // 1) PDF berteks dibaca langsung tanpa AI (gratis, cepat, tidak memakai token)
+        if ($mime === 'application/pdf') {
+            $mentah = trim((string) PdfTeks::dari($f->getRealPath()));
+            if (mb_strlen($mentah) >= 80) {
+                $teks = $mentah;
+            }
         }
 
-        // Cadangan: PDF berteks dibaca tanpa AI
-        if ($teks === null && $mime === 'application/pdf') {
-            $mentah = PdfTeks::dari($f->getRealPath());
-            if ($mentah) {
-                $teks = $mentah;
-                $galat = null;
+        // 2) Hanya kalau tidak ada teksnya (PDF hasil scan) atau berupa gambar: baru pakai AI
+        if ($teks === null) {
+            try {
+                $teks = RingkasAi::dariBerkas($f->getRealPath(), $mime);
+            } catch (\RuntimeException $e) {
+                $galat = $e->getMessage();
             }
         }
 
@@ -949,6 +955,25 @@ class DisposisiController extends Controller
         return true;
     }
 
+    /**
+     * Gabungkan instruksi yang dicentang dengan instruksi ketikan manual (field instruksi_lain,
+     * dipisah titik koma). Hasilnya satu array "instruksi": kunci bawaan atau teks bebas.
+     * Teks bebas disimpan apa adanya di kolom JSON dan ditampilkan sebagai label.
+     */
+    private function gabungInstruksi(Request $request): void
+    {
+        $centang = array_values(array_filter((array) $request->input('instruksi', []), 'is_string'));
+        $lain = collect(preg_split('/;|\R/u', (string) $request->input('instruksi_lain', '')))
+            ->map(fn($t) => trim(strip_tags($t)))
+            ->filter(fn($t) => $t !== '')
+            ->map(fn($t) => mb_substr($t, 0, 100))
+            ->unique()
+            ->take(5)
+            ->all();
+
+        $request->merge(['instruksi' => array_values(array_unique(array_merge($centang, $lain)))]);
+    }
+
     /** Validasi saat MENERUSKAN disposisi: tujuan bebas + instruksi wajib. */
     private function aturanTujuan(User $user): array
     {
@@ -956,7 +981,7 @@ class DisposisiController extends Controller
             'kepada' => ['required', 'array', 'min:1', 'max:30'],
             'kepada.*' => ['integer', 'distinct', Rule::exists('users', 'id'), Rule::notIn([$user->id])],
             'instruksi' => ['required', 'array', 'min:1'],
-            'instruksi.*' => [Rule::in(array_keys(Disposisi::INSTRUKSI))],
+            'instruksi.*' => ['string', 'max:100'],   // pilihan bawaan atau ketikan manual
             'catatan' => ['nullable', 'string', 'max:2000'],
             'batas_waktu' => ['nullable', 'date'],
         ];
