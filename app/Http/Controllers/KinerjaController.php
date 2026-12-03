@@ -38,6 +38,8 @@ class KinerjaController extends Controller
 
         $data = null;
         $sakti = null;
+        $anggaranUnit = null;
+        $serapanBulan = null;
         $daftarSurat = collect();
         $ringkasan = collect();
         $suratMap = collect();
@@ -51,11 +53,50 @@ class KinerjaController extends Controller
                 $data['per'] = $per->all();
                 $data['total_realisasi'] = (int) $per->sum('realisasi');
                 $data['total_proses'] = (int) $per->sum('proses');
-            } else {
-                $up = DB::table('anggaran_uploads')->where('is_active', 1)->orderByDesc('id')->first();
-                $sakti = ($up && $up->per_tanggal && Carbon::parse($up->per_tanggal)->year === $tahun)
-                    ? ['realisasi' => (int) $up->total_realisasi, 'per_tanggal' => Carbon::parse($up->per_tanggal)]
-                    : null;
+            }
+
+            // Serapan per bulan (sudah mengikuti filter unit di atas).
+            $serapanBulan = IkuSerapanService::perBulan($data['per']);
+
+            $up = DB::table('anggaran_uploads')->where('is_active', 1)->orderByDesc('id')->first();
+            $uploadSesuaiTahun = $up && $up->per_tanggal && Carbon::parse($up->per_tanggal)->year === $tahun;
+
+            if (!$batasiUnit && $uploadSesuaiTahun) {
+                $sakti = [
+                    'realisasi' => (int) $up->total_realisasi,
+                    'per_tanggal' => Carbon::parse($up->per_tanggal),
+                ];
+            }
+
+            // Anggaran per unit: item anggaran upload aktif digabung dengan pemetaan RO -> Unit.
+            if ($uploadSesuaiTahun) {
+                // Komp/sub di pemetaan boleh kosong (berlaku untuk semua komponen/sub pada RO itu).
+                $cocok = fn(string $kolom) => fn($w) => $w->whereNull("p.$kolom")
+                    ->orWhere("p.$kolom", '')
+                    ->orWhereColumn("p.$kolom", "i.$kolom");
+
+                // Kolom nama di model Unit: sesuaikan kalau bukan "nama".
+                $namaUnit = $batasiUnit ? ($user->unit->nama ?? null) : null;
+
+                $anggaranUnit = DB::table('anggaran_items as i')
+                    ->join('anggaran_pemetaan as p', function ($j) use ($cocok) {
+                        $j->on('p.keg_kode', '=', 'i.keg_kode')
+                            ->on('p.ro_kode', '=', 'i.ro_kode')
+                            ->where($cocok('komp_kode'))
+                            ->where($cocok('sub_kode'));
+                    })
+                    ->where('i.anggaran_upload_id', $up->id)
+                    ->when($batasiUnit, fn($q) => $namaUnit ? $q->where('p.unit', $namaUnit) : $q->whereRaw('1 = 0'))
+                    ->groupBy('p.unit')
+                    ->orderBy('p.unit')
+                    ->selectRaw('p.unit as unit, SUM(i.pagu) as pagu, SUM(i.realisasi) as realisasi')
+                    ->get()
+                    ->map(fn($r) => [
+                        'unit' => $r->unit,
+                        'pagu' => (int) $r->pagu,
+                        'realisasi' => (int) $r->realisasi,
+                    ])
+                    ->all();
             }
         } elseif ($tab === 'kegiatan') {
             $daftarSurat = DisposisiSurat::query()
@@ -84,6 +125,8 @@ class KinerjaController extends Controller
             'sasaran',
             'data',
             'sakti',
+            'anggaranUnit',
+            'serapanBulan',
             'daftarSurat',
             'ringkasan',
             'suratMap',

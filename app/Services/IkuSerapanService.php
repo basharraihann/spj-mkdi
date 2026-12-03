@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\Agenda;
 use App\Models\MemoEntry;
+use App\Models\Unit;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
@@ -16,6 +18,7 @@ use Illuminate\Support\Collection;
  * - Realisasi    = status sp2d
  * - Dalam proses = outstanding + sakti (di SAKTI status bisa kembali ke outstanding, jadi belum realisasi)
  * - Tahun agenda = tahun tanggal mulai; tahun memo mandiri = tahun tanggal memo
+ * - Bulan mengikuti tanggal yang sama dengan penentu tahun
  */
 class IkuSerapanService
 {
@@ -27,19 +30,21 @@ class IkuSerapanService
     {
         $baris = collect();
 
-        $tambah = function (string $sumber, $a, $nominal, $status, string $nomor) use (&$baris) {
+        $tambah = function (string $sumber, $a, $nominal, $status, string $nomor, $tanggal) use (&$baris) {
             $status = $status ?: 'outstanding';
             if ($status === 'batal') {
                 return;
             }
             $baris->push([
                 'kunci' => $a->iku_id ? (string) $a->iku_id : ($a->non_iku ? 'non' : 'belum'),
+                'unit_id' => $a->unit_id ?? null,
                 'sumber' => $sumber,
                 'uraian' => $a->uraian_kegiatan,
                 'nomor' => $nomor,
                 'status' => $status,
                 'nominal' => (int) $nominal,
                 'alasan' => $a->iku_alasan,
+                'bulan' => $tanggal ? (int) Carbon::parse($tanggal)->month : null,
             ]);
         };
 
@@ -47,17 +52,17 @@ class IkuSerapanService
             ->where('is_legacy', false)->whereYear('tanggal_mulai', $tahun)->get();
         foreach ($agendas as $a) {
             if (filled($a->nomor_memo_pns)) {
-                $tambah('Agenda (PNS)', $a, $a->nominal_memo_pns ?? $a->biaya_asn, $a->status_pns, $a->nomor_memo_pns);
+                $tambah('Agenda (PNS)', $a, $a->nominal_memo_pns ?? $a->biaya_asn, $a->status_pns, $a->nomor_memo_pns, $a->tanggal_mulai);
             }
             if (filled($a->nomor_memo_non_pns)) {
-                $tambah('Agenda (Non PNS)', $a, $a->nominal_memo_non_pns ?? $a->biaya_non_asn, $a->status_non_pns, $a->nomor_memo_non_pns);
+                $tambah('Agenda (Non PNS)', $a, $a->nominal_memo_non_pns ?? $a->biaya_non_asn, $a->status_non_pns, $a->nomor_memo_non_pns, $a->tanggal_mulai);
             }
         }
 
         $entries = MemoEntry::query()->withoutGlobalScope('unit')
             ->where('is_legacy', false)->whereYear('tanggal_memo', $tahun)->get();
         foreach ($entries as $e) {
-            $tambah('Memo mandiri', $e, $e->nominal, $e->status_anggaran, (string) $e->nomor_memo);
+            $tambah('Memo mandiri', $e, $e->nominal, $e->status_anggaran, (string) $e->nomor_memo, $e->tanggal_memo);
         }
 
         $per = $baris->groupBy('kunci')->map(fn($g) => [
@@ -72,5 +77,39 @@ class IkuSerapanService
             'total_realisasi' => (int) collect($per)->sum('realisasi'),
             'total_proses' => (int) collect($per)->sum('proses'),
         ];
+    }
+
+    /**
+     * Serapan per bulan, ditumpuk per unit (Jan-Des), dalam rupiah.
+     * Kegiatan lintas bulan dihitung di bulan mulai. Realisasi + dalam proses.
+     * Kirim $data['per'] yang sudah difilter unit, jadi aman untuk non-admin.
+     *
+     * @return array{bulan: string[], unit: array<int,array{unit:string,nilai:int[]}>}
+     */
+    public static function perBulan(array $per): array
+    {
+        $bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+        $namaUnit = Unit::all()->mapWithKeys(
+            fn($u) => [$u->id => $u->nama ?? $u->kode ?? ('Unit ' . $u->id)]
+        );
+
+        $unit = collect($per)
+            ->flatMap(fn($p) => $p['baris'])
+            ->filter(fn($b) => $b['bulan'])
+            ->groupBy(fn($b) => $b['unit_id'] ?? 0)
+            ->map(function ($g, $id) use ($namaUnit) {
+                $nilai = array_fill(0, 12, 0);
+                foreach ($g as $b) {
+                    $nilai[$b['bulan'] - 1] += $b['nominal'];
+                }
+                return [
+                    'unit' => $id ? ($namaUnit[$id] ?? 'Unit ' . $id) : 'Tanpa unit',
+                    'nilai' => $nilai,
+                ];
+            })
+            ->sortBy('unit')->values()->all();
+
+        return ['bulan' => $bulan, 'unit' => $unit];
     }
 }
