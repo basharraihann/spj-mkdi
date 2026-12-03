@@ -1,69 +1,107 @@
 @php
     $rp = fn($n) => 'Rp ' . number_format((int) $n, 0, ',', '.');
+    // Versi ringkas agar muat di kartu sempit: 1.250.000 -> Rp 1,25 jt
+    $rpRingkas = function ($n) {
+        $n = (int) $n;
+        foreach ([[1000000000000, 'T'], [1000000000, 'M'], [1000000, 'jt']] as [$batas, $satuan]) {
+            if ($n >= $batas) {
+                return 'Rp ' . rtrim(rtrim(number_format($n / $batas, 2, ',', '.'), '0'), ',') . ' ' . $satuan;
+            }
+        }
+        return 'Rp ' . number_format($n, 0, ',', '.');
+    };
+
     $per = $data['per'];
     $ringkasanBaris = fn(string $kunci) => $per[$kunci] ?? ['jumlah' => 0, 'realisasi' => 0, 'proses' => 0, 'baris' => collect()];
     $belum = $ringkasanBaris('belum');
+
+    // Proporsi realisasi vs dalam proses
+    $totalSemua = (int) $data['total_realisasi'] + (int) $data['total_proses'];
+    $pctReal = $totalSemua > 0 ? (int) round($data['total_realisasi'] / $totalSemua * 100) : 0;
 
     // Serapan per bulan (dari memo, ditumpuk per unit)
     $serapan = $serapanBulan ?? ['bulan' => [], 'unit' => []];
     $adaSerapan = collect($serapan['unit'])->flatMap(fn($u) => $u['nilai'])->sum() > 0;
 @endphp
 
-<div class="space-y-4">
-    {{-- Ringkasan --}}
-    <div class="grid grid-cols-1 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white md:divide-x md:divide-y-0 {{ $batasiUnit ? 'md:grid-cols-2' : 'md:grid-cols-3' }}">
-        <div class="flex items-center gap-3 px-4 py-3.5">
-            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
-                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            </span>
-            <div>
-                <p class="text-xs font-medium text-slate-500">Realisasi (SP2D)</p>
-                <p class="text-xl font-bold tabular-nums text-slate-900">{{ $rp($data['total_realisasi']) }}</p>
-            </div>
+<div class="space-y-5">
+    {{-- Ringkasan utama --}}
+    @php
+        $paguTotal = (int) collect($anggaranUnit ?? [])->sum('pagu');
+        $realUnitTotal = (int) collect($anggaranUnit ?? [])->sum('realisasi');
+    @endphp
+    <section class="grid grid-cols-1 divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white md:divide-x md:divide-y-0 {{ $batasiUnit ? 'md:grid-cols-3' : 'md:grid-cols-4' }}">
+        <div class="px-5 py-4">
+            <p class="text-sm text-slate-500">Pagu {{ $batasiUnit ? 'unit Anda' : 'seluruh unit' }}</p>
+            <p class="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-slate-900">{{ $rp($paguTotal) }}</p>
+            <p class="mt-1 text-xs text-slate-500">
+                @if ($paguTotal > 0)
+                    Sisa {{ $rp($paguTotal - $realUnitTotal) }}
+                @else
+                    Belum ada data pagu
+                @endif
+            </p>
         </div>
-        <div class="flex items-center gap-3 px-4 py-3.5">
-            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-600">
-                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            </span>
-            <div>
-                <p class="text-xs font-medium text-slate-500">Dalam proses (outstanding + SAKTI)</p>
-                <p class="text-xl font-bold tabular-nums text-slate-900">{{ $rp($data['total_proses']) }}</p>
-            </div>
+        <div class="px-5 py-4">
+            <p class="text-sm text-slate-500">Realisasi (SP2D)</p>
+            <p class="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-slate-900">{{ $rp($data['total_realisasi']) }}</p>
+            <p class="mt-1 text-xs text-slate-500">{{ $pctReal }}% dari total memo</p>
+        </div>
+        <div class="px-5 py-4">
+            <p class="text-sm text-slate-500">Dalam proses</p>
+            <p class="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-slate-900">{{ $rp($data['total_proses']) }}</p>
+            <p class="mt-1 text-xs text-slate-500">Outstanding + SAKTI</p>
         </div>
         @unless ($batasiUnit)
-            <div class="flex items-center gap-3 px-4 py-3.5">
-                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl {{ $belum['jumlah'] ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-500' }}">
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3zM6 6h.008v.008H6V6z"/></svg>
-                </span>
-                <div>
-                    <p class="text-xs font-medium text-slate-500">Memo belum bertag IKU</p>
-                    <p class="text-xl font-bold tabular-nums {{ $belum['jumlah'] ? 'text-red-600' : 'text-slate-900' }}">{{ $belum['jumlah'] }} memo</p>
-                </div>
+            <div class="px-5 py-4">
+                <p class="text-sm text-slate-500">Memo belum bertag IKU</p>
+                <p class="mt-1 text-2xl font-semibold tabular-nums tracking-tight {{ $belum['jumlah'] ? 'text-red-600' : 'text-slate-900' }}">{{ $belum['jumlah'] }} memo</p>
+                <p class="mt-1 text-xs text-slate-500">
+                    @if ($belum['jumlah'])
+                        <a href="{{ route('kinerja.index', ['tampil' => 'kegiatan', 'tahun' => $tahun]) }}" class="font-medium text-blue-700 hover:underline">Lengkapi tag IKU</a>
+                    @else
+                        Semua memo sudah bertag
+                    @endif
+                </p>
             </div>
         @endunless
-    </div>
+    </section>
 
     {{-- Anggaran unit --}}
     @if (!empty($anggaranUnit))
-        <section class="rounded-xl border border-slate-200 bg-white">
-            <header class="border-b border-slate-200 bg-slate-50 px-4 py-3">
+        <section class="rounded-2xl border border-slate-200 bg-white">
+            <header class="px-5 pt-4">
                 <h3 class="text-sm font-semibold text-slate-900">Anggaran {{ $batasiUnit ? 'unit Anda' : 'per unit' }}</h3>
+                <p class="mt-0.5 text-xs text-slate-500">Persentase = realisasi dibanding pagu.</p>
             </header>
-            <div class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4">
                 @foreach ($anggaranUnit as $u)
-                    @php $p = $u['pagu'] > 0 ? min(100, (int) round($u['realisasi'] / $u['pagu'] * 100)) : 0; @endphp
+                    @php
+                        $p = $u['pagu'] > 0 ? min(100, (int) round($u['realisasi'] / $u['pagu'] * 100)) : 0;
+                        $chip = 'bg-slate-100 text-slate-700';
+                        $bar = 'bg-blue-600';
+                    @endphp
                     <div class="rounded-xl border border-slate-200 p-4">
                         <div class="flex items-center justify-between gap-2">
-                            <p class="truncate text-sm font-semibold text-slate-900">{{ $u['unit'] }}</p>
-                            <span class="text-xs font-bold tabular-nums {{ $p >= 80 ? 'text-emerald-600' : ($p >= 40 ? 'text-amber-600' : 'text-slate-500') }}">{{ $p }}%</span>
+                            <p class="truncate text-sm font-semibold text-slate-900" title="{{ $u['unit'] }}">{{ $u['unit'] }}</p>
+                            <span class="shrink-0 rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums {{ $chip }}">{{ $p }}%</span>
                         </div>
-                        <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                            <div class="h-full rounded-full bg-blue-500" style="width: {{ $p }}%"></div>
+                        <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                            <div class="h-full rounded-full {{ $bar }}" style="width: {{ $p }}%"></div>
                         </div>
-                        <dl class="mt-3 space-y-1 text-xs">
-                            <div class="flex justify-between"><dt class="text-slate-500">Pagu</dt><dd class="font-semibold tabular-nums text-slate-800">{{ $rp($u['pagu']) }}</dd></div>
-                            <div class="flex justify-between"><dt class="text-slate-500">Realisasi</dt><dd class="font-semibold tabular-nums text-emerald-700">{{ $rp($u['realisasi']) }}</dd></div>
-                            <div class="flex justify-between"><dt class="text-slate-500">Sisa</dt><dd class="font-semibold tabular-nums text-slate-800">{{ $rp($u['pagu'] - $u['realisasi']) }}</dd></div>
+                        <dl class="mt-3 grid grid-cols-3 gap-2 text-xs">
+                            <div class="min-w-0">
+                                <dt class="text-slate-500">Pagu</dt>
+                                <dd class="mt-0.5 truncate font-semibold tabular-nums text-slate-800" title="{{ $rp($u['pagu']) }}">{{ $rpRingkas($u['pagu']) }}</dd>
+                            </div>
+                            <div class="min-w-0">
+                                <dt class="text-slate-500">Realisasi</dt>
+                                <dd class="mt-0.5 truncate font-semibold tabular-nums text-slate-800" title="{{ $rp($u['realisasi']) }}">{{ $rpRingkas($u['realisasi']) }}</dd>
+                            </div>
+                            <div class="min-w-0">
+                                <dt class="text-slate-500">Sisa</dt>
+                                <dd class="mt-0.5 truncate font-semibold tabular-nums text-slate-800" title="{{ $rp($u['pagu'] - $u['realisasi']) }}">{{ $rpRingkas($u['pagu'] - $u['realisasi']) }}</dd>
+                            </div>
                         </dl>
                     </div>
                 @endforeach
@@ -73,8 +111,8 @@
 
     {{-- Serapan per bulan --}}
     @if ($adaSerapan)
-        <section class="rounded-xl border border-slate-200 bg-white">
-            <header class="border-b border-slate-200 px-4 py-3">
+        <section class="rounded-2xl border border-slate-200 bg-white">
+            <header class="px-5 pt-4">
                 <h3 class="text-sm font-semibold text-slate-900">Serapan per bulan {{ $tahun }}</h3>
                 <p class="mt-0.5 text-xs text-slate-500">Rp juta, ditumpuk per unit. Kegiatan lintas bulan dihitung di bulan mulai.</p>
             </header>
@@ -82,63 +120,80 @@
         </section>
     @endif
 
+    {{-- Rekonsiliasi SAKTI --}}
     @if ($sakti)
-        <div class="flex items-start gap-2.5 rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-2.5 text-sm text-slate-700">
-            <svg class="mt-0.5 h-4 w-4 shrink-0 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/></svg>
-            <p>
-                Realisasi SAKTI per {{ $sakti['per_tanggal']->translatedFormat('d M Y') }}:
-                <b>{{ $rp($sakti['realisasi']) }}</b>. Yang terlacak ke kegiatan di aplikasi ini (SP2D):
-                <b>{{ $rp($data['total_realisasi']) }}</b>
+        @php $pctTerlacak = $sakti['realisasi'] > 0 ? (int) round($data['total_realisasi'] / $sakti['realisasi'] * 100) : 0; @endphp
+        <section class="rounded-2xl border border-slate-200 bg-white px-5 py-4">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                <h3 class="text-sm font-semibold text-slate-900">Realisasi SAKTI per {{ $sakti['per_tanggal']->translatedFormat('d M Y') }}</h3>
+                <p class="text-sm font-semibold tabular-nums text-slate-900">{{ $rp($sakti['realisasi']) }}</p>
+            </div>
+            @if ($sakti['realisasi'] > 0)
+                <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100" role="img" aria-label="{{ $pctTerlacak }} persen terlacak ke aplikasi ini">
+                    <div class="h-full rounded-full bg-blue-600" style="width: {{ min(100, $pctTerlacak) }}%"></div>
+                </div>
+            @endif
+            <p class="mt-3 text-sm leading-relaxed text-slate-600">
+                Yang terlacak ke kegiatan di aplikasi ini (SP2D):
+                <b class="font-semibold text-slate-900">{{ $rp($data['total_realisasi']) }}</b>
                 @if ($sakti['realisasi'] > 0)
-                    ({{ round($data['total_realisasi'] / $sakti['realisasi'] * 100) }}%)
+                    ({{ $pctTerlacak }}%)
                 @endif
                 . Selisihnya wajar: SAKTI mencatat semua belanja, termasuk yang tidak lewat aplikasi ini.
             </p>
-        </div>
+        </section>
     @endif
 
     @if ($sasaran->isEmpty())
-        <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-600">
+        <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-600">
             {{ $batasiUnit ? 'Belum ada IKU untuk unit Anda' : 'Belum ada master IKU' }} pada tahun {{ $tahun }}.
         </div>
     @endif
 
-    {{-- Per sasaran: IKU sebagai grid kartu --}}
-    @foreach ($sasaran as $s)
-        <section class="rounded-xl border border-slate-200 bg-slate-50/50">
-            <header class="flex items-center gap-3 px-4 py-3">
-                <span class="shrink-0 rounded-md bg-blue-600 px-2 py-0.5 text-xs font-bold tracking-wide text-white">{{ $s->kode }}</span>
-                <h3 class="min-w-0 flex-1 text-sm font-semibold leading-snug text-slate-900">{{ $s->nama }}</h3>
-                <span class="hidden shrink-0 text-xs text-slate-500 sm:inline">{{ $s->iku->count() }} IKU</span>
-            </header>
-            <div class="grid grid-cols-1 gap-3 px-4 pb-4 md:grid-cols-2 xl:grid-cols-3">
-                @foreach ($s->iku as $i)
-                    @include('kinerja._baris-iku', [
-                        'nomor' => $i->nomor,
-                        'judul' => $i->nama,
-                        'target' => $i->target ?: null,
-                        'r' => $ringkasanBaris((string) $i->id),
-                    ])
-                @endforeach
-            </div>
-        </section>
-    @endforeach
+    {{-- Per sasaran: SK dijajar 4 kolom, tiap SK berisi kartu IKU --}}
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        @foreach ($sasaran as $s)
+            <section class="flex flex-col rounded-2xl border border-slate-200 bg-slate-50/60">
+                <header class="px-4 pb-3 pt-4">
+                    <div class="flex items-center gap-2">
+                        <span class="rounded-md bg-blue-600 px-2 py-0.5 text-xs font-bold text-white">{{ $s->kode }}</span>
+                        <span class="text-xs text-slate-500">{{ $s->iku->count() }} IKU</span>
+                    </div>
+                    <h3 class="mt-2 line-clamp-4 text-sm font-semibold leading-snug text-slate-900" title="{{ $s->nama }}">{{ $s->nama }}</h3>
+                </header>
+                <div class="grid flex-1 grid-cols-1 gap-3 px-3 pb-3">
+                    @foreach ($s->iku as $i)
+                        @include('kinerja._baris-iku', [
+                            'nomor' => $i->nomor,
+                            'judul' => $i->nama,
+                            'target' => $i->target ?: null,
+                            'r' => $ringkasanBaris((string) $i->id),
+                        ])
+                    @endforeach
+                </div>
+            </section>
+        @endforeach
+    </div>
 
     @unless ($batasiUnit)
-        <section class="rounded-xl border border-slate-200 bg-slate-50/50">
-            <header class="px-4 py-3">
+        <section class="rounded-2xl border border-slate-200 bg-slate-50/60">
+            <header class="px-4 pb-3 pt-4">
                 <h3 class="text-sm font-semibold text-slate-900">Di luar IKU</h3>
+                <p class="mt-0.5 text-xs text-slate-500">Memo yang tidak terhubung ke IKU mana pun.</p>
             </header>
-            <div class="grid grid-cols-1 gap-3 px-4 pb-4 md:grid-cols-2">
+            <div class="grid grid-cols-1 gap-3 px-3 pb-3 sm:grid-cols-2 xl:grid-cols-4">
                 @include('kinerja._baris-iku', ['judul' => 'Non-IKU', 'sub' => 'Kegiatan di luar IKU', 'r' => $ringkasanBaris('non')])
                 @include('kinerja._baris-iku', ['judul' => 'Belum bertag', 'sub' => 'Perlu dilengkapi', 'r' => $belum, 'peringatan' => true])
             </div>
         </section>
     @endunless
 
-    <p class="px-1 text-xs leading-relaxed text-slate-500">
-        Realisasi = memo berstatus SP2D. Dalam proses = outstanding dan SAKTI (di SAKTI status bisa kembali ke outstanding).
-        Memo batal tidak dihitung. Tahun agenda mengikuti tanggal mulai, tahun memo mandiri mengikuti tanggal memo.
+    <p class="flex items-start gap-2 px-1 text-xs leading-relaxed text-slate-500">
+        <svg class="mt-0.5 h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/></svg>
+        <span>
+            Realisasi = memo berstatus SP2D. Dalam proses = outstanding dan SAKTI (di SAKTI status bisa kembali ke outstanding).
+            Memo batal tidak dihitung. Tahun agenda mengikuti tanggal mulai, tahun memo mandiri mengikuti tanggal memo.
+        </span>
     </p>
 </div>
 
@@ -146,8 +201,11 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script>
         (function () {
-            var warna = ['#0b6580', '#10b981', '#f59e0b', '#6366f1', '#ef4444', '#14b8a6', '#8b5cf6', '#ec4899'];
+            var warna = ['#2563eb', '#10b981', '#f59e0b', '#6366f1', '#ef4444', '#14b8a6', '#8b5cf6', '#ec4899'];
             var juta = function (v) { return Number(v).toLocaleString('id-ID', { maximumFractionDigits: 0 }); };
+
+            Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+            Chart.defaults.color = '#64748b';
 
             new Chart(document.getElementById('chart-serapan'), {
                 type: 'bar',
@@ -159,7 +217,7 @@
                             data: u.nilai.map(function (n) { return n / 1e6; }),
                             backgroundColor: warna[i % warna.length],
                             borderRadius: 4,
-                            maxBarThickness: 40
+                            maxBarThickness: 36
                         };
                     })
                 },
@@ -167,11 +225,11 @@
                     maintainAspectRatio: false,
                     interaction: { mode: 'index', intersect: false },
                     scales: {
-                        x: { stacked: true, grid: { display: false } },
-                        y: { stacked: true, grid: { color: '#f1f5f9' }, ticks: { callback: juta } }
+                        x: { stacked: true, grid: { display: false }, border: { display: false } },
+                        y: { stacked: true, grid: { color: '#f1f5f9' }, border: { display: false }, ticks: { callback: juta } }
                     },
                     plugins: {
-                        legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } },
+                        legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 16 } },
                         tooltip: {
                             callbacks: {
                                 label: function (c) {

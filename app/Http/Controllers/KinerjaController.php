@@ -68,31 +68,53 @@ class KinerjaController extends Controller
                 ];
             }
 
-            // Anggaran per unit: item anggaran upload aktif digabung dengan pemetaan RO -> Unit.
+            // Anggaran per unit: tiap item anggaran dipetakan ke SATU unit saja,
+            // yaitu baris pemetaan yang paling spesifik (sub > komp > keg).
+            // Kolom keg/komp/sub di pemetaan yang kosong berarti "berlaku untuk semua".
+            // Item yang belum punya pemetaan dikumpulkan di "Belum terpetakan".
             if ($uploadSesuaiTahun) {
-                // Komp/sub di pemetaan boleh kosong (berlaku untuk semua komponen/sub pada RO itu).
-                $cocok = fn(string $kolom) => fn($w) => $w->whereNull("p.$kolom")
-                    ->orWhere("p.$kolom", '')
-                    ->orWhereColumn("p.$kolom", "i.$kolom");
+                $cKeg = "(p.keg_kode IS NULL OR p.keg_kode = '' OR p.keg_kode = i.keg_kode)";
+                $cKomp = "(p.komp_kode IS NULL OR p.komp_kode = '' OR p.komp_kode = i.komp_kode)";
+                $cSub = "(p.sub_kode IS NULL OR p.sub_kode = '' OR p.sub_kode = i.sub_kode)";
+                $sKeg = "(p.keg_kode IS NOT NULL AND p.keg_kode <> '')";
+                $sKomp = "(p.komp_kode IS NOT NULL AND p.komp_kode <> '')";
+                $sSub = "(p.sub_kode IS NOT NULL AND p.sub_kode <> '')";
 
-                // Kolom nama di model Unit: sesuaikan kalau bukan "nama".
-                $namaUnit = $batasiUnit ? ($user->unit->nama ?? null) : null;
+                // Ambil kolom pemetaan (unit / induk) dari baris pemetaan yang paling spesifik untuk item itu.
+                $dariPemetaan = fn(string $kolom) => "(
+                        SELECT p.$kolom FROM anggaran_pemetaan p
+                        WHERE p.ro_kode = i.ro_kode AND $cKeg AND $cKomp AND $cSub
+                        ORDER BY $sSub DESC, $sKomp DESC, $sKeg DESC, p.id
+                        LIMIT 1
+                    )";
 
-                $anggaranUnit = DB::table('anggaran_items as i')
-                    ->join('anggaran_pemetaan as p', function ($j) use ($cocok) {
-                        $j->on('p.keg_kode', '=', 'i.keg_kode')
-                            ->on('p.ro_kode', '=', 'i.ro_kode')
-                            ->where($cocok('komp_kode'))
-                            ->where($cocok('sub_kode'));
-                    })
+                $unitPerItem = DB::table('anggaran_items as i')
                     ->where('i.anggaran_upload_id', $up->id)
-                    ->when($batasiUnit, fn($q) => $namaUnit ? $q->where('p.unit', $namaUnit) : $q->whereRaw('1 = 0'))
-                    ->groupBy('p.unit')
-                    ->orderBy('p.unit')
-                    ->selectRaw('p.unit as unit, SUM(i.pagu) as pagu, SUM(i.realisasi) as realisasi')
+                    ->selectRaw("i.pagu, i.realisasi, {$dariPemetaan('unit')} AS unit, {$dariPemetaan('induk')} AS induk");
+
+                // Pemetaan memakai KODE unit ("Biro MKDI", "Asdep 1 D1", "Sesdep D2"), bukan nama panjangnya.
+                // Akun Deputi melihat semua unit di bawah deputinya (kolom induk: D1..D4).
+                $kodeUnit = $batasiUnit ? ($user->unit->kode ?? null) : null;
+                $jenisUnit = $batasiUnit ? ($user->unit->jenis ?? null) : null;
+                $indukDeputi = ($jenisUnit === 'deputi' && $kodeUnit && preg_match('/(\d+)/', $kodeUnit, $m))
+                    ? 'D' . $m[1]
+                    : null;
+
+                $anggaranUnit = DB::query()->fromSub($unitPerItem, 'x')
+                    ->when($batasiUnit, function ($q) use ($kodeUnit, $indukDeputi) {
+                        if ($indukDeputi) {
+                            return $q->where('x.induk', $indukDeputi);
+                        }
+                        return $kodeUnit
+                            ? $q->whereRaw('LOWER(x.unit) = ?', [mb_strtolower($kodeUnit)])
+                            : $q->whereRaw('1 = 0');
+                    })
+                    ->groupBy('x.unit')
+                    ->orderByRaw('x.unit IS NULL, x.unit')
+                    ->selectRaw('x.unit as unit, SUM(x.pagu) as pagu, SUM(x.realisasi) as realisasi')
                     ->get()
                     ->map(fn($r) => [
-                        'unit' => $r->unit,
+                        'unit' => $r->unit ?? 'Belum terpetakan',
                         'pagu' => (int) $r->pagu,
                         'realisasi' => (int) $r->realisasi,
                     ])

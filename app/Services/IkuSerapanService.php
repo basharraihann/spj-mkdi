@@ -101,7 +101,9 @@ class IkuSerapanService
             ->map(function ($g, $id) use ($namaUnit) {
                 $nilai = array_fill(0, 12, 0);
                 foreach ($g as $b) {
-                    $nilai[$b['bulan'] - 1] += $b['nominal'];
+                    if ($b['status'] === 'sp2d') {
+                        $nilai[$b['bulan'] - 1] += $b['nominal'];
+                    }
                 }
                 return [
                     'unit' => $id ? ($namaUnit[$id] ?? 'Unit ' . $id) : 'Tanpa unit',
