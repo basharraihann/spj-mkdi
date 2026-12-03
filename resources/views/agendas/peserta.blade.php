@@ -1,200 +1,13 @@
 <x-app-layout title="Peserta">
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight break-words">
+        <h2 class="font-semibold text-xl text-slate-800 leading-tight break-words">
             Rincian Biaya
         </h2>
     </x-slot>
 
-    {{-- Responsif: tabel input biaya lebarnya banyak, jadi di bawah 1024px tabel bisa
+    {{-- Responsif: tabel input biaya lebarnya banyak, jadi di bawah 1024px (lg) tabel bisa
     digeser ke samping dan kolom Nama dikunci (sticky) di kiri.
-    Di desktop (>=1024px) tampilan tetap seperti semula. --}}
-    <style>
-        .peserta-scroll th[data-col="tanggal"],
-        .peserta-scroll td[data-col="tanggal"] {
-            min-width: 14rem;
-        }
-
-        .tgl-card input[type="date"] {
-            width: 100%;
-            min-width: 0;
-            background: #f9fafb;
-            border: 1px solid transparent;
-            border-radius: 0.375rem;
-            padding: 0.3rem 0.375rem;
-            font-size: 11px;
-            color: #374151;
-            transition: background-color .15s, border-color .15s, box-shadow .15s;
-        }
-
-        .tgl-card input[type="date"]:hover {
-            border-color: #e5e7eb;
-        }
-
-        .tgl-card input[type="date"]:focus {
-            outline: none;
-            background: #fff;
-            border-color: #93c5fd;
-            box-shadow: 0 0 0 2px rgba(147, 197, 253, .35);
-        }
-
-        .tgl-card input[type="date"]::-webkit-calendar-picker-indicator {
-            opacity: .45;
-            cursor: pointer;
-        }
-
-        .tgl-card input[type="date"]::-webkit-calendar-picker-indicator:hover {
-            opacity: 1;
-        }
-
-        /* ==== Baris "Isi semua" (isi massal, seperti tarik ke bawah di Excel) ==== */
-        .isi-massal-row > td {
-            background: #f8fafc;
-            border-bottom: 2px dashed #cbd5e1;
-            vertical-align: top;
-        }
-
-        .isi-title {
-            display: block;
-            font-size: 12px;
-            font-weight: 600;
-            color: #1f2937;
-        }
-
-        .isi-hint {
-            display: block;
-            margin-top: 2px;
-            font-size: 10px;
-            line-height: 1.3;
-            color: #6b7280;
-        }
-
-        .isi-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            width: 100%;
-            margin-top: 6px;
-            padding: 5px 6px;
-            border-radius: 6px;
-            border: 1px solid #bfdbfe;
-            background: #eff6ff;
-            color: #1d4ed8;
-            font-size: 10.5px;
-            font-weight: 600;
-            line-height: 1.2;
-            cursor: pointer;
-            transition: background-color .15s, border-color .15s, color .15s;
-        }
-
-        .isi-btn:hover {
-            background: #dbeafe;
-        }
-
-        .isi-btn.is-done {
-            background: #dcfce7;
-            border-color: #86efac;
-            color: #15803d;
-        }
-
-        .isi-btn.is-warn {
-            background: #fef3c7;
-            border-color: #fcd34d;
-            color: #b45309;
-        }
-
-        .isi-btn-ghost {
-            background: transparent;
-            border-color: transparent;
-            color: #6b7280;
-            font-weight: 500;
-            margin-top: 2px;
-        }
-
-        .isi-btn-ghost:hover {
-            background: #f1f5f9;
-        }
-
-        .isi-input {
-            width: 100%;
-            min-width: 0;
-            border: 1px dashed #94a3b8;
-            border-radius: 6px;
-            padding: 5px 6px;
-            text-align: center;
-            font-size: 12px;
-            background: #fff;
-        }
-
-        .isi-input:focus {
-            outline: none;
-            border-style: solid;
-            border-color: #60a5fa;
-            box-shadow: 0 0 0 2px rgba(147, 197, 253, .35);
-        }
-
-        .isi-input.isi-hari {
-            width: 2.25rem;
-            flex-shrink: 0;
-            padding: 5px 2px;
-            font-size: 11px;
-        }
-
-        @media (max-width: 1023px) {
-            .peserta-scroll table {
-                width: max-content;
-                min-width: 100%;
-            }
-
-            .peserta-scroll th[data-col],
-            .peserta-scroll td[data-col] {
-                min-width: 7.5rem;
-            }
-
-            .peserta-scroll th[data-col="lumpsum"],
-            .peserta-scroll td[data-col="lumpsum"] {
-                min-width: 11rem;
-            }
-
-            .peserta-scroll th[data-col="tanggal"],
-            .peserta-scroll td[data-col="tanggal"] {
-                min-width: 14rem;
-            }
-
-            .peserta-scroll thead th:first-child,
-            .peserta-scroll tbody td:first-child:not(.cell-empty),
-            .peserta-scroll tfoot td:first-child {
-                position: sticky;
-                left: 0;
-                z-index: 1;
-                width: 6.5rem;
-                min-width: 6.5rem;
-                max-width: 6.5rem;
-                box-shadow: 1px 0 0 #e5e7eb;
-            }
-
-            .peserta-scroll thead th:first-child,
-            .peserta-scroll tfoot td:first-child {
-                background: #f9fafb;
-            }
-
-            .peserta-scroll tbody td:first-child:not(.cell-empty) {
-                background: #fff;
-            }
-
-            .peserta-scroll tbody tr.isi-massal-row td:first-child {
-                background: #f8fafc;
-            }
-
-            /* nama boleh turun baris di HP, tidak dipotong "..." */
-            .peserta-scroll tbody td:first-child span {
-                white-space: normal;
-                word-break: break-word;
-                font-size: 11px;
-                line-height: 1.3;
-            }
-        }
-    </style>
+    Di desktop (>=1024px) tampilan tetap seperti semula. Semua styling pakai Tailwind. --}}
 
     <div class="py-6">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
@@ -278,10 +91,55 @@
                 // kalau total peserta >= 2, dan berlaku untuk SEMUA peserta (PNS & Non PNS).
                 $isiMassalGrup = $pnsList->isNotEmpty() ? 'pns' : 'nonpns';
                 $tampilIsiMassal = $pegawaiList->count() > 1;
+
+                // ================== Kumpulan class Tailwind yang dipakai berulang ==================
+                // Lebar minimum kolom: di HP/tablet kolom diberi lebar tetap supaya tabel bisa digeser,
+                // di desktop (lg) lebar mengikuti isi seperti semula.
+                $colMin = 'min-w-[9rem] lg:min-w-0';
+                $colMinTanggal = 'min-w-[14rem]';
+                $colMinLumpsum = 'min-w-[13rem] lg:min-w-0';
+
+                // Kolom Nama: dikunci (sticky) di kiri pada HP/tablet, normal di desktop.
+                $firstColSticky = 'sticky left-0 z-[1] w-[8rem] min-w-[8rem] max-w-[8rem] shadow-[1px_0_0_#e2e8f0] lg:static lg:w-auto lg:min-w-0 lg:max-w-none lg:shadow-none';
+
+                // Input tanggal (pengganti .tgl-card input[type=date])
+                $dateInput = 'w-full min-w-0 bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-700 transition hover:border-slate-300 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/25 [&::-webkit-calendar-picker-indicator]:opacity-40 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator:hover]:opacity-100';
+
+                // Tombol & input di baris "Isi semua"
+                $isiBtn = 'inline-flex items-center justify-center gap-1 w-full mt-1.5 px-2 py-1.5 rounded-lg border text-[11px] font-semibold leading-tight cursor-pointer transition-colors';
+                $isiBtnWarna = 'bg-white border-blue-200 text-blue-700 hover:bg-blue-50';
+                $isiBtnGhostWarna = 'bg-transparent border-transparent text-slate-500 hover:bg-slate-100';
+                $isiInput = 'w-full min-w-0 border border-blue-200 rounded-lg px-2 py-1.5 text-center text-xs bg-white focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/25';
+                // Class dinamis `bg-{{ $accent }}-50` tidak dikenali Tailwind di production. Pakai class utuh.
+                $accents = [
+                    'blue' => [
+                        'head' => 'bg-blue-50/60',
+                        'icon' => 'bg-blue-100 text-blue-600',
+                        'pill' => 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-100',
+                        'link' => 'text-blue-600',
+                        'hoverBtn' => 'hover:border-blue-400 hover:text-blue-600',
+                        'hoverLink' => 'hover:text-blue-600',
+                        'focus' => 'focus:border-blue-500 focus:ring-blue-500/25',
+                    ],
+                    'amber' => [
+                        'head' => 'bg-amber-50/60',
+                        'icon' => 'bg-amber-100 text-amber-600',
+                        'pill' => 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-100',
+                        'link' => 'text-amber-600',
+                        'hoverBtn' => 'hover:border-amber-400 hover:text-amber-600',
+                        'hoverLink' => 'hover:text-amber-600',
+                        'focus' => 'focus:border-amber-500 focus:ring-amber-500/25',
+                    ],
+                ];
+
+                $inputBase = 'border border-slate-200 bg-white rounded-lg text-center outline-none transition hover:border-slate-300 focus:ring-2';
             @endphp
 
             @if ($errors->any())
-                <div class="bg-red-50 border border-red-200 rounded-xl px-4 sm:px-5 py-3 text-xs text-red-700">
+                <div class="flex gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                    </svg>
                     <ul class="list-disc pl-4 space-y-0.5">
                         @foreach (collect($errors->all())->unique() as $err)
                             <li>{{ $err }}</li>
@@ -291,22 +149,38 @@
             @endif
 
             @if ($multiTujuan)
-                <div class="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-blue-700">
-                    Agenda ini punya {{ $legsAgenda->count() }} tujuan: {{ $agenda->tujuanTanggalUntuk() }}.
-                    Centang tujuan yang diikuti tiap peserta; uang harian diisi per tujuan memakai rate SBM provinsi tujuan itu.
+                <div class="flex gap-3 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-sm text-blue-900">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+                    </svg>
+                    <p>
+                        Agenda ini punya {{ $legsAgenda->count() }} tujuan: {{ $agenda->tujuanTanggalUntuk() }}.
+                        Centang tujuan yang diikuti tiap peserta; uang harian diisi per tujuan memakai rate SBM provinsi tujuan itu.
+                    </p>
                 </div>
             @endif
 
             @if (!$sbmRate && in_array('lumpsum', $selectedKomponen))
-                <div class="bg-amber-50 border border-amber-200 rounded-xl px-4 sm:px-5 py-3 text-xs text-amber-800 mb-4">
-                    Rate SBM untuk provinsi "<strong>{{ $agenda->tujuan }}</strong>" belum ada di master data.
-                    Uang Harian sementara bernilai Rp 0 sampai datanya dilengkapi.
+                <div class="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                    </svg>
+                    <p>
+                        Rate SBM untuk provinsi "<strong>{{ $agenda->tujuan }}</strong>" belum ada di master data.
+                        Uang Harian sementara bernilai Rp 0 sampai datanya dilengkapi.
+                    </p>
                 </div>
             @endif
+
             @if ($pengRiilRates->isEmpty() && in_array('peng_riil', $selectedKomponen))
-                <div class="bg-amber-50 border border-amber-200 rounded-xl px-4 sm:px-5 py-3 text-xs text-amber-800 mb-4">
-                    Master rate Peng. Riil (transportasi) belum di-seed. Opsi "SBM" di popup Peng. Riil belum ada
-                    pilihannya — isi manual (at cost) dulu.
+                <div class="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                    </svg>
+                    <p>
+                        Master rate Peng. Riil (transportasi) belum di-seed. Opsi "SBM" di popup Peng. Riil belum ada
+                        pilihannya, jadi isi manual (at cost) dulu.
+                    </p>
                 </div>
             @endif
 
@@ -320,481 +194,493 @@
                 </div>
 
                 {{-- Info rentang surat tugas --}}
-                <div class="bg-blue-50 border border-blue-100 rounded-xl px-4 sm:px-5 py-3 text-xs text-blue-800">
-                    Rentang surat tugas:
-                    <strong>{{ $agenda->tanggal_mulai->translatedFormat('d M Y') }}
-                        – {{ $agenda->tanggal_selesai->translatedFormat('d M Y') }}</strong>.
-                    Tanggal tiap peserta boleh lebih pendek dari rentang ini; kalau tidak diubah, peserta ikut rentang
-                    penuh.
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 shadow-sm">
+                    <span class="inline-flex items-center gap-1.5 font-medium text-slate-900">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M5 11h14M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z" />
+                        </svg>
+                        Rentang surat tugas
+                    </span>
+                    <span class="rounded-md bg-blue-50 px-2 py-0.5 font-medium text-blue-700 ring-1 ring-inset ring-blue-100">
+                        {{ $agenda->tanggal_mulai->translatedFormat('d M Y') }} – {{ $agenda->tanggal_selesai->translatedFormat('d M Y') }}
+                    </span>
+                    <span class="text-slate-500">Tanggal peserta boleh lebih pendek; jika tidak diubah, mengikuti rentang penuh.</span>
                 </div>
 
                 @foreach ([
                         ['key' => 'pns', 'label' => 'Pegawai PNS', 'list' => $pnsList, 'accent' => 'blue'],
                         ['key' => 'nonpns', 'label' => 'Pegawai Non PNS', 'list' => $nonPnsList, 'accent' => 'amber'],
                     ] as $group)
-                    <div class="bg-white shadow-sm rounded-xl border border-gray-100 overflow-hidden mb-6 mt-6">
-                        {{-- Header grup --}}
-                        <div
-                            class="px-4 sm:px-5 py-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3 bg-{{ $group['accent'] }}-50/60">
-                            <div class="flex items-center gap-2.5">
-                                <span
-                                    class="flex items-center justify-center h-7 w-7 rounded-full bg-{{ $group['accent'] }}-100 text-{{ $group['accent'] }}-600">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
-                                        stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                            d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                                    </svg>
-                                </span>
-                                <div>
-                                    <h3 class="font-semibold text-gray-800 leading-tight">{{ $group['label'] }}</h3>
-                                    <span class="text-xs text-gray-400">{{ $group['list']->count() }} orang</span>
+                        @php $ac = $accents[$group['accent']]; @endphp
+                        <div class="bg-white shadow-sm rounded-2xl border border-slate-200 overflow-hidden mb-6 mt-6">
+                            {{-- Header grup --}}
+                            <div class="px-4 sm:px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 {{ $ac['head'] }}">
+                                <div class="flex items-center gap-3">
+                                    <span class="grid place-items-center h-9 w-9 rounded-xl {{ $ac['icon'] }}">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                        </svg>
+                                    </span>
+                                    <div>
+                                        <h3 class="font-semibold text-slate-900 leading-tight">{{ $group['label'] }}</h3>
+                                        <p class="text-xs text-slate-500 mt-0.5">{{ $group['list']->count() }} orang</p>
+                                    </div>
                                 </div>
+                                <span class="lg:hidden text-xs text-slate-400">Geser tabel ke samping →</span>
                             </div>
-                            @if ($group['list']->count() > 1)
-                                <span class="text-[11px] text-gray-500">Tips: copy satu kolom dari Excel, lalu
-                                    paste di baris pertama. Isinya otomatis turun ke baris di bawahnya.</span>
-                            @endif
-                            {{-- Petunjuk geser: hanya di HP/tablet --}}
-                            <span class="lg:hidden text-[11px] text-gray-400">Geser tabel ke samping →</span>
-                        </div>
 
-                        {{-- Pembungkus scroll horizontal (HP/tablet). Di desktop tidak ada efek. --}}
-                        <div class="peserta-scroll overflow-x-auto">
-                            <table class="w-full table-auto text-sm">
-                                <thead>
-                                    <tr class="bg-gray-50 text-[11px] uppercase tracking-wide text-gray-500">
-                                        <th class="px-3 py-2.5 text-left font-medium">Nama</th>
-                                        <th class="px-2 py-2.5 text-center font-medium" data-col="tanggal">Tanggal Dinas
-                                        </th>
-                                        @foreach ($simpleKomponen as $key => $label)
-                                            <th class="px-2 py-2.5 text-center font-medium {{ in_array($key, $selectedKomponen) ? '' : 'hidden' }}"
-                                                data-col="{{ $key }}">
-                                                {{ $label }}
-                                                @if ($key === 'peng_riil')
-                                                    <div class="text-[9px] font-normal normal-case text-gray-400">SBM / Manual</div>
-                                                @endif
+                            {{-- Pembungkus scroll horizontal (HP/tablet). Di desktop tidak ada efek. --}}
+                            <div class="overflow-x-auto">
+                                <table class="table-auto text-sm w-max min-w-full lg:w-full">
+                                    <thead>
+                                        <tr class="bg-slate-50 text-xs text-slate-600 border-b border-slate-200">
+                                            <th class="px-3 py-3 text-left font-semibold bg-slate-50 lg:bg-transparent {{ $firstColSticky }}">Nama</th>
+                                            <th class="px-2 py-3 text-center font-semibold {{ $colMinTanggal }}" data-col="tanggal">Tanggal Dinas
                                             </th>
-                                        @endforeach
-                                        <th class="px-2 py-2.5 text-center font-medium {{ in_array('lumpsum', $selectedKomponen) ? '' : 'hidden' }}"
-                                            data-col="lumpsum">Uang Harian (Lumpsum)</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-gray-100">
-                                    {{-- Baris "Isi semua": isi sekali lalu terapkan ke semua peserta di grup ini.
-                                    Input di baris ini TIDAK punya name, jadi tidak ikut terkirim ke server. --}}
-                                    @if ($tampilIsiMassal && $group['key'] === $isiMassalGrup)
-                                        <tr class="isi-massal-row" data-group="{{ $group['key'] }}">
-                                            <td class="px-3 py-2">
-                                                <span class="isi-title">Isi semua</span>
-                                                <span class="isi-hint">Berlaku untuk semua peserta (PNS &amp; Non PNS). Isi kolom lalu klik "Terapkan".</span>
-                                                <button type="button" class="isi-btn" data-isi="salin-semua"
-                                                    title="Samakan semua kolom peserta lain dengan baris pertama">
-                                                    Samakan dgn baris 1
-                                                </button>
-                                            </td>
-
-                                            <td class="px-2 py-2" data-col="tanggal">
-                                                <div class="tgl-card rounded-xl border border-gray-200 bg-white p-2 shadow-sm">
-                                                    <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-1.5">
-                                                        <label class="block min-w-0">
-                                                            <span
-                                                                class="block text-[9px] uppercase tracking-wide text-gray-400 mb-0.5">Mulai</span>
-                                                            <input type="date" class="isi-mulai"
-                                                                aria-label="Tanggal mulai untuk semua peserta"
-                                                                min="{{ $agendaMulai }}" max="{{ $agendaSelesai }}"
-                                                                value="{{ $agendaMulai }}">
-                                                        </label>
-                                                        <svg xmlns="http://www.w3.org/2000/svg"
-                                                            class="h-3.5 w-3.5 mb-2 text-gray-300 flex-shrink-0" fill="none"
-                                                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                                d="M5 12h14M13 6l6 6-6 6" />
-                                                        </svg>
-                                                        <label class="block min-w-0">
-                                                            <span
-                                                                class="block text-[9px] uppercase tracking-wide text-gray-400 mb-0.5">Selesai</span>
-                                                            <input type="date" class="isi-selesai"
-                                                                aria-label="Tanggal selesai untuk semua peserta"
-                                                                min="{{ $agendaMulai }}" max="{{ $agendaSelesai }}"
-                                                                value="{{ $agendaSelesai }}">
-                                                        </label>
-                                                    </div>
-                                                    <button type="button" class="isi-btn" data-isi="tanggal">Terapkan ke
-                                                        semua</button>
-                                                </div>
-                                            </td>
-
                                             @foreach ($simpleKomponen as $key => $label)
-                                                <td class="px-2 py-2 {{ in_array($key, $selectedKomponen) ? '' : 'hidden' }}"
+                                                <th class="px-2 py-3 text-center font-semibold {{ $colMin }} {{ in_array($key, $selectedKomponen) ? '' : 'hidden' }}"
                                                     data-col="{{ $key }}">
+                                                    {{ $label }}
                                                     @if ($key === 'peng_riil')
-                                                        <button type="button" class="isi-btn" data-isi="peng_riil"
-                                                            title="Isi Peng. Riil di baris pertama, lalu klik ini untuk menyalinnya ke semua peserta">
-                                                            Salin baris 1 ke semua
-                                                        </button>
-                                                    @else
-                                                        <input type="text" inputmode="numeric" placeholder="0"
-                                                            class="isi-input isi-rupiah" data-key="{{ $key }}"
-                                                            aria-label="{{ $label }} untuk semua peserta">
-                                                        <button type="button" class="isi-btn" data-isi="simple"
-                                                            data-key="{{ $key }}">Terapkan</button>
+                                                        <div class="text-[11px] font-normal text-slate-400">SBM / Manual</div>
                                                     @endif
-                                                </td>
+                                                </th>
                                             @endforeach
-
-                                            <td class="px-2 py-2 {{ in_array('lumpsum', $selectedKomponen) ? '' : 'hidden' }}"
-                                                data-col="lumpsum">
-                                                <div class="space-y-1">
-                                                    @foreach ($uhFieldMap as $uhKey => $f)
-                                                        <div class="{{ in_array($uhKey, $selectedUh) ? '' : 'hidden' }}"
-                                                            data-uh="{{ $uhKey }}">
-                                                            <div class="flex items-center gap-1.5">
-                                                                <input type="text" inputmode="numeric" placeholder="hr"
-                                                                    class="isi-input isi-hari" data-hari="{{ $f['hari'] }}"
-                                                                    aria-label="Hari {{ $f['label'] }} untuk semua peserta">
-                                                                <span class="text-[10px] text-gray-500">hari {{ $f['label'] }}</span>
-                                                            </div>
-                                                        </div>
-                                                    @endforeach
-                                                    <button type="button" class="isi-btn" data-isi="hari">Terapkan hari</button>
-                                                    <button type="button" class="isi-btn isi-btn-ghost" data-isi="hari-auto">↺
-                                                        Otomatis semua</button>
-                                                </div>
-                                            </td>
+                                            <th class="px-2 py-3 text-center font-semibold {{ $colMinLumpsum }} {{ in_array('lumpsum', $selectedKomponen) ? '' : 'hidden' }}"
+                                                data-col="lumpsum">Uang Harian (Lumpsum)</th>
                                         </tr>
-                                    @endif
-
-                                    @forelse ($group['list'] as $p)
-                                        @php
-                                            $pivot = $p->pivot;
-                                            $nama = $p->nama_gelar ?? $p->nama;
-                                            $lumpsumAwal = 0;
-                                            $ikutLeg = [];
-                                            if ($multiTujuan) {
-                                                // Multi-tujuan: hari x rate ada di pivot tiap tujuan. Default ikut semua tujuan.
-                                                $oldIkut = old('ikut_tujuan.' . $p->id);
-                                                foreach ($legsAgenda as $leg) {
-                                                    $ikutLeg[$leg->id] = $oldIkut !== null
-                                                        ? in_array($leg->id, array_map('intval', (array) $oldIkut), true)
-                                                        : $leg->pegawai->contains('id', $p->id);
-                                                    if ($ikutLeg[$leg->id]) {
-                                                        $lumpsumAwal += (int) ($leg->pegawai->firstWhere('id', $p->id)?->pivot->lumpsum ?? 0);
-                                                    }
-                                                }
-                                            } else {
-                                                foreach ($uhFieldMap as $f) {
-                                                    $lumpsumAwal += ($pivot->{$f['hari']} ?? 0) * ($pivot->{$f['rate']} ?? 0);
-                                                }
-                                            }
-
-                                            // Tanggal efektif peserta: kolom pivot kalau diisi, kalau tidak ikut agenda
-                                            $tglMulaiPeserta = old(
-                                                'tanggal_mulai.' . $p->id,
-                                                ($pivot->tanggal_mulai ?? null)
-                                                ? \Carbon\Carbon::parse($pivot->tanggal_mulai)->format('Y-m-d')
-                                                : $agendaMulai
-                                            );
-                                            $tglSelesaiPeserta = old(
-                                                'tanggal_selesai.' . $p->id,
-                                                ($pivot->tanggal_selesai ?? null)
-                                                ? \Carbon\Carbon::parse($pivot->tanggal_selesai)->format('Y-m-d')
-                                                : $agendaSelesai
-                                            );
-                                        @endphp
-                                        <tr class="peserta-row hover:bg-gray-50/60 transition" data-group="{{ $group['key'] }}"
-                                            data-multi="{{ $multiTujuan ? '1' : '' }}">
-                                            <td class="px-3 py-2 overflow-hidden">
-                                                <span class="font-medium text-gray-800 text-sm truncate block"
-                                                    title="{{ $nama }}">{{ $nama }}</span>
-                                            </td>
-
-                                            {{-- Tanggal dinas per peserta --}}
-                                            @if ($multiTujuan)
-                                                {{-- Satu ST ke beberapa daerah: pilih tujuan yang diikuti peserta ini --}}
-                                                <td class="px-2 py-2" data-col="tanggal">
-                                                    <div class="rounded-xl border border-gray-200 bg-white p-2 space-y-1.5 shadow-sm">
-                                                        <div class="text-[9px] uppercase tracking-wide text-gray-400">Ikut tujuan</div>
-                                                        @foreach ($legsAgenda as $leg)
-                                                            <label class="flex items-start gap-1.5 text-[11px] text-gray-700 cursor-pointer">
-                                                                <input type="checkbox" name="ikut_tujuan[{{ $p->id }}][]"
-                                                                    value="{{ $leg->id }}" data-leg="{{ $leg->id }}"
-                                                                    class="leg-ikut mt-0.5 rounded border-gray-300"
-                                                                    @checked($ikutLeg[$leg->id] ?? false)>
-                                                                <span class="leading-tight">
-                                                                    <span class="font-medium">{{ $leg->namaSingkat() }}</span><br>
-                                                                    <span class="text-gray-400">{{ \App\Models\Agenda::rentang($leg->tanggal_mulai, $leg->tanggal_selesai) }}</span>
-                                                                </span>
-                                                            </label>
-                                                        @endforeach
-                                                    </div>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        {{-- Baris "Isi semua": isi sekali lalu terapkan ke semua peserta.
+                                        Input di baris ini TIDAK punya name, jadi tidak ikut terkirim ke server. --}}
+                                        @if ($tampilIsiMassal && $group['key'] === $isiMassalGrup)
+                                            <tr class="isi-massal-row [&>td]:bg-blue-50 [&>td]:border-b [&>td]:border-blue-100 [&>td]:align-top"
+                                                data-group="{{ $group['key'] }}">
+                                                <td class="px-3 py-3 bg-blue-50 {{ $firstColSticky }}">
+                                                    <span class="block text-sm font-semibold text-blue-900">Isi semua</span>
+                                                    <span class="block mt-0.5 text-[11px] leading-snug text-blue-800/70">Berlaku untuk semua peserta (PNS &amp; Non PNS). Isi kolom lalu klik "Terapkan".</span>
+                                                    <button type="button" class="{{ $isiBtn }} {{ $isiBtnWarna }}"
+                                                        data-warna="{{ $isiBtnWarna }}" data-isi="salin-semua"
+                                                        title="Samakan semua kolom peserta lain dengan baris pertama">
+                                                        Samakan dgn baris 1
+                                                    </button>
                                                 </td>
-                                            @else
-                                            <td class="px-2 py-2" data-col="tanggal">
-                                                <div
-                                                    class="tgl-card rounded-xl border border-gray-200 bg-white p-2 space-y-2 shadow-sm">
-                                                    <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-1.5">
-                                                        <label class="block min-w-0">
-                                                            <span
-                                                                class="block text-[9px] uppercase tracking-wide text-gray-400 mb-0.5">Mulai</span>
-                                                            <input type="date" name="tanggal_mulai[{{ $p->id }}]"
-                                                                class="tgl-mulai" aria-label="Tanggal mulai dinas {{ $nama }}"
-                                                                min="{{ $agendaMulai }}" max="{{ $agendaSelesai }}"
-                                                                value="{{ $tglMulaiPeserta }}">
-                                                        </label>
-                                                        <svg xmlns="http://www.w3.org/2000/svg"
-                                                            class="h-3.5 w-3.5 mb-2 text-gray-300 flex-shrink-0" fill="none"
-                                                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                                d="M5 12h14M13 6l6 6-6 6" />
-                                                        </svg>
-                                                        <label class="block min-w-0">
-                                                            <span
-                                                                class="block text-[9px] uppercase tracking-wide text-gray-400 mb-0.5">Selesai</span>
-                                                            <input type="date" name="tanggal_selesai[{{ $p->id }}]"
-                                                                class="tgl-selesai"
-                                                                aria-label="Tanggal selesai dinas {{ $nama }}"
-                                                                min="{{ $tglMulaiPeserta }}" max="{{ $agendaSelesai }}"
-                                                                value="{{ $tglSelesaiPeserta }}">
-                                                        </label>
-                                                    </div>
 
-                                                    <div class="flex items-center justify-between gap-2">
-                                                        <span
-                                                            class="inline-flex items-center gap-1 rounded-full bg-{{ $group['accent'] }}-100 text-{{ $group['accent'] }}-600 px-2 py-0.5 text-[10px] font-semibold">
-                                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none"
+                                                <td class="px-2 py-2 {{ $colMinTanggal }}" data-col="tanggal">
+                                                    <div class="space-y-0">
+                                                        <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-1.5">
+                                                            <label class="block min-w-0">
+                                                                <span
+                                                                    class="block text-[11px] text-slate-500 mb-0.5">Mulai</span>
+                                                                <input type="date" class="isi-mulai {{ $dateInput }}"
+                                                                    aria-label="Tanggal mulai untuk semua peserta"
+                                                                    min="{{ $agendaMulai }}" max="{{ $agendaSelesai }}"
+                                                                    value="{{ $agendaMulai }}">
+                                                            </label>
+                                                            <svg xmlns="http://www.w3.org/2000/svg"
+                                                                class="h-3.5 w-3.5 mb-2 text-slate-300 flex-shrink-0" fill="none"
                                                                 viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                                                 <path stroke-linecap="round" stroke-linejoin="round"
-                                                                    d="M8 7V3m8 4V3M5 11h14M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z" />
+                                                                    d="M5 12h14M13 6l6 6-6 6" />
                                                             </svg>
-                                                            <span class="row-lama">-</span> hari
-                                                        </span>
-                                                        <button type="button"
-                                                            class="tgl-reset hidden text-[10px] text-gray-400 hover:text-{{ $group['accent'] }}-600 underline underline-offset-2">Semua
-                                                            hari</button>
-                                                    </div>
-
-                                                    <div
-                                                        class="row-warn hidden rounded-md bg-amber-50 border border-amber-200 px-2 py-1 text-[10px] text-amber-700 text-center">
-                                                        Total hari UH ≠ lama dinas
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            @endif
-
-                                            @foreach ($simpleKomponen as $key => $label)
-                                                @if ($key === 'peng_riil')
-                                                    @php
-                                                        // ==== Peng. Riil mendukung multi-entry ====
-                                                        // Disimpan sebagai JSON array di kolom pivot `peng_riil_detail`,
-                                                        // tiap entry: {mode, value, rate_id, tujuan, keterangan}.
-                                                        $pengRiilDetailRaw = $pivot->peng_riil_detail ?? null;
-                                                        $pengRiilEntries = [];
-                                                        if ($pengRiilDetailRaw) {
-                                                            $decoded = is_string($pengRiilDetailRaw)
-                                                                ? json_decode($pengRiilDetailRaw, true)
-                                                                : $pengRiilDetailRaw;
-                                                            if (is_array($decoded)) {
-                                                                $pengRiilEntries = $decoded;
-                                                            }
-                                                        }
-                                                        // Fallback: migrasikan data lama (single mode/value) jadi 1 entry
-                                                        if (empty($pengRiilEntries) && ($pivot->peng_riil ?? 0) > 0) {
-                                                            $oldMode = $pivot->peng_riil_mode ?? 'manual';
-                                                            $oldRateId = $pivot->peng_riil_rate_id ?? '';
-                                                            $pengRiilEntries = [
-                                                                [
-                                                                    'mode' => $oldMode,
-                                                                    'value' => (int) ($pivot->peng_riil ?? 0),
-                                                                    'rate_id' => $oldRateId,
-                                                                    'tujuan' => $pengRiilRateNameById[$oldRateId] ?? '',
-                                                                    'keterangan' => '',
-                                                                ]
-                                                            ];
-                                                        }
-                                                        $pengRiilTotal = collect($pengRiilEntries)->sum(fn($e) => (int) ($e['value'] ?? 0));
-                                                        $pengRiilCount = count($pengRiilEntries);
-                                                    @endphp
-                                                    <td class="px-2 py-2 {{ in_array('peng_riil', $selectedKomponen) ? '' : 'hidden' }}"
-                                                        data-col="peng_riil">
-                                                        <button type="button"
-                                                            class="peng-riil-open-btn w-full border border-dashed border-gray-300 rounded-md px-2 py-1.5 text-[11px] text-gray-600 hover:border-{{ $group['accent'] }}-400 hover:text-{{ $group['accent'] }}-600 transition text-center"
-                                                            data-pegawai-id="{{ $p->id }}" data-nama="{{ $nama }}"
-                                                            data-detail='{{ json_encode($pengRiilEntries, JSON_UNESCAPED_UNICODE) }}'>
-                                                            <span class="peng-riil-display font-semibold text-gray-700 block">
-                                                                {{ $pengRiilTotal ? 'Rp ' . number_format($pengRiilTotal) : 'Isi Peng. Riil' }}
-                                                            </span>
-                                                            <span class="peng-riil-sub block text-[9px] text-gray-400">
-                                                                @if ($pengRiilCount > 1)
-                                                                    {{ $pengRiilCount }} item
-                                                                @elseif ($pengRiilCount === 1)
-                                                                    {{ $pengRiilEntries[0]['mode'] === 'sbm' ? 'SBM' : 'Manual' }}
-                                                                @endif
-                                                            </span>
-                                                        </button>
-
-                                                        <input type="hidden" class="col-peng_riil" name="peng_riil[{{ $p->id }}]"
-                                                            data-group="{{ $group['key'] }}" value="{{ $pengRiilTotal }}">
-                                                        <input type="hidden" class="peng-riil-detail-field"
-                                                            name="peng_riil_detail[{{ $p->id }}]"
-                                                            value='{{ json_encode($pengRiilEntries, JSON_UNESCAPED_UNICODE) }}'>
-                                                    </td>
-                                                @else
-                                                    <td class="px-2 py-2 {{ in_array($key, $selectedKomponen) ? '' : 'hidden' }}"
-                                                        data-col="{{ $key }}">
-                                                        <input type="text" inputmode="numeric" name="{{ $key }}[{{ $p->id }}]"
-                                                            placeholder="0"
-                                                            class="rupiah-input col-{{ $key }} w-full border border-gray-200 rounded-md px-2 py-1.5 text-center text-xs focus:border-{{ $group['accent'] }}-400 focus:ring-1 focus:ring-{{ $group['accent'] }}-400 outline-none transition"
-                                                            data-group="{{ $group['key'] }}"
-                                                            value="{{ $cleanNum($pivot->{$key} ?? null) }}">
-                                                    </td>
-                                                @endif
-                                            @endforeach
-
-                                            @if ($multiTujuan)
-                                                <td class="px-2 py-2 {{ in_array('lumpsum', $selectedKomponen) ? '' : 'hidden' }}"
-                                                    data-col="lumpsum">
-                                                    <div class="space-y-2">
-                                                        @foreach ($legsAgenda as $leg)
-                                                            @php
-                                                                $legPivot = $leg->pegawai->firstWhere('id', $p->id)?->pivot;
-                                                                $legRatesView = $ratesPerLeg[$leg->id] ?? [];
-                                                                // Belum pernah diisi: jenis UH aktif pertama langsung diisi sebesar lama tujuan ini
-                                                                $legAdaHari = collect($uhFieldMap)->contains(
-                                                                    fn($f) => (int) ($legPivot->{$f['hari']} ?? 0) > 0
-                                                                );
-                                                                $uhPertama = collect($selectedUh)->first(fn($k) => isset($uhFieldMap[$k]));
-                                                            @endphp
-                                                            <div class="leg-uh rounded-lg border border-gray-100 bg-gray-50/60 p-1.5 space-y-1 {{ ($ikutLeg[$leg->id] ?? false) ? '' : 'hidden' }}"
-                                                                data-leg-block="{{ $leg->id }}">
-                                                                <div class="text-[9px] font-semibold text-gray-500">
-                                                                    {{ $leg->namaSingkat() }} · {{ $leg->lamaHari() }} hari
-                                                                </div>
-                                                                @foreach ($uhFieldMap as $uhKey => $f)
-                                                                    @php
-                                                                        $hariDefault = $legAdaHari
-                                                                            ? ($legPivot->{$f['hari']} ?? '')
-                                                                            : ($uhKey === $uhPertama ? $leg->lamaHari() : '');
-                                                                        $hariNilai = old("uh_leg.{$p->id}.{$leg->id}.{$f['hari']}", $hariDefault);
-                                                                    @endphp
-                                                                    <div class="{{ in_array($uhKey, $selectedUh) ? '' : 'hidden' }}"
-                                                                        data-uh="{{ $uhKey }}">
-                                                                        <div class="text-[9px] text-gray-400 leading-tight">{{ $f['label'] }}</div>
-                                                                        <div class="flex items-center gap-1">
-                                                                            <input type="text" inputmode="numeric"
-                                                                                name="uh_leg[{{ $p->id }}][{{ $leg->id }}][{{ $f['hari'] }}]"
-                                                                                placeholder="hr"
-                                                                                class="hari-input w-9 flex-shrink-0 border border-gray-200 rounded-md px-1 py-1.5 text-center text-[11px] focus:border-{{ $group['accent'] }}-400 focus:ring-1 focus:ring-{{ $group['accent'] }}-400 outline-none transition"
-                                                                                data-group="{{ $group['key'] }}"
-                                                                                value="{{ $hariNilai }}">
-                                                                            <span class="text-[10px] text-gray-300 flex-shrink-0">x</span>
-                                                                            <input type="text" inputmode="numeric" readonly
-                                                                                class="rupiah-input w-full border border-gray-200 bg-gray-50 rounded-md px-1.5 py-1.5 text-center text-[11px] text-gray-500 cursor-not-allowed outline-none"
-                                                                                data-group="{{ $group['key'] }}"
-                                                                                title="Dipatok dari SBM sesuai tujuan {{ $leg->namaSingkat() }}"
-                                                                                value="{{ $legRatesView[$uhKey] ?? 0 }}">
-                                                                        </div>
-                                                                    </div>
-                                                                @endforeach
-                                                            </div>
-                                                        @endforeach
-                                                        <div class="text-[10px] text-gray-500 text-center pt-0.5 border-t border-gray-100">
-                                                            Total: <span class="row-lumpsum-total font-semibold">Rp
-                                                                {{ number_format($lumpsumAwal) }}</span>
+                                                            <label class="block min-w-0">
+                                                                <span
+                                                                    class="block text-[11px] text-slate-500 mb-0.5">Selesai</span>
+                                                                <input type="date" class="isi-selesai {{ $dateInput }}"
+                                                                    aria-label="Tanggal selesai untuk semua peserta"
+                                                                    min="{{ $agendaMulai }}" max="{{ $agendaSelesai }}"
+                                                                    value="{{ $agendaSelesai }}">
+                                                            </label>
                                                         </div>
+                                                        <button type="button" class="{{ $isiBtn }} {{ $isiBtnWarna }}"
+                                                            data-warna="{{ $isiBtnWarna }}" data-isi="tanggal">Terapkan ke
+                                                            semua</button>
                                                     </div>
                                                 </td>
-                                            @else
-                                            <td class="px-2 py-2 {{ in_array('lumpsum', $selectedKomponen) ? '' : 'hidden' }}"
-                                                data-col="lumpsum">
-                                                <div class="space-y-1">
-                                                    <div class="flex items-center justify-between gap-1 text-[9px]">
-                                                        <span class="uh-mode-label text-gray-400">Otomatis dari tanggal</span>
-                                                        <button type="button"
-                                                            class="uh-auto-btn hidden text-{{ $group['accent'] }}-600 hover:underline">↺
-                                                            Otomatis</button>
-                                                    </div>
-                                                    @foreach ($uhFieldMap as $uhKey => $f)
-                                                        <div class="{{ in_array($uhKey, $selectedUh) ? '' : 'hidden' }}"
-                                                            data-uh="{{ $uhKey }}">
-                                                            <div class="text-[9px] text-gray-400 leading-tight">{{ $f['label'] }}
+
+                                                @foreach ($simpleKomponen as $key => $label)
+                                                    <td class="px-2 py-2 {{ $colMin }} {{ in_array($key, $selectedKomponen) ? '' : 'hidden' }}"
+                                                        data-col="{{ $key }}">
+                                                        @if ($key === 'peng_riil')
+                                                            <button type="button" class="{{ $isiBtn }} {{ $isiBtnWarna }}"
+                                                                data-warna="{{ $isiBtnWarna }}" data-isi="peng_riil"
+                                                                title="Isi Peng. Riil di baris pertama, lalu klik ini untuk menyalinnya ke semua peserta">
+                                                                Salin baris 1 ke semua
+                                                            </button>
+                                                        @else
+                                                            <input type="text" inputmode="numeric" placeholder="0"
+                                                                class="isi-rupiah {{ $isiInput }}" data-key="{{ $key }}"
+                                                                aria-label="{{ $label }} untuk semua peserta">
+                                                            <button type="button" class="{{ $isiBtn }} {{ $isiBtnWarna }}"
+                                                                data-warna="{{ $isiBtnWarna }}" data-isi="simple"
+                                                                data-key="{{ $key }}">Terapkan</button>
+                                                        @endif
+                                                    </td>
+                                                @endforeach
+
+                                                <td class="px-2 py-2 {{ $colMinLumpsum }} {{ in_array('lumpsum', $selectedKomponen) ? '' : 'hidden' }}"
+                                                    data-col="lumpsum">
+                                                    <div class="space-y-1">
+                                                        @foreach ($uhFieldMap as $uhKey => $f)
+                                                            <div class="{{ in_array($uhKey, $selectedUh) ? '' : 'hidden' }}"
+                                                                data-uh="{{ $uhKey }}">
+                                                                <div class="flex items-center gap-1.5">
+                                                                    <input type="text" inputmode="numeric" placeholder="hr"
+                                                                        class="isi-hari w-11 flex-shrink-0 border border-blue-200 rounded-lg px-0.5 py-1.5 text-center text-xs bg-white focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/25"
+                                                                        data-hari="{{ $f['hari'] }}"
+                                                                        aria-label="Hari {{ $f['label'] }} untuk semua peserta">
+                                                                    <span class="text-xs text-blue-800/80">hari {{ $f['label'] }}</span>
+                                                                </div>
                                                             </div>
-                                                            <div class="flex items-center gap-1">
-                                                                <input type="text" inputmode="numeric"
-                                                                    name="{{ $f['hari'] }}[{{ $p->id }}]" placeholder="hr"
-                                                                    class="hari-input col-{{ $f['hari'] }} w-9 flex-shrink-0 border border-gray-200 rounded-md px-1 py-1.5 text-center text-[11px] focus:border-{{ $group['accent'] }}-400 focus:ring-1 focus:ring-{{ $group['accent'] }}-400 outline-none transition"
-                                                                    data-group="{{ $group['key'] }}"
-                                                                    value="{{ $pivot->{$f['hari']} ?? '' }}">
-                                                                <span class="text-[10px] text-gray-300 flex-shrink-0">x</span>
-                                                                <input type="text" inputmode="numeric" readonly
-                                                                    name="{{ $f['rate'] }}[{{ $p->id }}]" placeholder="0"
-                                                                    class="rupiah-input col-{{ $f['rate'] }} w-full border border-gray-200 bg-gray-50 rounded-md px-1.5 py-1.5 text-center text-[11px] text-gray-500 cursor-not-allowed outline-none"
-                                                                    data-group="{{ $group['key'] }}"
-                                                                    title="Dipatok dari SBM sesuai tujuan agenda"
-                                                                    value="{{ $uhRates[$uhKey] }}">
+                                                        @endforeach
+                                                        <button type="button" class="{{ $isiBtn }} {{ $isiBtnWarna }}"
+                                                            data-warna="{{ $isiBtnWarna }}" data-isi="hari">Terapkan hari</button>
+                                                        <button type="button" class="{{ $isiBtn }} !mt-0.5 font-medium {{ $isiBtnGhostWarna }}"
+                                                            data-warna="{{ $isiBtnGhostWarna }}" data-isi="hari-auto">↺
+                                                            Otomatis semua</button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        @endif
+
+                                        @forelse ($group['list'] as $p)
+                                            @php
+                                                $pivot = $p->pivot;
+                                                $nama = $p->nama_gelar ?? $p->nama;
+                                                $lumpsumAwal = 0;
+                                                $ikutLeg = [];
+                                                if ($multiTujuan) {
+                                                    // Multi-tujuan: hari x rate ada di pivot tiap tujuan. Default ikut semua tujuan.
+                                                    $oldIkut = old('ikut_tujuan.' . $p->id);
+                                                    foreach ($legsAgenda as $leg) {
+                                                        $ikutLeg[$leg->id] = $oldIkut !== null
+                                                            ? in_array($leg->id, array_map('intval', (array) $oldIkut), true)
+                                                            : $leg->pegawai->contains('id', $p->id);
+                                                        if ($ikutLeg[$leg->id]) {
+                                                            $lumpsumAwal += (int) ($leg->pegawai->firstWhere('id', $p->id)?->pivot->lumpsum ?? 0);
+                                                        }
+                                                    }
+                                                } else {
+                                                    foreach ($uhFieldMap as $f) {
+                                                        $lumpsumAwal += ($pivot->{$f['hari']} ?? 0) * ($pivot->{$f['rate']} ?? 0);
+                                                    }
+                                                }
+
+                                                // Tanggal efektif peserta: kolom pivot kalau diisi, kalau tidak ikut agenda
+                                                $tglMulaiPeserta = old(
+                                                    'tanggal_mulai.' . $p->id,
+                                                    ($pivot->tanggal_mulai ?? null)
+                                                    ? \Carbon\Carbon::parse($pivot->tanggal_mulai)->format('Y-m-d')
+                                                    : $agendaMulai
+                                                );
+                                                $tglSelesaiPeserta = old(
+                                                    'tanggal_selesai.' . $p->id,
+                                                    ($pivot->tanggal_selesai ?? null)
+                                                    ? \Carbon\Carbon::parse($pivot->tanggal_selesai)->format('Y-m-d')
+                                                    : $agendaSelesai
+                                                );
+                                            @endphp
+                                            <tr class="peserta-row hover:bg-slate-50/70 transition-colors" data-group="{{ $group['key'] }}"
+                                                data-multi="{{ $multiTujuan ? '1' : '' }}">
+                                                <td class="px-3 py-3 overflow-hidden bg-white lg:bg-transparent {{ $firstColSticky }}">
+                                                    {{-- Nama boleh turun baris di HP; di desktop dipotong "..." --}}
+                                                    <span class="block font-medium text-slate-800 text-xs leading-snug whitespace-normal break-words lg:text-sm lg:leading-normal lg:truncate"
+                                                        title="{{ $nama }}">{{ $nama }}</span>
+                                                </td>
+
+                                                {{-- Tanggal dinas per peserta --}}
+                                                @if ($multiTujuan)
+                                                    {{-- Satu ST ke beberapa daerah: pilih tujuan yang diikuti peserta ini --}}
+                                                    <td class="px-2 py-2 {{ $colMinTanggal }}" data-col="tanggal">
+                                                        <div class="rounded-xl bg-slate-50 p-2.5 space-y-2 ring-1 ring-inset ring-slate-200">
+                                                            <div class="text-[11px] font-medium text-slate-500">Ikut tujuan</div>
+                                                            @foreach ($legsAgenda as $leg)
+                                                                <label class="flex items-start gap-1.5 text-xs text-slate-700 cursor-pointer">
+                                                                    <input type="checkbox" name="ikut_tujuan[{{ $p->id }}][]"
+                                                                        value="{{ $leg->id }}" data-leg="{{ $leg->id }}"
+                                                                        class="leg-ikut mt-0.5 rounded border-slate-300"
+                                                                        @checked($ikutLeg[$leg->id] ?? false)>
+                                                                    <span class="leading-tight">
+                                                                        <span class="font-medium">{{ $leg->namaSingkat() }}</span><br>
+                                                                        <span class="text-slate-400">{{ \App\Models\Agenda::rentang($leg->tanggal_mulai, $leg->tanggal_selesai) }}</span>
+                                                                    </span>
+                                                                </label>
+                                                            @endforeach
+                                                        </div>
+                                                    </td>
+                                                @else
+                                                    <td class="px-2 py-2 {{ $colMinTanggal }}" data-col="tanggal">
+                                                        <div class="space-y-2">
+                                                            <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-1.5">
+                                                                <label class="block min-w-0">
+                                                                    <span
+                                                                        class="block text-[11px] text-slate-500 mb-0.5">Mulai</span>
+                                                                    <input type="date" name="tanggal_mulai[{{ $p->id }}]"
+                                                                        class="tgl-mulai {{ $dateInput }}" aria-label="Tanggal mulai dinas {{ $nama }}"
+                                                                        min="{{ $agendaMulai }}" max="{{ $agendaSelesai }}"
+                                                                        value="{{ $tglMulaiPeserta }}">
+                                                                </label>
+                                                                <svg xmlns="http://www.w3.org/2000/svg"
+                                                                    class="h-3.5 w-3.5 mb-2 text-slate-300 flex-shrink-0" fill="none"
+                                                                    viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                                        d="M5 12h14M13 6l6 6-6 6" />
+                                                                </svg>
+                                                                <label class="block min-w-0">
+                                                                    <span
+                                                                        class="block text-[11px] text-slate-500 mb-0.5">Selesai</span>
+                                                                    <input type="date" name="tanggal_selesai[{{ $p->id }}]"
+                                                                        class="tgl-selesai {{ $dateInput }}"
+                                                                        aria-label="Tanggal selesai dinas {{ $nama }}"
+                                                                        min="{{ $tglMulaiPeserta }}" max="{{ $agendaSelesai }}"
+                                                                        value="{{ $tglSelesaiPeserta }}">
+                                                                </label>
+                                                            </div>
+
+                                                            <div class="flex items-center justify-between gap-2">
+                                                                <span
+                                                                    class="inline-flex items-center gap-1 rounded-full {{ $ac['pill'] }} px-2 py-0.5 text-xs font-medium">
+                                                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none"
+                                                                        viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                                                            d="M8 7V3m8 4V3M5 11h14M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z" />
+                                                                    </svg>
+                                                                    <span class="row-lama">-</span> hari
+                                                                </span>
+                                                                <button type="button"
+                                                                    class="tgl-reset hidden text-xs text-slate-400 {{ $ac['hoverLink'] }} underline underline-offset-2">Semua
+                                                                    hari</button>
+                                                            </div>
+
+                                                            <div
+                                                                class="row-warn hidden rounded-md bg-amber-50 border border-amber-200 px-2 py-1 text-xs text-amber-700 text-center">
+                                                                Total hari UH ≠ lama dinas
                                                             </div>
                                                         </div>
-                                                    @endforeach
-                                                    <div
-                                                        class="text-[10px] text-gray-500 text-center pt-0.5 border-t border-gray-100">
-                                                        Total: <span class="row-lumpsum-total font-semibold">Rp
-                                                            {{ number_format($lumpsumAwal) }}</span>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            @endif
-                                        </tr>
-                                    @empty
-                                        <tr>
-                                            <td colspan="100%" class="cell-empty px-4 py-6 text-center text-gray-400">
-                                                Belum ada peserta di kategori ini. Kembali ke halaman "Buat Agenda" untuk
-                                                menambahkan.
-                                            </td>
-                                        </tr>
-                                    @endforelse
-                                </tbody>
-                                @if ($group['list']->isNotEmpty())
-                                    <tfoot>
-                                        <tr class="bg-gray-50 border-t border-gray-200 font-semibold text-gray-700 text-xs">
-                                            <td class="px-3 py-2.5">Subtotal</td>
-                                            <td data-col="tanggal"></td>
-                                            @foreach ($simpleKomponen as $key => $label)
-                                                <td class="px-2 py-2.5 text-center total-{{ $key }} {{ in_array($key, $selectedKomponen) ? '' : 'hidden' }}"
-                                                    data-group="{{ $group['key'] }}" data-col="{{ $key }}">Rp 0</td>
-                                            @endforeach
-                                            <td class="px-2 py-2.5 text-center total-lumpsum {{ in_array('lumpsum', $selectedKomponen) ? '' : 'hidden' }}"
-                                                data-group="{{ $group['key'] }}" data-col="lumpsum">Rp 0</td>
-                                        </tr>
-                                    </tfoot>
-                                @endif
-                            </table>
+                                                    </td>
+                                                @endif
+
+                                                @foreach ($simpleKomponen as $key => $label)
+                                                    @if ($key === 'peng_riil')
+                                                        @php
+                                                            // ==== Peng. Riil mendukung multi-entry ====
+                                                            // Disimpan sebagai JSON array di kolom pivot `peng_riil_detail`,
+                                                            // tiap entry: {mode, value, rate_id, tujuan, keterangan}.
+                                                            $pengRiilDetailRaw = $pivot->peng_riil_detail ?? null;
+                                                            $pengRiilEntries = [];
+                                                            if ($pengRiilDetailRaw) {
+                                                                $decoded = is_string($pengRiilDetailRaw)
+                                                                    ? json_decode($pengRiilDetailRaw, true)
+                                                                    : $pengRiilDetailRaw;
+                                                                if (is_array($decoded)) {
+                                                                    $pengRiilEntries = $decoded;
+                                                                }
+                                                            }
+                                                            // Fallback: migrasikan data lama (single mode/value) jadi 1 entry
+                                                            if (empty($pengRiilEntries) && ($pivot->peng_riil ?? 0) > 0) {
+                                                                $oldMode = $pivot->peng_riil_mode ?? 'manual';
+                                                                $oldRateId = $pivot->peng_riil_rate_id ?? '';
+                                                                $pengRiilEntries = [
+                                                                    [
+                                                                        'mode' => $oldMode,
+                                                                        'value' => (int) ($pivot->peng_riil ?? 0),
+                                                                        'rate_id' => $oldRateId,
+                                                                        'tujuan' => $pengRiilRateNameById[$oldRateId] ?? '',
+                                                                        'keterangan' => '',
+                                                                    ]
+                                                                ];
+                                                            }
+                                                            $pengRiilTotal = collect($pengRiilEntries)->sum(fn($e) => (int) ($e['value'] ?? 0));
+                                                            $pengRiilCount = count($pengRiilEntries);
+                                                        @endphp
+                                                        <td class="px-2 py-2 {{ $colMin }} {{ in_array('peng_riil', $selectedKomponen) ? '' : 'hidden' }}"
+                                                            data-col="peng_riil">
+                                                            <button type="button"
+                                                                class="peng-riil-open-btn w-full border border-slate-200 bg-white rounded-lg px-2 py-2 text-xs text-slate-600 shadow-sm hover:bg-slate-50 {{ $ac['hoverBtn'] }} transition text-center"
+                                                                data-pegawai-id="{{ $p->id }}" data-nama="{{ $nama }}"
+                                                                data-detail='{{ json_encode($pengRiilEntries, JSON_UNESCAPED_UNICODE) }}'>
+                                                                <span class="peng-riil-display font-semibold text-slate-700 block">
+                                                                    {{ $pengRiilTotal ? 'Rp ' . number_format($pengRiilTotal) : 'Isi Peng. Riil' }}
+                                                                </span>
+                                                                <span class="peng-riil-sub block text-[11px] text-slate-400">
+                                                                    @if ($pengRiilCount > 1)
+                                                                        {{ $pengRiilCount }} item
+                                                                    @elseif ($pengRiilCount === 1)
+                                                                        {{ $pengRiilEntries[0]['mode'] === 'sbm' ? 'SBM' : 'Manual' }}
+                                                                    @endif
+                                                                </span>
+                                                            </button>
+
+                                                            <input type="hidden" class="col-peng_riil" name="peng_riil[{{ $p->id }}]"
+                                                                data-group="{{ $group['key'] }}" value="{{ $pengRiilTotal }}">
+                                                            <input type="hidden" class="peng-riil-detail-field"
+                                                                name="peng_riil_detail[{{ $p->id }}]"
+                                                                value='{{ json_encode($pengRiilEntries, JSON_UNESCAPED_UNICODE) }}'>
+                                                        </td>
+                                                    @else
+                                                        <td class="px-2 py-2 {{ $colMin }} {{ in_array($key, $selectedKomponen) ? '' : 'hidden' }}"
+                                                            data-col="{{ $key }}">
+                                                            <input type="text" inputmode="numeric" name="{{ $key }}[{{ $p->id }}]"
+                                                                placeholder="0"
+                                                                class="rupiah-input col-{{ $key }} w-full {{ $inputBase }} px-2 py-2 text-sm tabular-nums {{ $ac['focus'] }}"
+                                                                data-group="{{ $group['key'] }}"
+                                                                value="{{ $cleanNum($pivot->{$key} ?? null) }}">
+                                                        </td>
+                                                    @endif
+                                                @endforeach
+
+                                                @if ($multiTujuan)
+                                                    <td class="px-2 py-2 {{ $colMinLumpsum }} {{ in_array('lumpsum', $selectedKomponen) ? '' : 'hidden' }}"
+                                                        data-col="lumpsum">
+                                                        <div class="space-y-2">
+                                                            @foreach ($legsAgenda as $leg)
+                                                                @php
+                                                                    $legPivot = $leg->pegawai->firstWhere('id', $p->id)?->pivot;
+                                                                    $legRatesView = $ratesPerLeg[$leg->id] ?? [];
+                                                                    // Belum pernah diisi: jenis UH aktif pertama langsung diisi sebesar lama tujuan ini
+                                                                    $legAdaHari = collect($uhFieldMap)->contains(
+                                                                        fn($f) => (int) ($legPivot->{$f['hari']} ?? 0) > 0
+                                                                    );
+                                                                    $uhPertama = collect($selectedUh)->first(fn($k) => isset($uhFieldMap[$k]));
+                                                                @endphp
+                                                                <div class="leg-uh rounded-xl border border-slate-200 bg-slate-50/70 p-2 space-y-1.5 {{ ($ikutLeg[$leg->id] ?? false) ? '' : 'hidden' }}"
+                                                                    data-leg-block="{{ $leg->id }}">
+                                                                    <div class="text-xs font-semibold text-slate-700">
+                                                                        {{ $leg->namaSingkat() }} · {{ $leg->lamaHari() }} hari
+                                                                    </div>
+                                                                    @foreach ($uhFieldMap as $uhKey => $f)
+                                                                        @php
+                                                                            $hariDefault = $legAdaHari
+                                                                                ? ($legPivot->{$f['hari']} ?? '')
+                                                                                : ($uhKey === $uhPertama ? $leg->lamaHari() : '');
+                                                                            $hariNilai = old("uh_leg.{$p->id}.{$leg->id}.{$f['hari']}", $hariDefault);
+                                                                        @endphp
+                                                                        <div class="{{ in_array($uhKey, $selectedUh) ? '' : 'hidden' }}"
+                                                                            data-uh="{{ $uhKey }}">
+                                                                            <div class="text-[11px] font-medium text-slate-500 leading-tight">{{ $f['label'] }}</div>
+                                                                            <div class="flex items-center gap-1">
+                                                                                <input type="text" inputmode="numeric"
+                                                                                    name="uh_leg[{{ $p->id }}][{{ $leg->id }}][{{ $f['hari'] }}]"
+                                                                                    placeholder="hr"
+                                                                                    class="hari-input w-11 flex-shrink-0 {{ $inputBase }} px-1 py-1.5 text-xs {{ $ac['focus'] }}"
+                                                                                    data-group="{{ $group['key'] }}"
+                                                                                    value="{{ $hariNilai }}">
+                                                                                <span class="text-xs text-slate-300 flex-shrink-0">×</span>
+                                                                                <input type="text" inputmode="numeric" readonly
+                                                                                    class="rupiah-input w-full border border-slate-200 bg-slate-50 rounded-lg px-1.5 py-1.5 text-center text-xs text-slate-500 cursor-not-allowed outline-none tabular-nums"
+                                                                                    data-group="{{ $group['key'] }}"
+                                                                                    title="Dipatok dari SBM sesuai tujuan {{ $leg->namaSingkat() }}"
+                                                                                    value="{{ $legRatesView[$uhKey] ?? 0 }}">
+                                                                            </div>
+                                                                        </div>
+                                                                    @endforeach
+                                                                </div>
+                                                            @endforeach
+                                                            <div class="text-xs text-slate-500 text-right pt-1.5 border-t border-slate-100">
+                                                                Total: <span class="row-lumpsum-total font-semibold text-slate-900 tabular-nums">Rp
+                                                                    {{ number_format($lumpsumAwal) }}</span>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                @else
+                                                    <td class="px-2 py-2 {{ $colMinLumpsum }} {{ in_array('lumpsum', $selectedKomponen) ? '' : 'hidden' }}"
+                                                        data-col="lumpsum">
+                                                        <div class="space-y-1">
+                                                            <div class="flex items-center justify-between gap-1 text-[11px]">
+                                                                <span class="uh-mode-label text-slate-400">Otomatis dari tanggal</span>
+                                                                <button type="button"
+                                                                    class="uh-auto-btn hidden {{ $ac['link'] }} font-medium hover:underline">↺
+                                                                    Otomatis</button>
+                                                            </div>
+                                                            @foreach ($uhFieldMap as $uhKey => $f)
+                                                                <div class="{{ in_array($uhKey, $selectedUh) ? '' : 'hidden' }}"
+                                                                    data-uh="{{ $uhKey }}">
+                                                                    <div class="text-[11px] font-medium text-slate-500 leading-tight">{{ $f['label'] }}
+                                                                    </div>
+                                                                    <div class="flex items-center gap-1">
+                                                                        <input type="text" inputmode="numeric"
+                                                                            name="{{ $f['hari'] }}[{{ $p->id }}]" placeholder="hr"
+                                                                            class="hari-input col-{{ $f['hari'] }} w-11 flex-shrink-0 {{ $inputBase }} px-1 py-1.5 text-xs {{ $ac['focus'] }}"
+                                                                            data-group="{{ $group['key'] }}"
+                                                                            value="{{ $pivot->{$f['hari']} ?? '' }}">
+                                                                        <span class="text-xs text-slate-300 flex-shrink-0">×</span>
+                                                                        <input type="text" inputmode="numeric" readonly
+                                                                            name="{{ $f['rate'] }}[{{ $p->id }}]" placeholder="0"
+                                                                            class="rupiah-input col-{{ $f['rate'] }} w-full border border-slate-200 bg-slate-50 rounded-lg px-1.5 py-1.5 text-center text-xs text-slate-500 cursor-not-allowed outline-none tabular-nums"
+                                                                            data-group="{{ $group['key'] }}"
+                                                                            title="Dipatok dari SBM sesuai tujuan agenda"
+                                                                            value="{{ $uhRates[$uhKey] }}">
+                                                                    </div>
+                                                                </div>
+                                                            @endforeach
+                                                            <div
+                                                                class="text-xs text-slate-500 text-right pt-1.5 border-t border-slate-100">
+                                                                Total: <span class="row-lumpsum-total font-semibold text-slate-900 tabular-nums">Rp
+                                                                    {{ number_format($lumpsumAwal) }}</span>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                @endif
+                                            </tr>
+                                        @empty
+                                            <tr>
+                                                <td colspan="100%" class="cell-empty px-4 py-6 text-center text-slate-400">
+                                                    Belum ada peserta di kategori ini. Kembali ke halaman "Buat Agenda" untuk
+                                                    menambahkan.
+                                                </td>
+                                            </tr>
+                                        @endforelse
+                                    </tbody>
+                                    @if ($group['list']->isNotEmpty())
+                                        <tfoot>
+                                            <tr class="bg-slate-50 border-t-2 border-slate-200 font-semibold text-slate-900 text-sm tabular-nums">
+                                                <td class="px-3 py-3 bg-slate-50 lg:bg-transparent {{ $firstColSticky }}">Subtotal</td>
+                                                <td class="{{ $colMinTanggal }}" data-col="tanggal"></td>
+                                                @foreach ($simpleKomponen as $key => $label)
+                                                    <td class="px-2 py-3 text-center {{ $colMin }} total-{{ $key }} {{ in_array($key, $selectedKomponen) ? '' : 'hidden' }}"
+                                                        data-group="{{ $group['key'] }}" data-col="{{ $key }}">Rp 0</td>
+                                                @endforeach
+                                                <td class="px-2 py-3 text-center {{ $colMinLumpsum }} total-lumpsum {{ in_array('lumpsum', $selectedKomponen) ? '' : 'hidden' }}"
+                                                    data-group="{{ $group['key'] }}" data-col="lumpsum">Rp 0</td>
+                                            </tr>
+                                        </tfoot>
+                                    @endif
+                                </table>
+                            </div>
+                            @if ($group['list']->count() > 1)
+                                <div class="px-4 sm:px-5 py-2.5 border-t border-slate-100 bg-slate-50/60 text-xs text-slate-500">
+                                    Tips: salin satu kolom dari Excel, lalu tempel di baris pertama. Isinya otomatis turun ke baris di bawahnya.
+                                </div>
+                            @endif
                         </div>
-                    </div>
                 @endforeach
 
-                <div class="sticky bottom-4 flex justify-end">
-                    <button type="submit"
-                        class="w-full sm:w-auto justify-center inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium px-5 py-2.5 rounded-lg shadow-lg shadow-blue-600/25 transition">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
-                            stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                        {{ empty($agenda->mak) ? 'Simpan & Lanjut ke Anggaran' : 'Simpan Peserta' }}
-                    </button>
+                <div class="sticky bottom-4 z-10">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-slate-200 bg-white/90 backdrop-blur px-4 py-3 shadow-lg shadow-slate-900/5">
+                        <p class="hidden sm:block text-sm text-slate-500">Periksa kembali rincian biaya sebelum menyimpan.</p>
+                        <button type="submit"
+                            class="w-full sm:w-auto justify-center inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium px-5 py-2.5 rounded-xl shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                            {{ empty($agenda->mak) ? 'Simpan & Lanjut ke Anggaran' : 'Simpan Peserta' }}
+                        </button>
+                    </div>
                 </div>
 
                 {{-- Popup Peng. Riil — satu modal dipakai bareng buat semua baris peserta.
                 Mendukung banyak entry sekaligus (tombol "+ Tambah"), tiap entry bisa
                 Manual atau Sesuai SBM sendiri-sendiri. --}}
                 <div id="peng-riil-modal"
-                    class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-                    <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 space-y-4 max-h-[90vh] overflow-y-auto"
+                    class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+                    <div class="bg-white rounded-2xl shadow-2xl ring-1 ring-slate-900/5 w-full max-w-md p-5 space-y-4 max-h-[90vh] overflow-y-auto"
                         onclick="event.stopPropagation()">
-                        <div class="flex items-center justify-between">
-                            <h3 class="font-semibold text-gray-800">Isi Peng. Riil</h3>
+                        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                            <h3 class="font-semibold text-slate-800">Isi Peng. Riil</h3>
                             <button type="button" id="peng-riil-modal-close"
-                                class="text-gray-400 hover:text-gray-600 text-xl leading-none px-2 -mr-2">&times;</button>
+                                class="text-slate-400 hover:text-slate-600 text-xl leading-none px-2 -mr-2">&times;</button>
                         </div>
-                        <p class="text-xs text-gray-500" id="peng-riil-modal-nama"></p>
+                        <p class="text-xs text-slate-500" id="peng-riil-modal-nama"></p>
 
                         <div id="peng-riil-modal-entries" class="space-y-3"></div>
 
@@ -803,23 +689,23 @@
                             + Tambah
                         </button>
 
-                        <div class="text-xs text-gray-600 text-right pt-1 border-t border-gray-100">
-                            Total: <span id="peng-riil-modal-total" class="font-semibold text-gray-800">Rp 0</span>
+                        <div class="text-xs text-slate-600 text-right pt-1 border-t border-slate-100">
+                            Total: <span id="peng-riil-modal-total" class="font-semibold text-slate-800">Rp 0</span>
                         </div>
 
                         <div class="flex justify-end gap-2 pt-2">
                             <button type="button" id="peng-riil-modal-cancel"
-                                class="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition">Batal</button>
+                                class="px-4 py-2 text-sm rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition">Batal</button>
                             <button type="button" id="peng-riil-modal-save"
-                                class="px-4 py-2 text-sm rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition">Simpan</button>
+                                class="px-4 py-2 text-sm font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">Simpan</button>
                         </div>
                     </div>
 
                     {{-- Template satu baris entry Peng. Riil, di-clone tiap klik "+ Tambah" --}}
                     <template id="peng-riil-entry-template">
-                        <div class="peng-riil-entry border border-gray-200 rounded-lg p-3 space-y-2.5 relative">
+                        <div class="peng-riil-entry border border-slate-200 bg-slate-50/60 rounded-xl p-3 space-y-2.5 relative">
                             <button type="button"
-                                class="peng-riil-entry-remove absolute top-1.5 right-1.5 text-gray-300 hover:text-red-500 text-lg sm:text-sm leading-none w-7 h-7 sm:w-5 sm:h-5 flex items-center justify-center">&times;</button>
+                                class="peng-riil-entry-remove absolute top-1.5 right-1.5 text-slate-300 hover:text-red-500 text-lg sm:text-sm leading-none w-7 h-7 sm:w-5 sm:h-5 flex items-center justify-center">&times;</button>
 
                             <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs pr-7">
                                 <label class="inline-flex items-center gap-1.5 cursor-pointer">
@@ -833,15 +719,15 @@
                             </div>
 
                             <div class="entry-manual-section">
-                                <label class="block text-[11px] font-semibold text-gray-500 mb-1">Nominal</label>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Nominal</label>
                                 <input type="text" inputmode="numeric" placeholder="0"
-                                    class="entry-manual-input w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none transition">
+                                    class="entry-manual-input w-full border border-slate-200 rounded-lg bg-white px-3 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/25 outline-none transition">
                             </div>
 
                             <div class="entry-sbm-section hidden">
-                                <label class="block text-[11px] font-semibold text-gray-500 mb-1">Tujuan</label>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Tujuan</label>
                                 <select
-                                    class="entry-sbm-select w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none transition">
+                                    class="entry-sbm-select w-full border border-slate-200 rounded-lg bg-white px-3 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/25 outline-none transition">
                                     <option value="">Pilih tujuan</option>
                                     @foreach ($pengRiilRates as $kategori => $rates)
                                         <optgroup
@@ -855,16 +741,16 @@
                                         </optgroup>
                                     @endforeach
                                 </select>
-                                <p class="text-[11px] text-gray-500 mt-1.5">
+                                <p class="text-[11px] text-slate-500 mt-1.5">
                                     Rate PP (2x satu arah): <span
-                                        class="entry-sbm-preview font-semibold text-gray-700">Rp 0</span>
+                                        class="entry-sbm-preview font-semibold text-slate-700">Rp 0</span>
                                 </p>
                             </div>
 
                             <div>
-                                <label class="block text-[11px] font-semibold text-gray-500 mb-1">Keterangan</label>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Keterangan</label>
                                 <input type="text" placeholder="mis. Transport Jakarta – Kab. Bogor PP"
-                                    class="entry-keterangan-input w-full border border-gray-200 rounded-lg px-3 py-2 text-xs focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none transition">
+                                    class="entry-keterangan-input w-full border border-slate-200 rounded-lg px-3 py-2 text-xs focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none transition">
                             </div>
                         </div>
                     </template>
@@ -1392,15 +1278,31 @@
             updateRowLumpsumDisplay(row);
         }
 
-        function tandaiTombol(btn, teks, kelas) {
+        // Warna sementara tombol "Isi semua" setelah diklik (selesai / peringatan).
+        // Warna asli tombol disimpan di atribut data-warna, jadi bisa dilepas lalu dikembalikan.
+        const WARNA_TOMBOL = {
+            done: 'bg-green-100 border-green-300 text-green-700',
+            warn: 'bg-amber-100 border-amber-300 text-amber-700',
+        };
+
+        function kelasList(str) {
+            return String(str || '').split(' ').filter(Boolean);
+        }
+
+        function tandaiTombol(btn, teks, status) {
             if (!btn.dataset.teksAsli) btn.dataset.teksAsli = btn.textContent.trim();
+            const warnaAsli = kelasList(btn.dataset.warna);
+            const warnaBaru = kelasList(WARNA_TOMBOL[status]);
+
             btn.textContent = teks;
-            btn.classList.remove('is-done', 'is-warn');
-            btn.classList.add(kelas);
+            btn.classList.remove(...warnaAsli, ...kelasList(WARNA_TOMBOL.done), ...kelasList(WARNA_TOMBOL.warn));
+            btn.classList.add(...warnaBaru);
+
             clearTimeout(btn._isiTimer);
             btn._isiTimer = setTimeout(function () {
                 btn.textContent = btn.dataset.teksAsli;
-                btn.classList.remove('is-done', 'is-warn');
+                btn.classList.remove(...warnaBaru);
+                btn.classList.add(...warnaAsli);
             }, 1400);
         }
 
@@ -1470,13 +1372,13 @@
                     if (e.key !== 'Enter') return;
                     e.preventDefault();
                     const td = input.closest('td');
-                    const btn = td ? td.querySelector('.isi-btn:not(.isi-btn-ghost)') : null;
+                    const btn = td ? td.querySelector('[data-isi]:not([data-isi="hari-auto"])') : null;
                     if (btn) btn.click();
                 });
             });
 
             fill.addEventListener('click', function (e) {
-                const btn = e.target.closest('.isi-btn');
+                const btn = e.target.closest('[data-isi]');
                 if (!btn) return;
                 // Berlaku untuk semua peserta di kedua grup
                 const rows = Array.from(document.querySelectorAll('tr.peserta-row'));
@@ -1488,7 +1390,7 @@
                 } else if (aksi === 'tanggal') {
                     let m = fill.querySelector('.isi-mulai').value;
                     let s = fill.querySelector('.isi-selesai').value;
-                    if (!m || !s) { tandaiTombol(btn, 'Isi tanggal dulu', 'is-warn'); return; }
+                    if (!m || !s) { tandaiTombol(btn, 'Isi tanggal dulu', 'warn'); return; }
                     if (m > s) { const t = m; m = s; s = t; }
                     rows.forEach(function (r) {
                         const rm = r.querySelector('.tgl-mulai'), rs = r.querySelector('.tgl-selesai');
@@ -1501,7 +1403,7 @@
                 } else if (aksi === 'simple') {
                     const key = btn.dataset.key;
                     const src = fill.querySelector('.isi-rupiah[data-key="' + key + '"]');
-                    if (!src || onlyDigits(src.value) === '') { tandaiTombol(btn, 'Isi angka dulu', 'is-warn'); return; }
+                    if (!src || onlyDigits(src.value) === '') { tandaiTombol(btn, 'Isi angka dulu', 'warn'); return; }
                     const nilai = formatRupiah(src.value);
                     rows.forEach(function (r) {
                         const inp = r.querySelector('input.col-' + key);
@@ -1510,7 +1412,7 @@
                 } else if (aksi === 'peng_riil') {
                     const detail = rows[0].querySelector('.peng-riil-detail-field');
                     if (!detail || detail.value === '[]' || detail.value === '') {
-                        tandaiTombol(btn, 'Isi baris 1 dulu', 'is-warn');
+                        tandaiTombol(btn, 'Isi baris 1 dulu', 'warn');
                         return;
                     }
                     rows.slice(1).forEach(function (r) { setPengRiil(r, detail.value); });
@@ -1518,7 +1420,7 @@
                     const aktif = Array.from(fill.querySelectorAll('[data-uh]'))
                         .filter(function (el) { return !el.classList.contains('hidden'); });
                     const adaIsi = aktif.some(function (el) { return onlyDigits(el.querySelector('.isi-hari').value) !== ''; });
-                    if (!adaIsi) { tandaiTombol(btn, 'Isi jumlah hari dulu', 'is-warn'); return; }
+                    if (!adaIsi) { tandaiTombol(btn, 'Isi jumlah hari dulu', 'warn'); return; }
                     rows.forEach(function (r) {
                         aktif.forEach(function (el) {
                             const src = el.querySelector('.isi-hari');
@@ -1535,7 +1437,7 @@
                 }
 
                 ['pns', 'nonpns'].forEach(recalcTotals);
-                tandaiTombol(btn, '✓ Diterapkan ke ' + rows.length + ' orang', 'is-done');
+                tandaiTombol(btn, '✓ Diterapkan ke ' + rows.length + ' orang', 'done');
             });
         });
 
