@@ -21,11 +21,18 @@ return [
     // AI gratis untuk ringkasan rapat (Google AI Studio). Isi GEMINI_API_KEY di .env
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
-        'model' => env('GEMINI_MODEL', 'gemini-3.8-flash'),
+        'model' => env('GEMINI_MODEL', 'gemini-4-hydrogen'),
         'revision' => env('GEMINI_API_REVISION', '2026-05-20'),
-        // Model cadangan (pisah koma) kalau model utama sibuk/kuota habis
-        'model_cadangan' => env('GEMINI_MODEL_CADANGAN', 'gemini-4-hydrogen'),
+        // Model cadangan (pisah koma) kalau model utama sibuk/kuota habis.
+        // Urutkan dari yang jatah gratisnya paling besar (cek AI Studio > Rate Limit).
+        'model_cadangan' => env('GEMINI_MODEL_CADANGAN', 'gemini-3.8-flash,gemini-3.5-flash-lite'),
         'ca_bundle' => env('GEMINI_CA_BUNDLE'), // opsional: path cacert.pem
+    ],
+
+    // Cadangan terakhir khusus ringkasan teks (gratis). Isi GROQ_API_KEY di .env
+    'groq' => [
+        'key' => env('GROQ_API_KEY'),
+        'model' => env('GROQ_MODEL', 'openai/gpt-oss-20b'),
     ],
 
     'resend' => [

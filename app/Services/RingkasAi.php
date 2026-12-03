@@ -14,6 +14,8 @@ use Throwable;
  * Ringkasan hasil kegiatan/rapat memakai AI gratis (Google Gemini lewat Google AI Studio).
  * Pasang di .env:  GEMINI_API_KEY=...   (buat di https://aistudio.google.com/apikey, gratis)
  * Opsional:        GEMINI_MODEL=gemini-4-hydrogen
+ *                  GEMINI_MODEL_CADANGAN=gemini-3.8-flash,gemini-3.5-flash-lite
+ * Cadangan terakhir (khusus teks): Groq -> GROQ_API_KEY=... (https://console.groq.com/keys)
  * Sumber teks: laporan disposisi yang sudah selesai + teks PDF lampiran laporan.
  * Untuk prototipe, isi yang dikirim ke AI dibatasi supaya hemat kuota.
  */
@@ -27,10 +29,16 @@ class RingkasAi
         return (string) config('services.gemini.key') !== '';
     }
 
+    /** Groq dipakai sebagai cadangan khusus untuk ringkasan teks (tidak untuk baca PDF/foto). */
+    public static function siapGroq(): bool
+    {
+        return (string) config('services.groq.key') !== '';
+    }
+
     /** Buat ringkasan, simpan ke kolom isi. Melempar RuntimeException kalau gagal. */
     public static function ringkas(KinerjaRingkasan $ringkasan): string
     {
-        if (!self::siap()) {
+        if (!self::siap() && !self::siapGroq()) {
             throw new RuntimeException('API key AI belum dipasang. Isi GEMINI_API_KEY di file .env.');
         }
 
@@ -48,11 +56,39 @@ class RingkasAi
             . "Format:\n1. Ringkasan umum (2-4 kalimat).\n2. Poin utama per kegiatan (bullet, sebut tanggal dan hasilnya).\n"
             . "3. Tindak lanjut / catatan penting (jika ada).\n\nBAHAN:\n" . $bahan;
 
-        $teks = self::panggil([['type' => 'text', 'text' => $prompt]]);
+        $teks = self::ringkasTeks($prompt);
 
         $ringkasan->update(['isi' => $teks]);
 
         return $teks;
+    }
+
+    /**
+     * Coba Gemini dulu (termasuk model cadangannya). Kalau tetap gagal dan GROQ_API_KEY terisi,
+     * pakai Groq. Kalau semuanya gagal, tampilkan pesan error Gemini yang asli.
+     */
+    private static function ringkasTeks(string $prompt): string
+    {
+        $galat = null;
+
+        if (self::siap()) {
+            try {
+                return self::panggil([['type' => 'text', 'text' => $prompt]]);
+            } catch (RuntimeException $e) {
+                $galat = $e;
+                \Illuminate\Support\Facades\Log::warning('Gemini gagal: ' . mb_substr($e->getMessage(), 0, 200));
+            }
+        }
+
+        if (self::siapGroq()) {
+            try {
+                return self::panggilGroq($prompt);
+            } catch (Throwable $g) {
+                \Illuminate\Support\Facades\Log::warning('Groq gagal: ' . mb_substr($g->getMessage(), 0, 200));
+            }
+        }
+
+        throw $galat ?? new RuntimeException('Layanan AI tidak dapat dihubungi. Coba lagi sebentar.');
     }
 
     private static function susunBahan(Collection $surat): string
@@ -128,7 +164,7 @@ class RingkasAi
 
     private static function panggil(array $parts): string
     {
-        $utama = config('services.gemini.model') ?: 'gemini-3.8-flash';
+        $utama = config('services.gemini.model') ?: 'gemini-4-hydrogen';
         // Model cadangan (dipisah koma) dipakai kalau model utama sibuk (503) / kuotanya habis (429) / tidak ada (404)
         $cadangan = array_filter(array_map('trim', explode(',', (string) config('services.gemini.model_cadangan'))));
         $daftar = array_values(array_unique(array_merge([$utama], $cadangan)));
@@ -164,6 +200,7 @@ class RingkasAi
                     throw $e;
                 }
 
+                // 429 = kuota model ini habis, mengulang tidak ada gunanya: langsung ke model berikutnya
                 if (!in_array($res->status(), [500, 502, 503, 504], true) || $coba === 3) {
                     break;
                 }
@@ -182,10 +219,10 @@ class RingkasAi
         \Illuminate\Support\Facades\Log::info('Gemini: model ' . $model . ' status ' . $res->status() . ($res->successful() ? '' : ' body ' . mb_substr($res->body(), 0, 400)));
 
         if ($res->status() === 429) {
-            throw new RuntimeException('Kuota gratis AI sedang habis. Coba lagi beberapa menit lagi.');
+            throw new RuntimeException('Kuota harian AI gratis sudah habis. Coba lagi nanti atau besok.');
         }
         if ($res->status() === 404) {
-            throw new RuntimeException('Model AI "' . $model . '" tidak ditemukan. Periksa GEMINI_MODEL di .env (mis. gemini-4-hydrogen), lalu php artisan config:clear.');
+            throw new RuntimeException('Model AI "' . $model . '" tidak ditemukan. Periksa GEMINI_MODEL di .env, lalu php artisan config:clear.');
         }
         if (in_array($res->status(), [400, 401, 403], true)) {
             throw new RuntimeException('Permintaan ke AI ditolak (' . $res->status() . '): ' . mb_substr((string) data_get($res->json(), 'error.message', 'periksa GEMINI_API_KEY / GEMINI_MODEL'), 0, 200));
@@ -251,5 +288,43 @@ class RingkasAi
                 ?? ('Tidak bisa menghubungi layanan AI.' . (config('app.debug') ? ' Detail: ' . mb_substr($msg, 0, 300) : ' Coba lagi sebentar.'))
             );
         }
+    }
+
+    /** Cadangan terakhir untuk ringkasan teks lewat Groq (API kompatibel OpenAI). */
+    private static function panggilGroq(string $prompt): string
+    {
+        $opsi = [];
+        $ca = config('services.gemini.ca_bundle');
+        if (!$ca || !is_file($ca)) {
+            $ca = is_file(storage_path('app/cacert.pem')) ? storage_path('app/cacert.pem') : null;
+        }
+        if ($ca) {
+            $opsi['verify'] = $ca;
+        }
+
+        $res = Http::connectTimeout(15)->timeout(60)
+            ->withOptions($opsi)
+            ->withToken((string) config('services.groq.key'))
+            ->post('https://api.groq.com/openai/v1/chat/completions', [
+                'model' => config('services.groq.model') ?: 'openai/gpt-oss-20b',
+                'messages' => [['role' => 'user', 'content' => $prompt]],
+                'temperature' => 0.3,
+                // Model gpt-oss "berpikir" dulu; jatah token harus cukup untuk berpikir + jawaban
+                'max_completion_tokens' => 4000,
+                'reasoning_effort' => 'low',
+            ]);
+
+        \Illuminate\Support\Facades\Log::info('Groq: status ' . $res->status() . ($res->successful() ? '' : ' body ' . mb_substr($res->body(), 0, 400)));
+
+        if (!$res->successful()) {
+            throw new RuntimeException('Groq gagal merespons (kode ' . $res->status() . ').');
+        }
+
+        $teks = trim((string) data_get($res->json(), 'choices.0.message.content', ''));
+        if ($teks === '') {
+            throw new RuntimeException('Groq tidak mengembalikan ringkasan.');
+        }
+
+        return $teks;
     }
 }
