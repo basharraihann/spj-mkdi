@@ -329,9 +329,8 @@ Route::middleware('auth')->group(function () {
         ->name('anggaran.pemetaan')
         ->group(function () {
             Route::get('/', 'index');
-            Route::post('/', 'store')->name('.store');
-            Route::put('{pemetaan}', 'update')->name('.update');
-            Route::delete('{pemetaan}', 'destroy')->name('.destroy');
+            Route::get('template', 'template')->name('.template');
+            Route::post('upload', 'upload')->name('.upload');
         });
 
     /*

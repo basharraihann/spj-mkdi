@@ -140,23 +140,13 @@
             </div>
         @endif
 
-        <datalist id="dl-unit">
-            @foreach ($units as $u)
-            <option value="{{ $u }}">@endforeach
-        </datalist>
-
-        <datalist id="dl-induk">
-            @foreach ($induks as $u)
-            <option value="{{ $u }}">@endforeach
-        </datalist>
-
         {{-- ===== Belum dipetakan ===== --}}
         @if ($unmapped->isNotEmpty())
             <div class="card overflow-hidden" style="box-shadow:0 0 0 1px rgb(253 230 138), 0 1px 2px rgb(15 23 42 / .04)">
                 <div class="px-5 py-3 bg-amber-50 border-b border-amber-200 text-sm text-amber-900">
                     <b>{{ $unmapped->count() }} baris belum dipetakan</b> di upload aktif ({{ $upload->periode ?? '' }}).
-                    <span class="text-xs text-amber-700">RO yang dipecah per komponen/subkomponen tampil per kode, dan
-                        aturannya disimpan per kode itu.</span>
+                    <span class="text-xs text-amber-700">Isi unitnya lewat template: klik "Unduh template" (baris ini sudah
+                        ikut, berwarna kuning), isi kolom Unit Kerja, lalu unggah kembali.</span>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-sm">
@@ -167,7 +157,6 @@
                                 <th class="text-left px-3 py-2.5 font-semibold">Komponen / Sub</th>
                                 <th class="text-left px-3 py-2.5 font-semibold">Uraian</th>
                                 <th class="text-right px-3 py-2.5 font-semibold">Pagu</th>
-                                <th class="text-left px-4 py-2.5 font-semibold">Pilih unit</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
@@ -182,29 +171,6 @@
                                     </td>
                                     <td class="px-3 py-2">{{ $r->ro_uraian }}</td>
                                     <td class="px-3 py-2 text-right tabular-nums">{{ number_format($r->pagu, 0, ',', '.') }}
-                                    </td>
-                                    <td class="px-4 py-2">
-                                        <form method="POST" action="{{ route('anggaran.pemetaan.store') }}"
-                                            class="flex flex-wrap items-center gap-2">
-                                            @csrf
-                                            <input type="hidden" name="ro_kode" value="{{ $r->ro_kode }}">
-                                            @if ($r->level === 'sub')
-                                                <input type="hidden" name="sub_kode" value="{{ $r->sub_kode }}">
-                                            @elseif ($r->level === 'komp')
-                                                <input type="hidden" name="komp_kode" value="{{ $r->komp_kode }}">
-                                            @endif
-                                            <input name="unit" list="dl-unit" required placeholder="Unit kerja"
-                                                class="{{ $inp }} !w-44">
-                                            <input name="induk" list="dl-induk" placeholder="Induk (otomatis)"
-                                                class="{{ $inp }} !w-32">
-                                            @unless ($r->level)
-                                                <label class="flex items-center gap-1 text-xs text-slate-500">
-                                                    <input type="checkbox" name="keg_kode" value="{{ $r->keg_kode }}"
-                                                        class="rounded border-slate-300"> hanya {{ $r->keg_kode }}
-                                                </label>
-                                            @endunless
-                                            <button class="{{ $btn }}">Simpan</button>
-                                        </form>
                                     </td>
                                 </tr>
                             @endforeach
@@ -236,30 +202,44 @@
             @endif
 
             <div class="mt-5 border-t border-slate-100 pt-5">
-                <h3 class="text-sm font-semibold text-slate-800 mb-1">Tambah / ubah aturan</h3>
-                <p class="text-xs text-slate-500 mb-4">Kosongkan kolom yang tidak perlu. Kalau kuncinya sudah ada,
-                    unitnya diperbarui. Contoh: RO <span class="font-mono">EBA.962</span> + SubKomponen <span
-                        class="font-mono">962.0P</span>. Kegiatan otomatis dikosongkan bila Komponen/SubKomponen diisi.
-                    Induk dikosongkan = otomatis dari akhiran nama unit (D1-D4), atau unit itu sendiri.</p>
-                <form method="POST" action="{{ route('anggaran.pemetaan.store') }}"
-                    class="grid grid-cols-2 lg:grid-cols-7 gap-3 items-end">
-                    @csrf
-                    <div><label class="block text-xs text-slate-500 mb-1 font-medium">Kegiatan</label><input
-                            name="keg_kode" placeholder="CL.7458" class="{{ $inp }}"></div>
-                    <div><label class="block text-xs text-slate-500 mb-1 font-medium">RO <span
-                                class="text-red-500">*</span></label><input name="ro_kode" required
-                            placeholder="ABR.001" class="{{ $inp }}"></div>
-                    <div><label class="block text-xs text-slate-500 mb-1 font-medium">Komponen</label><input
-                            name="komp_kode" placeholder="001" class="{{ $inp }}"></div>
-                    <div><label class="block text-xs text-slate-500 mb-1 font-medium">SubKomponen</label><input
-                            name="sub_kode" placeholder="962.0A" class="{{ $inp }}"></div>
-                    <div><label class="block text-xs text-slate-500 mb-1 font-medium">Unit kerja <span
-                                class="text-red-500">*</span></label><input name="unit" list="dl-unit" required
-                            placeholder="Asdep 1 D1 / BIRO UHM" class="{{ $inp }}"></div>
-                    <div><label class="block text-xs text-slate-500 mb-1 font-medium">Induk</label><input name="induk"
-                            list="dl-induk" placeholder="D1 (otomatis)" class="{{ $inp }}"></div>
-                    <div><button class="{{ $btn }} w-full">Simpan</button></div>
-                </form>
+                <h3 class="text-sm font-semibold text-slate-800 mb-1">Perbarui lewat template Excel</h3>
+                <p class="text-xs text-slate-500 mb-4">Kalau ada perubahan RO atau anggaran: unduh template (sudah berisi
+                    semua aturan sekarang + kode yang belum dipetakan), ubah di Excel, lalu unggah kembali. Aturan paling
+                    spesifik menang: SubKomponen, Komponen, Kegiatan + RO, lalu RO saja.</p>
+
+                @if (session('galat_pemetaan'))
+                    <div class="mb-4 whitespace-pre-line rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('galat_pemetaan') }}</div>
+                @endif
+
+                <div class="grid gap-4 lg:grid-cols-[auto_1fr]">
+                    <div class="space-y-3 lg:w-72">
+                        <a href="{{ route('anggaran.pemetaan.template') }}" class="{{ $btnLite }} !px-4 !py-2.5 !text-sm gap-2 shadow-sm w-full">
+                            <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+                            Unduh template (.xlsx)
+                        </a>
+                        <p class="text-[11px] leading-snug text-slate-500">Dibuat dari FA Detail yang aktif di Realisasi Anggaran{{ $upload ? ' (' . ($upload->periode ?? '') . ')' : '' }}.</p>
+                    </div>
+
+                    <form method="POST" action="{{ route('anggaran.pemetaan.upload') }}" enctype="multipart/form-data" id="form-upload-pemetaan"
+                        class="rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-4 space-y-3">
+                        @csrf
+                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+                            <input type="file" name="file" accept=".xlsx" required
+                                class="block w-full min-w-0 text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-blue-700 hover:file:bg-blue-100">
+                            <button type="submit" class="{{ $btn }} shrink-0">Unggah &amp; terapkan</button>
+                        </div>
+                        <div class="flex flex-col gap-2 text-sm text-slate-600 sm:flex-row sm:gap-6">
+                            <label class="flex items-start gap-2">
+                                <input type="radio" name="mode" value="ganti" checked class="mt-1">
+                                <span><b>Samakan dengan file</b><br><span class="text-xs text-slate-500">Aturan yang tidak ada di file ikut dihapus.</span></span>
+                            </label>
+                            <label class="flex items-start gap-2">
+                                <input type="radio" name="mode" value="tambah" class="mt-1">
+                                <span><b>Tambah / perbarui saja</b><br><span class="text-xs text-slate-500">Tidak menghapus aturan yang sudah ada.</span></span>
+                            </label>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
 
@@ -444,14 +424,14 @@
                                         </table>
                                     </div>
 
-                                    {{-- Aturan penyusunnya (untuk ubah / hapus) --}}
+                                    {{-- Aturan penyusunnya (hanya lihat; ubah lewat template Excel) --}}
                                     <details class="border-t border-slate-100 bg-slate-50/60">
                                         <summary class="flex cursor-pointer items-center gap-2 px-4 py-2 text-xs font-medium text-slate-500 hover:text-slate-700">
                                             <svg class="chev h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none"
                                                 viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
                                             </svg>
-                                            Aturan pemetaan unit ini ({{ $grp->count() }}) · ubah / hapus
+                                            Aturan pemetaan unit ini ({{ $grp->count() }})
                                         </summary>
                                         <div class="overflow-x-auto border-t border-slate-100 bg-white">
                                             <table class="w-full text-sm">
@@ -462,7 +442,6 @@
                                                         <th class="text-left px-3 py-2 font-semibold">Komponen</th>
                                                         <th class="text-left px-3 py-2 font-semibold">SubKomponen</th>
                                                         <th class="text-left px-3 py-2 font-semibold">Jenis aturan</th>
-                                                        <th class="px-4 py-2 text-right font-semibold">Aksi</th>
                                                     </tr>
                                                 </thead>
 
@@ -489,44 +468,6 @@
                                                             <td class="px-3 py-2">
                                                                 <span
                                                                     class="rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 {{ $lvCls }}">{{ $lvName }}</span>
-                                                            </td>
-                                                            <td class="px-4 py-2 text-right whitespace-nowrap">
-                                                                <button type="button"
-                                                                    class="pm-edit text-xs font-medium text-blue-600 hover:underline">Ubah</button>
-                                                                <form method="POST"
-                                                                    action="{{ route('anggaran.pemetaan.destroy', $r) }}"
-                                                                    class="inline"
-                                                                    onsubmit="return confirm('Hapus aturan {{ $r->ro_kode }} {{ $r->sub_kode ?: $r->komp_kode }}?')">
-                                                                    @csrf @method('DELETE')
-                                                                    <button
-                                                                        class="ml-3 text-xs font-medium text-red-600 hover:underline">Hapus</button>
-                                                                </form>
-                                                            </td>
-                                                        </tr>
-                                                        <tr class="pm-edit-row hidden bg-blue-50/50">
-                                                            <td colspan="6" class="px-4 py-3">
-                                                                <form method="POST"
-                                                                    action="{{ route('anggaran.pemetaan.update', $r) }}"
-                                                                    class="flex flex-wrap items-end gap-3">
-                                                                    @csrf @method('PUT')
-                                                                    <div>
-                                                                        <label
-                                                                            class="block text-[11px] font-medium text-slate-500 mb-1">Unit
-                                                                            kerja</label>
-                                                                        <input name="unit" value="{{ $r->unit }}" list="dl-unit"
-                                                                            required class="{{ $inp }} !w-60">
-                                                                    </div>
-                                                                    <div>
-                                                                        <label
-                                                                            class="block text-[11px] font-medium text-slate-500 mb-1">Induk</label>
-                                                                        <input name="induk" value="{{ $r->induk }}"
-                                                                            list="dl-induk" placeholder="–"
-                                                                            class="{{ $inp }} !w-32">
-                                                                    </div>
-                                                                    <button class="{{ $btn }} !py-2.5">Simpan</button>
-                                                                    <button type="button"
-                                                                        class="pm-edit {{ $btnLite }} !py-2.5">Batal</button>
-                                                                </form>
                                                             </td>
                                                         </tr>
                                                     </tbody>
@@ -612,14 +553,6 @@
             var closeAll = document.getElementById('pm-close');
             if (openAll) openAll.addEventListener('click', function () { cards.forEach(function (c) { c.open = true; }); });
             if (closeAll) closeAll.addEventListener('click', function () { cards.forEach(function (c) { c.open = false; }); });
-
-            // Tombol Ubah / Batal: tampilkan atau sembunyikan baris edit milik aturan itu
-            document.querySelectorAll('tbody.pm-rule').forEach(function (tb) {
-                var editRow = tb.querySelector('.pm-edit-row');
-                tb.querySelectorAll('.pm-edit').forEach(function (btn) {
-                    btn.addEventListener('click', function () { editRow.classList.toggle('hidden'); });
-                });
-            });
         })();
     </script>
 </x-app-layout>

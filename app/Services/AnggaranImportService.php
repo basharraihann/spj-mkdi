@@ -71,6 +71,28 @@ class AnggaranImportService
         });
     }
 
+    /**
+     * Baca FA Detail tanpa menyimpannya (dipakai untuk membuat template pemetaan unit dari file mentah).
+     *
+     * @return array<int, array<string, mixed>> item anggaran (keg_kode, ro_kode, komp_kode, sub_kode, uraian, pagu, ...)
+     */
+    public function bacaTanpaSimpan(string $path): array
+    {
+        $reader = IOFactory::createReaderForFile($path);
+        $reader->setReadDataOnly(true);
+        $rows = $reader->load($path)->getActiveSheet()->toArray(null, false, false, false);
+
+        if (stripos((string) ($rows[0][0] ?? ''), 'KETERSEDIAAN DANA') === false) {
+            throw new RuntimeException('Format file tidak dikenali. Gunakan Laporan Ketersediaan Dana Detail (FA Detail) dari SAKTI.');
+        }
+        $items = $this->parseItems($rows);
+        if (!$items) {
+            throw new RuntimeException('Tidak ada item anggaran yang ditemukan di file ini.');
+        }
+
+        return $items;
+    }
+
     private function parseItems(array $rows): array
     {
         $order = ['prog', 'keg', 'kro', 'ro', 'komp', 'sub', 'akun'];

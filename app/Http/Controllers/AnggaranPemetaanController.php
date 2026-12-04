@@ -5,11 +5,17 @@ namespace App\Http\Controllers;
 use App\Models\AnggaranItem;
 use App\Models\AnggaranPemetaan;
 use App\Models\AnggaranUpload;
+use App\Services\AnggaranImportService;
+use App\Services\AnggaranPemetaanExcel;
 use App\Services\AnggaranUnitResolver;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Throwable;
 
 /**
- * Kelola pemetaan RO -> Unit. Khusus admin (middleware 'admin' di routes).
+ * Pemetaan RO -> Unit. Khusus admin. Hanya lihat + unduh template + unggah template (tanpa CRUD manual).
  */
 class AnggaranPemetaanController extends Controller
 {
@@ -107,90 +113,74 @@ class AnggaranPemetaanController extends Controller
         return view('anggaran.pemetaan', compact('rules', 'units', 'induks', 'unmapped', 'coverage', 'q', 'upload'));
     }
 
-    public function store(Request $request)
-    {
-        $d = $this->clean($request);
-
-        // Kunci sama = ubah unitnya (bukan membuat duplikat)
-        AnggaranPemetaan::updateOrCreate(
-            ['keg_kode' => $d['keg_kode'], 'ro_kode' => $d['ro_kode'], 'komp_kode' => $d['komp_kode'], 'sub_kode' => $d['sub_kode']],
-            ['unit' => $d['unit'], 'induk' => $d['induk'], 'sub_unit' => null]
-        );
-
-        return back()->with('status', 'Pemetaan disimpan.');
-    }
-
-    public function update(Request $request, AnggaranPemetaan $pemetaan)
-    {
-        $data = $request->validate([
-            'unit' => ['required', 'string', 'max:50'],
-            'induk' => ['nullable', 'string', 'max:50'],
-        ]);
-
-        $unit = trim($data['unit']);
-        $pemetaan->update([
-            'unit' => $unit,
-            'induk' => $this->induk($data['induk'] ?? null, $unit),
-            'sub_unit' => null,
-        ]);
-
-        return back()->with('status', 'Unit untuk ' . $pemetaan->ro_kode . ' diperbarui.');
-    }
-
-    public function destroy(AnggaranPemetaan $pemetaan)
-    {
-        $pemetaan->delete();
-
-        return back()->with('status', 'Aturan dihapus. Kode terkait akan tampil "Belum dipetakan" bila tidak ada aturan lain yang cocok.');
-    }
-
-    /** Rapikan input: trim + huruf besar untuk kode; kosong disimpan '' (bukan NULL). */
-    private function clean(Request $request): array
-    {
-        $v = $request->validate([
-            'keg_kode' => ['nullable', 'string', 'max:30'],
-            'ro_kode' => ['required', 'string', 'max:30'],
-            'komp_kode' => ['nullable', 'string', 'max:30'],
-            'sub_kode' => ['nullable', 'string', 'max:30'],
-            'unit' => ['required', 'string', 'max:50'],
-            'induk' => ['nullable', 'string', 'max:50'],
-        ]);
-
-        $code = fn($k) => strtoupper(trim((string) ($v[$k] ?? '')));
-        $keg = $code('keg_kode');
-        $komp = $code('komp_kode');
-        $subKode = $code('sub_kode');
-
-        // Resolver tidak memakai kegiatan untuk aturan komponen/subkomponen,
-        // jadi dikosongkan agar tidak muncul aturan dobel.
-        if ($komp !== '' || $subKode !== '') {
-            $keg = '';
-        }
-        // Aturan subkomponen tidak memakai komponen.
-        if ($subKode !== '') {
-            $komp = '';
-        }
-
-        return [
-            'keg_kode' => $keg,
-            'ro_kode' => $code('ro_kode'),
-            'komp_kode' => $komp,
-            'sub_kode' => $subKode,
-            'unit' => trim($v['unit']),
-            'induk' => $this->induk($v['induk'] ?? null, trim($v['unit'])),
-        ];
-    }
-
     /**
-     * Induk: pakai isian bila ada; kalau kosong dan nama unit berakhiran D1..D4
-     * (mis. "Asdep 1 D2") otomatis jadi "D2"; selain itu NULL (= unit itu sendiri).
+     * Unduh template Excel dari FA Detail yang aktif. Dibaca dari file FA aslinya (kalau tersimpan) supaya
+     * Kegiatan / RO / Komponen / SubKomponen pasti lengkap; kalau file tidak ada, dari data item di database.
      */
-    private function induk(?string $induk, string $unit): ?string
+    public function template(AnggaranImportService $importer)
     {
-        $induk = trim((string) $induk);
-        if ($induk !== '') {
-            return $induk;
+        $upload = AnggaranUpload::where('is_active', true)->first()
+            ?? AnggaranUpload::orderByDesc('id')->first();
+        $item = [];
+
+        if ($upload && $upload->file_path && Storage::disk('local')->exists($upload->file_path)) {
+            try {
+                $item = $importer->bacaTanpaSimpan(Storage::disk('local')->path($upload->file_path));
+            } catch (Throwable $e) {
+                Log::warning('Template pemetaan: baca file FA gagal, pakai data database. ' . $e->getMessage());
+            }
         }
-        return preg_match('/\b(D[1-4])$/i', $unit, $m) ? strtoupper($m[1]) : null;
+
+        if (!$item && $upload) {
+            $item = AnggaranItem::where('anggaran_upload_id', $upload->id)
+                ->select('keg_kode', 'ro_kode', 'komp_kode', 'sub_kode')
+                ->distinct()
+                ->orderBy('keg_kode')->orderBy('ro_kode')->orderBy('komp_kode')->orderBy('sub_kode')
+                ->get()->all();
+        }
+
+        return $this->kirimTemplate($item);
+    }
+
+    private function kirimTemplate(iterable $item)
+    {
+        $xls = (new AnggaranPemetaanExcel())->buatTemplate($item);
+        $tmp = tempnam(sys_get_temp_dir(), 'pemetaan');
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($xls))->save($tmp);
+
+        return response()->download($tmp, 'Template-Pemetaan-Unit-' . now()->format('Ymd') . '.xlsx')->deleteFileAfterSend(true);
+    }
+
+    /** Terapkan file template yang sudah diedit. Perubahan pemetaan hanya lewat jalur ini. */
+    public function upload(Request $request, AnggaranPemetaanExcel $excel)
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx', 'max:5120'],
+            'mode' => ['required', 'in:ganti,tambah'],
+        ], [
+            'file.required' => 'Pilih file template (.xlsx) dulu.',
+            'file.mimes' => 'File harus berformat .xlsx (pakai template dari tombol Unduh template).',
+            'file.max' => 'Ukuran file maksimal 5 MB.',
+        ]);
+
+        try {
+            $r = $excel->terapkan($request->file('file')->getRealPath(), $request->input('mode') === 'ganti');
+        } catch (RuntimeException $e) {
+            return back()->with('galat_pemetaan', $e->getMessage());
+        } catch (Throwable $e) {
+            Log::error('Upload pemetaan gagal: ' . $e->getMessage());
+            return back()->with('galat_pemetaan', 'File tidak bisa dibaca. Pastikan memakai template dan formatnya .xlsx.');
+        }
+
+        $pesan = "Pemetaan diperbarui: {$r['baru']} aturan baru, {$r['diubah']} diubah, {$r['sama']} tidak berubah";
+        if ($r['dihapus']) {
+            $pesan .= ", {$r['dihapus']} dihapus";
+        }
+        $pesan .= '.';
+        if ($r['dilewati']) {
+            $pesan .= " {$r['dilewati']} baris tanpa Unit Kerja dilewati.";
+        }
+
+        return back()->with('status', $pesan);
     }
 }
