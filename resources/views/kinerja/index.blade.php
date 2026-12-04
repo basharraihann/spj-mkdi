@@ -12,9 +12,6 @@
                     @case('rapat')
                         @include('kinerja._rapat')
                         @break
-                    @case('kegiatan')
-                        @include('kinerja._kegiatan')
-                        @break
                     @default
                         @include('kinerja._iku-anggaran')
                 @endswitch

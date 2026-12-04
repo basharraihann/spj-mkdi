@@ -97,4 +97,8 @@
             </dl>
         </div>
     </div>
+
+    @if (isset($kegiatan))
+        @include('kinerja._folder-kegiatan', ['kegiatan' => $kegiatan])
+    @endif
 </div>

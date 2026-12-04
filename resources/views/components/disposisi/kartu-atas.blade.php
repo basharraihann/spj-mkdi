@@ -33,13 +33,25 @@
 
 <section {{ $attributes->merge(['class' => 'overflow-clip rounded-2xl border border-slate-200 bg-white']) }}>
 
+    @once
+        <style>
+            /* Layar kecil: tab bisa digeser tanpa scrollbar kasar, tombol Input disposisi selebar kartu */
+            nav[aria-label="Tampilan disposisi"] { scrollbar-width: none; -ms-overflow-style: none; }
+            nav[aria-label="Tampilan disposisi"]::-webkit-scrollbar { display: none; }
+            @media (max-width: 639px) {
+                nav[aria-label="Tampilan disposisi"] a[data-tab] { padding-left: .75rem; padding-right: .75rem; }
+                .kartu-input { width: 100%; }
+            }
+        </style>
+    @endonce
+
     {{-- Tab + tombol input --}}
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 p-2">
         @include('disposisi.kalender._tab', ['tampil' => $tampil, 'menyatu' => true])
 
         @if ($bolehCatat)
             <a href="{{ route('disposisi.create') }}"
-                class="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200">
+                class="kartu-input inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200">
                 <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
                 </svg>

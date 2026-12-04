@@ -11,10 +11,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
-/** Halaman Kinerja: IKU dan Anggaran, Ringkasan Rapat, Kegiatan dan IKU. */
+/** Halaman Kinerja: IKU dan Anggaran (kegiatan per IKU berupa folder), Ringkasan Rapat. */
 class KinerjaController extends Controller
 {
-    private const TAB = ['iku', 'rapat', 'kegiatan'];
+    private const TAB = ['iku', 'rapat'];
 
     public function index(Request $request)
     {
@@ -40,7 +40,7 @@ class KinerjaController extends Controller
         $sakti = null;
         $anggaranUnit = null;
         $serapanBulan = null;
-        $daftarSurat = collect();
+        $kegPerIku = collect();
         $ringkasan = collect();
         $suratMap = collect();
 
@@ -120,14 +120,6 @@ class KinerjaController extends Controller
                     ])
                     ->all();
             }
-        } elseif ($tab === 'kegiatan') {
-            $daftarSurat = DisposisiSurat::query()
-                ->with(['iku.sasaran', 'disposisi' => fn($q) => $q->with('kepada')])
-                ->whereRaw('YEAR(COALESCE(tanggal_kegiatan, tanggal_terima)) = ?', [$tahun])
-                ->when($batasiUnit, fn($q) => $unitId ? $q->where('unit_id', $unitId) : $q->whereRaw('1 = 0'))
-                ->when($request->filled('iku'), fn($q) => $q->where('iku_id', $request->query('iku')))
-                ->orderByRaw('COALESCE(tanggal_kegiatan, tanggal_terima) DESC')
-                ->get();
         } else { // rapat: daftar ringkasan tersimpan
             $ringkasan = KinerjaRingkasan::with('pembuat')
                 ->where('tahun', $tahun)
@@ -140,6 +132,16 @@ class KinerjaController extends Controller
                 ->get()->keyBy('id');
         }
 
+        // Kegiatan (surat disposisi) tahun ini, dikelompokkan per IKU: dipakai folder di tab IKU dan
+        // pemilih kegiatan di tab Ringkasan Rapat. Kunci: id IKU, 'non' (Non-IKU) atau 'belum' (belum bertag).
+        $kegPerIku = DisposisiSurat::query()
+            ->with(['disposisi' => fn($q) => $q->with(['kepada', 'selesaiOleh'])])
+            ->whereRaw('YEAR(COALESCE(tanggal_kegiatan, tanggal_terima)) = ?', [$tahun])
+            ->when($batasiUnit, fn($q) => $unitId ? $q->where('unit_id', $unitId) : $q->whereRaw('1 = 0'))
+            ->orderByRaw('COALESCE(tanggal_kegiatan, tanggal_terima) DESC')
+            ->get()
+            ->groupBy(fn($sr) => $sr->iku_id ? (string) $sr->iku_id : ($sr->non_iku ? 'non' : 'belum'));
+
         return view('kinerja.index', compact(
             'tahun',
             'tab',
@@ -149,14 +151,14 @@ class KinerjaController extends Controller
             'sakti',
             'anggaranUnit',
             'serapanBulan',
-            'daftarSurat',
+            'kegPerIku',
             'ringkasan',
             'suratMap',
             'batasiUnit'
         ));
     }
 
-    /** Simpan ringkasan dari kegiatan yang dicentang di tab Kegiatan dan IKU. */
+    /** Simpan ringkasan dari kegiatan yang dipilih (folder Sasaran > IKU > kegiatan) di tab Ringkasan Rapat. */
     public function ringkas(Request $request)
     {
         $data = $request->validate([

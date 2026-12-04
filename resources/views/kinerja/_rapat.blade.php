@@ -6,7 +6,7 @@
     $ikSparkle = 'M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z';
 @endphp
 
-<div class="space-y-5">
+<div class="space-y-5" x-data="{ picker: false }" @buka-picker.window="picker = true">
     {{-- Pesan sistem --}}
     @if (session('galat'))
         <div class="flex items-start gap-2.5 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
@@ -28,21 +28,42 @@
             <h2 class="text-base font-semibold text-slate-900">Ringkasan rapat</h2>
             <p class="mt-0.5 text-sm text-slate-500">{{ $ringkasan->count() }} ringkasan pada tahun {{ $tahun }}.</p>
         </div>
-        <a href="{{ route('kinerja.index', ['tampil' => 'kegiatan', 'tahun' => $tahun]) }}" class="{{ $btnPrimary }}">
+        <button type="button" @click="picker = !picker" :aria-expanded="picker" class="{{ $btnPrimary }}">
             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $ikPlus }}"/></svg>
-            Pilih kegiatan untuk diringkas
-        </a>
+            <span x-text="picker ? 'Tutup pilihan kegiatan' : 'Pilih kegiatan untuk diringkas'"></span>
+        </button>
     </div>
+
+    {{-- Pemilih kegiatan: folder Sasaran > IKU > kegiatan --}}
+    <div x-show="picker" x-cloak>
+        @include('kinerja._pilih-kegiatan')
+    </div>
+
+    @if ($ringkasan->count() > 1)
+        <div class="flex items-center gap-3 px-1 text-xs">
+            <button type="button" class="font-medium text-slate-600 hover:underline" @click="$dispatch('rk-buka')">Buka semua ringkasan</button>
+            <button type="button" class="font-medium text-slate-600 hover:underline" @click="$dispatch('rk-tutup')">Tutup semua ringkasan</button>
+        </div>
+    @endif
 
     @forelse ($ringkasan as $r)
         @php
             $sumber = collect($r->surat_ids)->map(fn($id) => $suratMap->get($id))->filter();
             $ikuUnik = $sumber->pluck('iku')->filter()->unique('id');
         @endphp
-        <article x-data="{ sumber: false }" class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            <header class="flex flex-wrap items-start justify-between gap-4 px-5 pt-5">
-                <div class="min-w-0 flex-1">
-                    <h3 class="text-base font-semibold leading-snug text-slate-900">{{ $r->judul }}</h3>
+        <article x-data="{ buka: false, sumber: false }" @rk-buka.window="buka = true" @rk-tutup.window="buka = false"
+            class="overflow-hidden rounded-2xl border border-l-4 border-slate-200 border-l-indigo-500 bg-white">
+            <header class="flex flex-wrap items-start justify-between gap-4 px-5 pb-4 pt-5">
+                <div class="min-w-0 flex-1 cursor-pointer" role="button" tabindex="0" :aria-expanded="buka"
+                    @click="buka = !buka" @keydown.enter.prevent="buka = !buka" @keydown.space.prevent="buka = !buka">
+                    <div class="flex items-start gap-2.5">
+                        <span class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-indigo-50 text-indigo-600">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+                        </span>
+                        <h3 class="min-w-0 flex-1 text-base font-semibold leading-snug text-slate-900">{{ $r->judul }}</h3>
+                        <span class="mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium {{ $r->isi ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' }}">{{ $r->isi ? 'Sudah diringkas' : 'Belum diringkas' }}</span>
+                        <svg class="mt-1 h-4 w-4 shrink-0 text-slate-400 transition-transform" :class="buka ? 'rotate-180' : ''" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+                    </div>
 
                     <p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
                         <span class="inline-flex items-center gap-1.5">
@@ -73,7 +94,7 @@
                     @endif
                 </div>
 
-                <div class="flex shrink-0 items-center gap-2">
+                <div class="flex shrink-0 items-center gap-2" @click.stop>
                     <form method="POST" action="{{ route('kinerja.ringkas.ai', $r) }}"
                         onsubmit="var b=this.querySelector('button'); if(b.disabled){return false;} b.disabled=true; b.textContent='Meringkas…';">
                         @csrf
@@ -92,6 +113,7 @@
                 </div>
             </header>
 
+            <div x-show="buka" x-cloak class="border-t border-slate-100">
             {{-- Hasil ringkasan --}}
             <div class="px-5 pb-5 pt-4">
                 @if ($r->isi)
@@ -150,6 +172,7 @@
                     @endforeach
                 </ul>
             </div>
+            </div>
         </article>
     @empty
         <div class="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
@@ -158,9 +181,9 @@
             </span>
             <h3 class="mt-4 text-sm font-semibold text-slate-900">Belum ada ringkasan pada tahun {{ $tahun }}</h3>
             <p class="mx-auto mt-1 max-w-md text-sm text-slate-500">
-                Buka tab <b class="font-medium text-slate-700">Kegiatan dan IKU</b>, centang beberapa kegiatan, lalu klik <b class="font-medium text-slate-700">Buat ringkasan</b>.
+                Klik <b class="font-medium text-slate-700">Pilih kegiatan</b>, buka folder sasaran dan IKU, centang kegiatannya, lalu klik <b class="font-medium text-slate-700">Buat ringkasan</b>.
             </p>
-            <a href="{{ route('kinerja.index', ['tampil' => 'kegiatan', 'tahun' => $tahun]) }}" class="{{ $btnPrimary }} mt-5">Pilih kegiatan</a>
+            <button type="button" @click="$dispatch('buka-picker')" class="{{ $btnPrimary }} mt-5">Pilih kegiatan</button>
         </div>
     @endforelse
 </div>

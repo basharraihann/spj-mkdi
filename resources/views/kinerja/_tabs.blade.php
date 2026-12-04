@@ -8,10 +8,6 @@
             'label' => 'Ringkasan Rapat',
             'ikon' => 'M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z',
         ],
-        'kegiatan' => [
-            'label' => 'Kegiatan dan IKU',
-            'ikon' => 'M3 3v1.5M3 21v-6m0 0l2.77-.693a9 9 0 016.208.682l.108.054a9 9 0 006.086.71l3.114-.732a48.524 48.524 0 01-.005-10.499l-3.11.732a9 9 0 01-6.085-.711l-.108-.054a9 9 0 00-6.208-.682L3 4.5M3 15V4.5',
-        ],
     ];
 @endphp
 
@@ -37,9 +33,6 @@
 
         <form method="GET" action="{{ route('kinerja.index') }}" class="flex items-center gap-2">
             <input type="hidden" name="tampil" value="{{ $aktif }}">
-            @if (request('iku') && $aktif === 'kegiatan')
-                <input type="hidden" name="iku" value="{{ request('iku') }}">
-            @endif
             <label for="tahun" class="text-sm font-medium text-slate-600">Tahun</label>
             <select id="tahun" name="tahun" onchange="this.form.submit()"
                 class="h-9 rounded-lg border border-slate-200 bg-white py-0 pl-3 pr-8 text-sm font-medium text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100">

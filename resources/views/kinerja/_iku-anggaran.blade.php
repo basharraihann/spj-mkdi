@@ -58,7 +58,7 @@
                 <p class="mt-1 text-2xl font-semibold tabular-nums tracking-tight {{ $belum['jumlah'] ? 'text-red-600' : 'text-slate-900' }}">{{ $belum['jumlah'] }} memo</p>
                 <p class="mt-1 text-xs text-slate-500">
                     @if ($belum['jumlah'])
-                        <a href="{{ route('kinerja.index', ['tampil' => 'kegiatan', 'tahun' => $tahun]) }}" class="font-medium text-blue-700 hover:underline">Lengkapi tag IKU</a>
+                        <a href="#di-luar-iku" class="font-medium text-blue-700 hover:underline">Lengkapi tag IKU</a>
                     @else
                         Semua memo sudah bertag
                     @endif
@@ -150,24 +150,36 @@
         </div>
     @endif
 
-    {{-- Per sasaran: SK dijajar 4 kolom, tiap SK berisi kartu IKU --}}
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    {{-- Per sasaran: tiap SK berupa folder. Tertutup = hanya judul SK; klik untuk membuka kartu IKU-nya --}}
+    @if ($sasaran->isNotEmpty())
+        <div class="flex items-center gap-3 px-1 text-xs">
+            <button type="button" class="font-medium text-slate-600 hover:underline" @click="$dispatch('sk-buka')">Buka semua sasaran</button>
+            <button type="button" class="font-medium text-slate-600 hover:underline" @click="$dispatch('sk-tutup')">Tutup semua sasaran</button>
+        </div>
+    @endif
+    <div class="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 xl:grid-cols-4">
         @foreach ($sasaran as $s)
-            <section class="flex flex-col rounded-2xl border border-slate-200 bg-slate-50/60">
-                <header class="px-4 pb-3 pt-4">
+            <section x-data="{ buka: false }" @sk-buka.window="buka = true" @sk-tutup.window="buka = false"
+                class="flex flex-col rounded-2xl border border-slate-200 bg-slate-50/60">
+                <button type="button" @click="buka = !buka" :aria-expanded="buka"
+                    class="w-full rounded-2xl px-4 pb-3 pt-4 text-left transition hover:bg-slate-100/70 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-100">
                     <div class="flex items-center gap-2">
+                        <svg x-show="!buka" class="h-5 w-5 shrink-0 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z"/></svg>
+                        <svg x-show="buka" x-cloak class="h-5 w-5 shrink-0 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 00-1.883 2.542l.857 6a2.25 2.25 0 002.227 1.932H19.05a2.25 2.25 0 002.227-1.932l.857-6a2.25 2.25 0 00-1.883-2.542m-16.5 0V6A2.25 2.25 0 016 3.75h3.879a1.5 1.5 0 011.06.44l2.122 2.12a1.5 1.5 0 001.06.44H18A2.25 2.25 0 0120.25 9v.776"/></svg>
                         <span class="rounded-md bg-blue-600 px-2 py-0.5 text-xs font-bold text-white">{{ $s->kode }}</span>
-                        <span class="text-xs text-slate-500">{{ $s->iku->count() }} IKU</span>
+                        <span class="flex-1 text-xs text-slate-500">{{ $s->iku->count() }} IKU</span>
+                        <svg class="h-4 w-4 shrink-0 text-slate-400 transition-transform" :class="buka ? 'rotate-180' : ''" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
                     </div>
-                    <h3 class="mt-2 line-clamp-4 text-sm font-semibold leading-snug text-slate-900" title="{{ $s->nama }}">{{ $s->nama }}</h3>
-                </header>
-                <div class="grid flex-1 grid-cols-1 gap-3 px-3 pb-3">
+                    <h3 class="mt-2 text-sm font-semibold leading-snug text-slate-900" :class="buka ? '' : 'line-clamp-4'" title="{{ $s->nama }}">{{ $s->nama }}</h3>
+                </button>
+                <div x-show="buka" x-cloak class="grid grid-cols-1 gap-3 px-3 pb-3">
                     @foreach ($s->iku as $i)
                         @include('kinerja._baris-iku', [
                             'nomor' => $i->nomor,
                             'judul' => $i->nama,
                             'target' => $i->target ?: null,
                             'r' => $ringkasanBaris((string) $i->id),
+                            'kegiatan' => $kegPerIku->get((string) $i->id, collect()),
                         ])
                     @endforeach
                 </div>
@@ -176,14 +188,14 @@
     </div>
 
     @unless ($batasiUnit)
-        <section class="rounded-2xl border border-slate-200 bg-slate-50/60">
+        <section id="di-luar-iku" class="rounded-2xl border border-slate-200 bg-slate-50/60">
             <header class="px-4 pb-3 pt-4">
                 <h3 class="text-sm font-semibold text-slate-900">Di luar IKU</h3>
                 <p class="mt-0.5 text-xs text-slate-500">Memo yang tidak terhubung ke IKU mana pun.</p>
             </header>
             <div class="grid grid-cols-1 gap-3 px-3 pb-3 sm:grid-cols-2 xl:grid-cols-4">
-                @include('kinerja._baris-iku', ['judul' => 'Non-IKU', 'sub' => 'Kegiatan di luar IKU', 'r' => $ringkasanBaris('non')])
-                @include('kinerja._baris-iku', ['judul' => 'Belum bertag', 'sub' => 'Perlu dilengkapi', 'r' => $belum, 'peringatan' => true])
+                @include('kinerja._baris-iku', ['judul' => 'Non-IKU', 'sub' => 'Kegiatan di luar IKU', 'r' => $ringkasanBaris('non'), 'kegiatan' => $kegPerIku->get('non', collect())])
+                @include('kinerja._baris-iku', ['judul' => 'Belum bertag', 'sub' => 'Perlu dilengkapi', 'r' => $belum, 'peringatan' => true, 'kegiatan' => $kegPerIku->get('belum', collect())])
             </div>
         </section>
     @endunless

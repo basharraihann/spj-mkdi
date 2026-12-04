@@ -97,9 +97,9 @@
 
         {{-- Toolbar --}}
         <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <form method="GET" action="{{ route('iku.index') }}" class="flex min-w-0 flex-1 flex-wrap items-center gap-3">
-                    <div class="relative min-w-[14rem] flex-1 sm:max-w-sm">
+            <div class="iku-bar flex flex-wrap items-center justify-between gap-3">
+                <form method="GET" action="{{ route('iku.index') }}" class="iku-bar-form flex min-w-0 flex-1 flex-wrap items-center gap-3">
+                    <div class="iku-cari relative min-w-[14rem] flex-1 sm:max-w-sm">
                         <label for="q" class="sr-only">Cari sasaran atau indikator</label>
                         <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.45 4.39l3.58 3.58a1 1 0 01-1.42 1.42l-3.58-3.58A7 7 0 012 9z" clip-rule="evenodd"/></svg>
                         <input id="q" type="search" name="q" value="{{ $q }}" placeholder="Cari sasaran / indikator…" class="{{ $field }} pl-10">
@@ -125,13 +125,15 @@
                         @endforeach
                     </select>
 
-                    <button class="{{ $btnOutline }}">Cari</button>
-                    @if ($adaFilter)
-                        <a href="{{ route('iku.index', ['tahun' => $tahun]) }}" class="text-sm font-medium text-slate-500 hover:text-slate-800">Reset</a>
-                    @endif
+                    <div class="iku-aksi flex items-center gap-3">
+                        <button class="{{ $btnOutline }}">Cari</button>
+                        @if ($adaFilter)
+                            <a href="{{ route('iku.index', ['tahun' => $tahun]) }}" class="text-sm font-medium text-slate-500 hover:text-slate-800">Reset</a>
+                        @endif
+                    </div>
                 </form>
 
-                <button type="button" @click="tambahSasaran = !tambahSasaran" :aria-expanded="tambahSasaran" class="{{ $btnPrimary }}">
+                <button type="button" @click="tambahSasaran = !tambahSasaran" :aria-expanded="tambahSasaran" class="iku-tambah {{ $btnPrimary }}">
                     <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 4a1 1 0 011 1v4h4a1 1 0 110 2h-4v4a1 1 0 11-2 0v-4H5a1 1 0 110-2h4V5a1 1 0 011-1z"/></svg>
                     Tambah Sasaran
                 </button>
@@ -203,7 +205,7 @@
         @endif
 
         @if ($perUnit->count() > 1)
-            <div class="flex items-center justify-between gap-2 px-1">
+            <div class="iku-ringkas flex items-center justify-between gap-2 px-1">
                 <p class="text-sm text-slate-500">{{ $perUnit->count() }} unit kerja · {{ $totIku }} indikator</p>
                 <div class="flex gap-2">
                     <button type="button" @click="$dispatch('iku-buka')" class="{{ $btnSm }}">Buka semua</button>
@@ -466,4 +468,21 @@
         .iku-doc-keg{min-width:0}
         .iku-doc-keg .iku-doc-uang{width:1%}
     </style>
+
+<style>
+    /* Toolbar Master IKU di layar kecil: kolom cari penuh, Tahun + Unit sebaris, tombol selebar layar */
+    @media (max-width: 639px) {
+        .iku-bar { flex-direction: column; align-items: stretch; }
+        .iku-bar-form { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; width: 100%; }
+        .iku-bar-form .iku-cari { grid-column: 1 / -1; min-width: 0 !important; max-width: none !important; }
+        .iku-bar-form select { width: 100% !important; max-width: none !important; min-width: 0; text-overflow: ellipsis; }
+        .iku-bar-form .iku-aksi { grid-column: 1 / -1; }
+        .iku-bar-form .iku-aksi button { flex: 1 1 auto; }
+        .iku-tambah { width: 100%; }
+        .iku-ringkas { flex-wrap: wrap; }
+        .iku-ringkas button { white-space: nowrap; }
+    }
+    /* Panah pilihan Tahun/Unit tidak menimpa teks */
+    .iku-bar-form select { padding-right: 2.25rem; }
+</style>
 </x-app-layout>
