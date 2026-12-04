@@ -40,6 +40,7 @@ class KinerjaController extends Controller
         $sakti = null;
         $anggaranUnit = null;
         $serapanBulan = null;
+        $perLuar = [];
         $kegPerIku = collect();
         $ringkasan = collect();
         $suratMap = collect();
@@ -47,6 +48,22 @@ class KinerjaController extends Controller
         if ($tab === 'iku') {
             $idIku = $sasaran->flatMap(fn($s) => $s->iku)->pluck('id')->all();
             $data = IkuSerapanService::untukTahun($tahun);
+
+            // Memo di luar IKU (Non-IKU / belum bertag) untuk folder sendiri; akun unit hanya melihat milik unitnya
+            $perLuar = [];
+            foreach (['non', 'belum'] as $kLuar) {
+                $p = $data['per'][$kLuar] ?? null;
+                if ($p && $batasiUnit) {
+                    $b = collect($p['baris'])->filter(fn($x) => $unitId && (int) ($x['unit_id'] ?? 0) === (int) $unitId)->values();
+                    $p = [
+                        'jumlah' => $b->count(),
+                        'realisasi' => (int) $b->where('status', 'sp2d')->sum('nominal'),
+                        'proses' => (int) $b->where('status', '!=', 'sp2d')->sum('nominal'),
+                        'baris' => $b,
+                    ];
+                }
+                $perLuar[$kLuar] = $p ?: ['jumlah' => 0, 'realisasi' => 0, 'proses' => 0, 'baris' => collect()];
+            }
 
             if ($batasiUnit) {
                 $per = collect($data['per'])->only($idIku);
@@ -155,6 +172,7 @@ class KinerjaController extends Controller
             'anggaranUnit',
             'serapanBulan',
             'kegPerIku',
+            'perLuar',
             'anggaranSurat',
             'ringkasan',
             'suratMap',

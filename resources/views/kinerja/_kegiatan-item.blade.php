@@ -16,6 +16,7 @@
     // Anggaran kegiatan (memo yang terhubung ke surat ini)
     $ang = ($anggaranSurat ?? [])[$s->id] ?? null;
     $rpA = fn($n) => 'Rp ' . number_format((int) $n, 0, ',', '.');
+    $outAng = $ang ? collect($ang['baris'])->where('status', 'outstanding') : collect();
     $labelStatus = ['sp2d' => 'SP2D', 'sakti' => 'SAKTI', 'outstanding' => 'Outstanding'];
     $warnaStatus = ['sp2d' => 'bg-emerald-50 text-emerald-700', 'sakti' => 'bg-blue-50 text-blue-700', 'outstanding' => 'bg-amber-50 text-amber-700'];
 @endphp
@@ -47,6 +48,9 @@
             @if ($ang)
                 <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Anggaran</p>
                 <p class="text-sm font-semibold tabular-nums text-slate-900">{{ $rpA($ang['total']) }}</p>
+                @if ($outAng->isNotEmpty())
+                    <p class="mt-0.5 text-[11px] font-medium text-amber-600">Outstanding {{ $rpA($outAng->sum('nominal')) }}</p>
+                @endif
             @else
                 <p class="text-xs text-slate-400">Belum ada anggaran</p>
             @endif

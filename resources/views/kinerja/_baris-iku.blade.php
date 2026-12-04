@@ -114,6 +114,37 @@
 
     </div>
 
+    @php
+        // Memo yang belum SP2D (outstanding / SAKTI): ditampilkan supaya kelihatan apa yang masih tertunda
+        $outRows = collect($r['baris'] ?? [])->where('status', '!=', 'sp2d')->values();
+        $labelOut = ['sakti' => 'SAKTI', 'outstanding' => 'Outstanding'];
+        $warnaOut = ['sakti' => 'bg-blue-50 text-blue-700', 'outstanding' => 'bg-amber-50 text-amber-700'];
+    @endphp
+    @if ($outRows->isNotEmpty())
+        <div x-data="{ out: false }" class="mt-3 border-t border-slate-100 pt-3">
+            <button type="button" @click="out = !out" :aria-expanded="out"
+                class="flex w-full items-center gap-2 rounded-lg bg-amber-50/70 px-3 py-2 text-left transition hover:bg-amber-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-100">
+                <svg class="h-4 w-4 shrink-0 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/></svg>
+                <span class="flex-1 text-sm font-medium text-amber-800">Masih outstanding / dalam proses</span>
+                <span class="rounded-md bg-white px-1.5 py-0.5 text-xs font-semibold tabular-nums text-amber-700">{{ $outRows->count() }} memo</span>
+                <span class="text-sm font-semibold tabular-nums text-amber-800">{{ $rp($outRows->sum('nominal')) }}</span>
+                <svg class="h-4 w-4 shrink-0 text-amber-500 transition-transform" :class="out ? 'rotate-180' : ''" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+            </button>
+            <ul x-show="out" x-cloak class="mt-2 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white text-xs">
+                @foreach ($outRows as $b)
+                    <li class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+                        <span class="min-w-0 flex-1">
+                            <span class="block font-medium text-slate-800">{{ $b['uraian'] ?: '(tanpa uraian)' }}</span>
+                            <span class="text-slate-500">{{ $b['sumber'] }}@if ($b['nomor']) · {{ $b['nomor'] }}@endif</span>
+                        </span>
+                        <span class="rounded-full px-2 py-0.5 text-[10px] font-medium {{ $warnaOut[$b['status']] ?? 'bg-slate-100 text-slate-600' }}">{{ $labelOut[$b['status']] ?? $b['status'] }}</span>
+                        <span class="font-semibold tabular-nums text-slate-900">{{ $rp($b['nominal']) }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     @if (isset($kegiatan))
         @include('kinerja._folder-kegiatan', ['kegiatan' => $kegiatan])
     @endif

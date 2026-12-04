@@ -156,7 +156,7 @@
         $svgFolderBuka = 'M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 00-1.883 2.542l.857 6a2.25 2.25 0 002.227 1.932H19.05a2.25 2.25 0 002.227-1.932l.857-6a2.25 2.25 0 00-1.883-2.542m-16.5 0V6A2.25 2.25 0 016 3.75h3.879a1.5 1.5 0 011.06.44l2.122 2.12a1.5 1.5 0 001.06.44H18A2.25 2.25 0 0120.25 9v.776';
     @endphp
     @if ($sasaran->isNotEmpty())
-        <div x-data="{ buka: [] }" @sk-buka.window="buka = @js($sasaran->pluck('id')->all())" @sk-tutup.window="buka = []" class="space-y-3">
+        <div x-data="{ buka: [] }" @sk-buka.window="buka = @js(array_merge($sasaran->pluck('id')->all(), ['non', 'belum']))" @sk-tutup.window="buka = []" class="space-y-3">
             <div class="flex items-center gap-3 px-1 text-xs">
                 <span class="font-semibold text-slate-700">{{ $sasaran->count() }} sasaran</span>
                 <span class="text-slate-300">|</span>
@@ -207,22 +207,60 @@
                         </div>
                     </div>
                 @endforeach
+
+                {{-- Folder di luar sasaran: Non-IKU dan Belum bertag --}}
+                @foreach ([
+                    'non' => ['kode' => 'Non-IKU', 'nama' => 'Kegiatan di luar IKU', 'sub' => 'Memo yang tidak terhubung ke IKU mana pun.', 'peringatan' => false],
+                    'belum' => ['kode' => 'Belum bertag', 'nama' => 'Perlu dilengkapi tag IKU-nya', 'sub' => 'Kegiatan dan memo yang belum ditentukan IKU-nya.', 'peringatan' => true],
+                ] as $kunciLuar => $meta)
+                    @php
+                        $rLuar = $perLuar[$kunciLuar] ?? ['jumlah' => 0, 'realisasi' => 0, 'proses' => 0, 'baris' => collect()];
+                        $kegLuar = $kegPerIku->get($kunciLuar, collect());
+                        $tampilLuar = $kunciLuar === 'non' || $kegLuar->isNotEmpty() || $rLuar['jumlah'] > 0;
+                        $kid = "'" . $kunciLuar . "'";
+                    @endphp
+                    @if ($tampilLuar)
+                        <button type="button" @if ($kunciLuar === 'belum') id="di-luar-iku" @endif
+                            @click="buka.includes({{ $kid }}) ? buka = buka.filter(i => i !== {{ $kid }}) : buka.push({{ $kid }})"
+                            :aria-expanded="buka.includes({{ $kid }})"
+                            :class="buka.includes({{ $kid }}) ? 'border-blue-400 bg-blue-50/60 ring-2 ring-blue-100' : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm'"
+                            style="min-height: 10rem" class="flex flex-col rounded-2xl border p-4 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-100">
+                            <div class="flex items-center gap-2">
+                                <svg class="h-7 w-7 shrink-0 {{ $meta['peringatan'] ? 'text-red-400' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                                    <path x-show="!buka.includes({{ $kid }})" stroke-linecap="round" stroke-linejoin="round" d="{{ $svgFolderTutup }}"/>
+                                    <path x-show="buka.includes({{ $kid }})" x-cloak stroke-linecap="round" stroke-linejoin="round" d="{{ $svgFolderBuka }}"/>
+                                </svg>
+                                <span class="rounded-md px-2 py-0.5 text-xs font-bold {{ $meta['peringatan'] ? 'bg-red-50 text-red-600' : 'bg-slate-600 text-white' }}">{{ $meta['kode'] }}</span>
+                                <svg class="ml-auto h-4 w-4 shrink-0 text-slate-400 transition-transform" :class="buka.includes({{ $kid }}) ? 'rotate-180' : ''" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+                            </div>
+                            <h3 class="mt-3 line-clamp-3 text-sm font-semibold leading-snug text-slate-900">{{ $meta['nama'] }}</h3>
+                            <p class="mt-auto pt-3 text-xs text-slate-500">{{ $kegLuar->count() }} kegiatan · {{ $rLuar['jumlah'] }} memo</p>
+                        </button>
+
+                        <div x-show="buka.includes({{ $kid }})" x-cloak style="grid-column: 1 / -1"
+                            class="rounded-2xl border border-blue-200 bg-slate-50/70 p-3">
+                            <div class="flex items-start gap-2 px-1 pb-3 pt-1">
+                                <span class="mt-0.5 rounded-md px-2 py-0.5 text-xs font-bold {{ $meta['peringatan'] ? 'bg-red-50 text-red-600' : 'bg-slate-600 text-white' }}">{{ $meta['kode'] }}</span>
+                                <div class="min-w-0 flex-1">
+                                    <h3 class="text-sm font-semibold leading-snug text-slate-900">{{ $meta['nama'] }}</h3>
+                                    <p class="text-xs text-slate-500">{{ $meta['sub'] }}</p>
+                                </div>
+                                <button type="button" @click="buka = buka.filter(i => i !== {{ $kid }})" class="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50">Tutup</button>
+                            </div>
+                            @include('kinerja._baris-iku', [
+                                'judul' => $meta['kode'],
+                                'sub' => $meta['nama'],
+                                'r' => $rLuar,
+                                'peringatan' => $meta['peringatan'],
+                                'kegiatan' => $kegLuar,
+                                'lebar' => true,
+                            ])
+                        </div>
+                    @endif
+                @endforeach
             </div>
         </div>
     @endif
-
-    @unless ($batasiUnit)
-        <section id="di-luar-iku" class="rounded-2xl border border-slate-200 bg-slate-50/60">
-            <header class="px-4 pb-3 pt-4">
-                <h3 class="text-sm font-semibold text-slate-900">Di luar IKU</h3>
-                <p class="mt-0.5 text-xs text-slate-500">Memo yang tidak terhubung ke IKU mana pun.</p>
-            </header>
-            <div class="grid grid-cols-1 gap-3 px-3 pb-3 sm:grid-cols-2 xl:grid-cols-4">
-                @include('kinerja._baris-iku', ['judul' => 'Non-IKU', 'sub' => 'Kegiatan di luar IKU', 'r' => $ringkasanBaris('non'), 'kegiatan' => $kegPerIku->get('non', collect())])
-                @include('kinerja._baris-iku', ['judul' => 'Belum bertag', 'sub' => 'Perlu dilengkapi', 'r' => $belum, 'peringatan' => true, 'kegiatan' => $kegPerIku->get('belum', collect())])
-            </div>
-        </section>
-    @endunless
 
     <p class="flex items-start gap-2 px-1 text-xs leading-relaxed text-slate-500">
         <svg class="mt-0.5 h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/></svg>
