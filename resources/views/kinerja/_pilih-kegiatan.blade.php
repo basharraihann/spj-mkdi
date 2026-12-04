@@ -15,7 +15,7 @@
     $svgPanah = 'M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z';
 @endphp
 
-<form method="POST" action="{{ route('kinerja.ringkas') }}" class="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-4"
+<form method="POST" action="{{ route('kinerja.ringkas') }}" data-progres class="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-4"
     x-data="{
         dipilih: [],
         semua(ids) { return ids.length > 0 && ids.every((i) => this.dipilih.includes(i)); },

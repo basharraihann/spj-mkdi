@@ -40,7 +40,7 @@
         <div>
             <p class="text-sm font-semibold text-slate-800">Dasar kegiatan &amp; IKU</p>
             <p class="text-xs text-slate-500">
-                Pilih surat disposisi kalau kegiatan ini berasal dari sana. IKU ikut terisi dari surat dan bisa diganti.
+                Pilih surat disposisi kalau kegiatan ini berasal dari sana. IKU ikut terisi dari surat dan tidak bisa diganti.
             </p>
         </div>
 
@@ -133,6 +133,8 @@
             </div>
 
             {{-- Alasan: muncul bila tanpa surat (agenda) atau IKU berbeda dari surat --}}
+            <p data-iku-dikunci hidden class="-mt-1 text-xs text-slate-500">IKU mengikuti surat disposisi dan tidak bisa diubah. Pilih "Tanpa surat disposisi" kalau mau mengganti IKU.</p>
+
             <div data-alasan hidden>
                 <label for="iku-alasan" class="{{ $lbl }}"><span data-alasan-label>Alasan</span> <span
                         class="text-red-400">*</span></label>
@@ -171,7 +173,35 @@
                 return tag !== '' && iku.value !== '' && iku.value !== tag;
             }
 
+            // IKU mengikuti surat disposisi (kalau surat itu sudah ber-tag): select dikunci, nilainya dikirim lewat input hidden
+            var catatKunci = root.querySelector('[data-iku-dikunci]');
+            var cermin = null;
+            function kunciDariSurat() {
+                if (!iku || kunci) return;
+                var o = opsi();
+                var tag = (o && o.value) ? (o.dataset.iku || '') : '';
+                if (tag !== '') {
+                    if (iku.value !== tag) {
+                        iku.value = tag;
+                        iku.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                    iku.disabled = true;
+                    if (!cermin) {
+                        cermin = document.createElement('input');
+                        cermin.type = 'hidden';
+                        cermin.name = 'iku';
+                        iku.parentNode.appendChild(cermin);
+                    }
+                    cermin.value = tag;
+                } else {
+                    iku.disabled = false;
+                    if (cermin) { cermin.remove(); cermin = null; }
+                }
+                if (catatKunci) catatKunci.hidden = tag === '';
+            }
+
             function segarkan() {
+                kunciDariSurat();
                 if (!wrap || kunci) return;
                 var perlu = perluAlasan();
                 var o = opsi();

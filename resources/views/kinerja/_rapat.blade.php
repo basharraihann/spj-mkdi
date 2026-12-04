@@ -95,8 +95,7 @@
                 </div>
 
                 <div class="flex shrink-0 items-center gap-2" @click.stop>
-                    <form method="POST" action="{{ route('kinerja.ringkas.ai', $r) }}"
-                        onsubmit="var b=this.querySelector('button'); if(b.disabled){return false;} b.disabled=true; b.textContent='Meringkas…';">
+                    <form method="POST" action="{{ route('kinerja.ringkas.ai', $r) }}" data-progres>
                         @csrf
                         <button type="submit" class="{{ $btnSm }}">
                             <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $ikSparkle }}"/></svg>
@@ -187,3 +186,5 @@
         </div>
     @endforelse
 </div>
+
+@include('kinerja._progres-ai')

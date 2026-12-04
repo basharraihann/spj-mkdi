@@ -74,6 +74,15 @@ trait MengelolaIku
 
         // ---- IKU (wajib: IKU atau Non-IKU)
         $v = trim((string) $request->input('iku', ''));
+
+        // Kegiatan yang berasal dari surat disposisi ber-tag: IKU mengikuti surat dan tidak boleh diubah
+        // (form mengunci isiannya; di sini dijaga lagi supaya tidak bisa diakali lewat request manual).
+        $tagSurat = $surat ? ($surat->iku_id ? (string) $surat->iku_id : ($surat->non_iku ? 'non' : '')) : '';
+        $ikuDariSurat = $tagSurat !== '';
+        if ($ikuDariSurat) {
+            $v = $tagSurat;
+        }
+
         if ($v === '') {
             throw ValidationException::withMessages(['iku' => 'Pilih IKU untuk kegiatan ini, atau Non-IKU kalau di luar IKU.']);
         }
@@ -83,10 +92,10 @@ trait MengelolaIku
             $non = true;
         } else {
             $iku = ctype_digit($v) ? Iku::find((int) $v) : null;
-            if (!$iku || (!$iku->aktif && (int) ($lama?->iku_id) !== $iku->id)) {
+            if (!$iku || (!$ikuDariSurat && !$iku->aktif && (int) ($lama?->iku_id) !== $iku->id)) {
                 throw ValidationException::withMessages(['iku' => 'IKU yang dipilih tidak valid.']);
             }
-            if ((int) $iku->tahun !== $tahun) {
+            if (!$ikuDariSurat && (int) $iku->tahun !== $tahun) {
                 throw ValidationException::withMessages([
                     'iku' => "IKU {$iku->nomor} adalah IKU tahun {$iku->tahun}, sedangkan kegiatan ini bertahun {$tahun}. Pilih IKU tahun {$tahun}.",
                 ]);
@@ -97,7 +106,6 @@ trait MengelolaIku
 
         // ---- alasan: wajib bila tanpa surat (agenda) atau IKU berbeda dari tag di surat
         $pilihan = $non ? 'non' : (string) $ikuId;
-        $tagSurat = $surat ? ($surat->iku_id ? (string) $surat->iku_id : ($surat->non_iku ? 'non' : '')) : '';
         $perluAlasan = $surat ? ($tagSurat !== '' && $tagSurat !== $pilihan) : $alasanTanpaSurat;
         $alasan = trim((string) $request->input('iku_alasan', ''));
 
