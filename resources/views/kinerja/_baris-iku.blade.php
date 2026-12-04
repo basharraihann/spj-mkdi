@@ -20,14 +20,28 @@
     $merah = $peringatan && $jumlah > 0;
     $nomor = $nomor ?? null;
     $target = $target ?? null;
+    $lebar = $lebar ?? false;
 
     $lingkar = round(2 * M_PI * 22, 2);
     $busur = round($lingkar * $pct / 100, 2);
 @endphp
 
+@once
+    <style>
+        /* Kartu IKU versi lebar (di dalam folder sasaran): judul di kiri, angka di kanan, kegiatan di bawah selebar kartu */
+        @media (min-width: 768px) {
+            .baris-lebar .bl-atas { display: flex; align-items: center; gap: 2rem; }
+            .baris-lebar .bl-judul { flex: 1 1 0%; min-width: 0; }
+            .baris-lebar .bl-stat { flex: none; width: 24rem; margin-top: 0; padding-top: 0; }
+            .baris-lebar .bl-stat > div { border-top: 0; padding-top: 0; }
+        }
+    </style>
+@endonce
+
 <div
-    class="flex h-full flex-col rounded-xl border bg-white p-4 shadow-sm transition-colors {{ $merah ? 'border-red-200 hover:border-red-300' : 'border-slate-200 hover:border-slate-300' }}">
-    <div class="flex items-start gap-3">
+    class="{{ $lebar ? 'baris-lebar ' : '' }}flex h-full flex-col rounded-xl border bg-white p-4 shadow-sm transition-colors {{ $merah ? 'border-red-200 hover:border-red-300' : 'border-slate-200 hover:border-slate-300' }}">
+    <div class="bl-atas">
+    <div class="bl-judul flex items-start gap-3">
         <span
             class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm font-bold {{ $merah ? 'bg-red-50 text-red-600' : 'bg-blue-600 text-white' }}">
             @if ($nomor)
@@ -62,7 +76,7 @@
         </div>
     </div>
 
-    <div class="mt-auto pt-4">
+    <div class="bl-stat mt-auto pt-4">
         <div class="flex items-center gap-4 border-t border-slate-100 pt-4">
             <div class="relative h-14 w-14 shrink-0" role="img"
                 aria-label="Realisasi {{ $pct }} persen dari total memo">
@@ -96,6 +110,8 @@
                 </div>
             </dl>
         </div>
+    </div>
+
     </div>
 
     @if (isset($kegiatan))

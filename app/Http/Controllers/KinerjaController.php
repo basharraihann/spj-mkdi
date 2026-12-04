@@ -142,6 +142,9 @@ class KinerjaController extends Controller
             ->get()
             ->groupBy(fn($sr) => $sr->iku_id ? (string) $sr->iku_id : ($sr->non_iku ? 'non' : 'belum'));
 
+        // Anggaran tiap kegiatan: memo (agenda / memo mandiri) yang terhubung ke surat lewat surat_id
+        $anggaranSurat = IkuSerapanService::perSurat($kegPerIku->flatten(1)->pluck('id')->all());
+
         return view('kinerja.index', compact(
             'tahun',
             'tab',
@@ -152,6 +155,7 @@ class KinerjaController extends Controller
             'anggaranUnit',
             'serapanBulan',
             'kegPerIku',
+            'anggaranSurat',
             'ringkasan',
             'suratMap',
             'batasiUnit'

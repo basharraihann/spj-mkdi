@@ -80,6 +80,62 @@ class IkuSerapanService
     }
 
     /**
+     * Anggaran (memo) tiap kegiatan = surat disposisi. Memo yang terhubung lewat kolom surat_id
+     * di agenda PNS / Non PNS dan memo mandiri. Aturan status sama dengan untukTahun().
+     *
+     * @param  int[]  $suratIds
+     * @return array<int,array{jumlah:int,realisasi:int,proses:int,total:int,baris:Collection}>
+     */
+    public static function perSurat(array $suratIds): array
+    {
+        $suratIds = array_values(array_unique(array_filter(array_map('intval', $suratIds))));
+        if (!$suratIds) {
+            return [];
+        }
+
+        $baris = collect();
+        $tambah = function (string $sumber, $a, $nominal, $status, string $nomor) use (&$baris) {
+            $status = $status ?: 'outstanding';
+            if ($status === 'batal') {
+                return;
+            }
+            $baris->push([
+                'surat_id' => (int) $a->surat_id,
+                'sumber' => $sumber,
+                'uraian' => $a->uraian_kegiatan,
+                'nomor' => $nomor,
+                'status' => $status,
+                'nominal' => (int) $nominal,
+            ]);
+        };
+
+        $agendas = Agenda::query()->withoutGlobalScope('unit')
+            ->where('is_legacy', false)->whereIn('surat_id', $suratIds)->get();
+        foreach ($agendas as $a) {
+            if (filled($a->nomor_memo_pns)) {
+                $tambah('Agenda (PNS)', $a, $a->nominal_memo_pns ?? $a->biaya_asn, $a->status_pns, $a->nomor_memo_pns);
+            }
+            if (filled($a->nomor_memo_non_pns)) {
+                $tambah('Agenda (Non PNS)', $a, $a->nominal_memo_non_pns ?? $a->biaya_non_asn, $a->status_non_pns, $a->nomor_memo_non_pns);
+            }
+        }
+
+        $entries = MemoEntry::query()->withoutGlobalScope('unit')
+            ->where('is_legacy', false)->whereIn('surat_id', $suratIds)->get();
+        foreach ($entries as $e) {
+            $tambah('Memo mandiri', $e, $e->nominal, $e->status_anggaran, (string) $e->nomor_memo);
+        }
+
+        return $baris->groupBy('surat_id')->map(fn($g) => [
+            'jumlah' => $g->count(),
+            'realisasi' => (int) $g->where('status', 'sp2d')->sum('nominal'),
+            'proses' => (int) $g->where('status', '!=', 'sp2d')->sum('nominal'),
+            'total' => (int) $g->sum('nominal'),
+            'baris' => $g->values(),
+        ])->all();
+    }
+
+    /**
      * Serapan per bulan, ditumpuk per unit (Jan-Des), dalam rupiah.
      * Kegiatan lintas bulan dihitung di bulan mulai. Realisasi + dalam proses.
      * Kirim $data['per'] yang sudah difilter unit, jadi aman untuk non-admin.

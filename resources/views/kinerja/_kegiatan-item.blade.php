@@ -12,6 +12,12 @@
     // Penerima yang ikut selesai karena rekannya sudah melapor tidak ditampilkan ulang laporannya
     $pelapor = $selesai->filter(fn($d) => empty($d->selesai_oleh_id ?? null));
     $jumlah = $penerima->count();
+
+    // Anggaran kegiatan (memo yang terhubung ke surat ini)
+    $ang = ($anggaranSurat ?? [])[$s->id] ?? null;
+    $rpA = fn($n) => 'Rp ' . number_format((int) $n, 0, ',', '.');
+    $labelStatus = ['sp2d' => 'SP2D', 'sakti' => 'SAKTI', 'outstanding' => 'Outstanding'];
+    $warnaStatus = ['sp2d' => 'bg-emerald-50 text-emerald-700', 'sakti' => 'bg-blue-50 text-blue-700', 'outstanding' => 'bg-amber-50 text-amber-700'];
 @endphp
 
 <div x-data="{ buka: false }" @keg-buka.window="buka = true" @keg-tutup.window="buka = false"
@@ -37,6 +43,15 @@
             </span>
         </button>
 
+        <div class="hidden shrink-0 text-right sm:block" @click="buka = !buka">
+            @if ($ang)
+                <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Anggaran</p>
+                <p class="text-sm font-semibold tabular-nums text-slate-900">{{ $rpA($ang['total']) }}</p>
+            @else
+                <p class="text-xs text-slate-400">Belum ada anggaran</p>
+            @endif
+        </div>
+
         <button type="button" @click="buka = !buka" :aria-expanded="buka" aria-label="Buka atau tutup detail kegiatan"
             class="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50">
             <svg class="h-4 w-4 transition-transform" :class="buka ? 'rotate-180' : ''" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
@@ -49,7 +64,7 @@
             <a href="{{ route('disposisi.show', $s) }}" class="inline-flex items-center rounded-md border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50">Detail disposisi</a>
         </div>
 
-        <dl class="grid gap-x-4 gap-y-1.5 text-xs">
+        <dl class="grid gap-x-4 gap-y-1.5 text-xs sm:grid-cols-2">
             @foreach ([
                 'Asal surat' => $s->asal_surat,
                 'Nomor surat' => $s->nomor_surat,
@@ -80,6 +95,37 @@
                 </div>
             @endif
         </dl>
+
+        <p class="pt-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Anggaran kegiatan</p>
+        @if ($ang)
+            <div class="rounded-md border border-slate-200 bg-white px-3 py-2">
+                <dl class="grid grid-cols-3 gap-2 text-xs">
+                    <div>
+                        <dt class="flex items-center gap-1.5 text-slate-500"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Realisasi</dt>
+                        <dd class="mt-0.5 font-semibold tabular-nums text-slate-900">{{ $rpA($ang['realisasi']) }}</dd>
+                    </div>
+                    <div>
+                        <dt class="flex items-center gap-1.5 text-slate-500"><span class="h-2 w-2 rounded-full bg-amber-400"></span>Dalam proses</dt>
+                        <dd class="mt-0.5 font-semibold tabular-nums text-slate-900">{{ $rpA($ang['proses']) }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-slate-500">Total</dt>
+                        <dd class="mt-0.5 font-semibold tabular-nums text-slate-900">{{ $rpA($ang['total']) }}</dd>
+                    </div>
+                </dl>
+                <ul class="mt-2 divide-y divide-slate-100 border-t border-slate-100 text-xs">
+                    @foreach ($ang['baris'] as $b)
+                        <li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
+                            <span class="min-w-0 flex-1 text-slate-700">{{ $b['sumber'] }}@if ($b['nomor']) · {{ $b['nomor'] }}@endif</span>
+                            <span class="rounded-full px-2 py-0.5 text-[10px] font-medium {{ $warnaStatus[$b['status']] ?? 'bg-slate-100 text-slate-600' }}">{{ $labelStatus[$b['status']] ?? $b['status'] }}</span>
+                            <span class="tabular-nums font-medium text-slate-800">{{ $rpA($b['nominal']) }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @else
+            <p class="text-xs text-slate-400">Belum ada memo anggaran yang terhubung ke kegiatan ini.</p>
+        @endif
 
         <p class="pt-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Hasil tindak lanjut</p>
         @forelse ($pelapor as $d)
