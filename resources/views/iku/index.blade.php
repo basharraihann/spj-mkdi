@@ -369,9 +369,9 @@
                                                         <button class="{{ $btnPrimary }} !px-4 !py-2">Simpan</button>
                                                     </div>
                                                 </form>
-                                                <form method="POST" action="{{ route('iku.sasaran.destroy', $s) }}" onsubmit="return confirm('Hapus sasaran {{ $s->kode }}?')" class="mt-2 text-right">
+                                                <form method="POST" action="{{ route('iku.sasaran.destroy', $s) }}" id="hapus-sasaran-{{ $s->id }}" class="mt-2 text-right">
                                                     @csrf @method('DELETE')
-                                                    <button class="text-xs font-medium text-red-600 hover:underline">Hapus sasaran ini</button>
+                                                    <button type="button" onclick="confirmDelete('hapus-sasaran-{{ $s->id }}', @js('sasaran ' . $s->kode))" class="text-xs font-medium text-red-600 hover:underline">Hapus sasaran ini</button>
                                                 </form>
                                             </div>
 
@@ -428,9 +428,9 @@
                                                                     <button class="{{ $btnPrimary }} !px-4 !py-2">Simpan</button>
                                                                 </div>
                                                             </form>
-                                                            <form method="POST" action="{{ route('iku.destroy', $i) }}" onsubmit="return confirm('Hapus IKU {{ $i->nomor }}?')" class="mt-2 text-right">
+                                                            <form method="POST" action="{{ route('iku.destroy', $i) }}" id="hapus-iku-{{ $i->id }}" class="mt-2 text-right">
                                                                 @csrf @method('DELETE')
-                                                                <button class="text-xs font-medium text-red-600 hover:underline">Hapus IKU ini</button>
+                                                                <button type="button" onclick="confirmDelete('hapus-iku-{{ $i->id }}', @js('IKU ' . $i->nomor))" class="text-xs font-medium text-red-600 hover:underline">Hapus IKU ini</button>
                                                             </form>
                                                         </div>
                                                     </div>

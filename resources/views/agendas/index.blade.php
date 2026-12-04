@@ -229,7 +229,9 @@
                                         default => 'text-red-500',
                                     };
 
-                                    $searchBlob = strtolower($agenda->uraian_kegiatan . ' ' . $agenda->tujuan . ' ' . $agenda->kota_tujuan);
+                                    $legs = $agenda->daftarTujuan();
+                                    $tujuanTeks = strtolower($legs->map(fn($l) => $l->tujuan . ' ' . $l->kota_tujuan)->implode(' '));
+                                    $searchBlob = strtolower($agenda->uraian_kegiatan) . ' ' . $tujuanTeks;
                                     $bulanAgenda = $agenda->tanggal_mulai->format('n');
 
                                     $picNama = $agenda->pic->nama_gelar ?? $agenda->pic->nama ?? null;
@@ -241,7 +243,7 @@
                                 {{-- BARIS UTAMA. Tidak pakai border-kiri lagi (itu sumber bug
                                 garis birunya) — pembeda cukup dari warna latar + chevron. --}}
                                 <tr class="js-agenda-row js-agenda-toggle bg-white hover:bg-gray-50/60 transition align-top cursor-pointer"
-                                    data-search="{{ $searchBlob }}" data-tujuan="{{ strtolower($agenda->tujuan) }}"
+                                    data-search="{{ $searchBlob }}" data-tujuan="{{ $tujuanTeks }}"
                                     data-bulan="{{ $bulanAgenda }}" data-agenda-id="{{ $agenda->id }}">
                                     <td class="px-2 py-3 text-center text-gray-400 tabular-nums js-agenda-number">
                                         <div class="js-agenda-number-text">{{ $i + 1 }}</div>
@@ -256,13 +258,24 @@
                                         <span class="line-clamp-2 break-words">{{ $agenda->uraian_kegiatan }}</span>
                                     </td>
                                     <td class="px-3 py-3 text-gray-500">
-                                        <div class="font-medium text-gray-700 truncate">{{ $agenda->tujuan }}</div>
-                                        <div class="text-xs text-gray-400 truncate">{{ $agenda->kota_tujuan ?: '—' }}</div>
+                                        @foreach ($legs as $leg)
+                                            <div class="{{ $loop->first ? '' : 'mt-1.5 border-t border-dashed border-gray-200 pt-1.5' }}">
+                                                <div class="font-medium text-gray-700 truncate">{{ $leg->tujuan }}</div>
+                                                <div class="text-xs text-gray-400 truncate">{{ $leg->kota_tujuan ?: '—' }}</div>
+                                            </div>
+                                        @endforeach
+                                        @if ($legs->count() > 1)
+                                            <span class="mt-1 inline-block rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-600">{{ $legs->count() }} tujuan</span>
+                                        @endif
                                     </td>
                                     <td class="px-3 py-3 text-gray-500 text-xs leading-snug">
-                                        {{ $agenda->tanggal_mulai->translatedFormat('d M Y') }}
-                                        <span class="text-gray-300">–</span>
-                                        {{ $agenda->tanggal_selesai->translatedFormat('d M Y') }}
+                                        @foreach ($legs as $leg)
+                                            <div class="{{ $loop->first ? '' : 'mt-1.5 border-t border-dashed border-gray-200 pt-1.5' }}">
+                                                {{ $leg->tanggal_mulai->translatedFormat('d M Y') }}
+                                                <span class="text-gray-300">–</span>
+                                                {{ $leg->tanggal_selesai->translatedFormat('d M Y') }}
+                                            </div>
+                                        @endforeach
                                     </td>
                                     <td data-label="Biaya ASN"
                                         class="px-3 py-3 text-right tabular-nums text-xs leading-snug {{ $agenda->biaya_asn == 0 ? 'text-gray-300' : 'text-gray-700 font-medium' }}">
@@ -304,7 +317,7 @@
                                 ada panah kecil statis di kolom nomor yang menunjuk turun dari
                                 nomor baris utama ke isi detail. --}}
                                 <tr class="js-agenda-row js-agenda-detail hidden bg-blue-50/40"
-                                    data-search="{{ $searchBlob }}" data-tujuan="{{ strtolower($agenda->tujuan) }}"
+                                    data-search="{{ $searchBlob }}" data-tujuan="{{ $tujuanTeks }}"
                                     data-bulan="{{ $bulanAgenda }}" data-detail-of="{{ $agenda->id }}">
                                     <td class="align-top pt-3">
                                         <svg class="h-4 w-4 mx-auto text-blue-300" fill="none" viewBox="0 0 24 24"

@@ -167,4 +167,5 @@
             });
         })();
     </script>
+    @include('agendas.partials.konfirmasi-mak', ['formId' => 'anggaran-form'])
 </x-app-layout>

@@ -351,11 +351,10 @@
                                     </a>
                                 @endif
                                 @if ($bolehHapus)
-                                    <form method="POST" action="{{ route('disposisi.destroy', $surat) }}" class="flex-1"
-                                        onsubmit="return confirm('Hapus surat ini beserta seluruh disposisinya?')">
+                                    <form method="POST" action="{{ route('disposisi.destroy', $surat) }}" class="flex-1" id="hapus-surat-{{ $surat->id }}">
                                         @csrf
                                         @method('DELETE')
-                                        <button
+                                        <button type="button" onclick="confirmDelete('hapus-surat-{{ $surat->id }}', 'surat ini beserta seluruh disposisinya')"
                                             class="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-red-100">
                                             <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
                                                 fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"

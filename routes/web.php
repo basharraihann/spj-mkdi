@@ -132,6 +132,7 @@ Route::middleware('auth')->group(function () {
                     Route::get('rincian-biaya/{pegawai}', 'generateRincianBiaya')->name('rincian-biaya');
                     Route::get('pengeluaran-riil/{pegawai}', 'generatePengeluaranRiil')->name('pengeluaran-riil');
                     Route::get('pegawai/{pegawai}/merge-pdf', 'generateMergedPdf')->name('merge-pdf');
+                    Route::get('kompilasi-pdf', 'kompilasi')->name('kompilasi');
                 });
             });
 

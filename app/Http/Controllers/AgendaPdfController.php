@@ -258,6 +258,151 @@ class AgendaPdfController extends Controller
     }
 
     /**
+     * Kompilasi satu PDF dari semua dokumen yang ada di halaman detail agenda, berurutan:
+     * Undangan, Surat Tugas, tiap grup (Memorandum + Nominatif PNS / Non PNS), tiap peserta
+     * (SPD, Rincian Biaya, Pengeluaran Riil), SPPD Lanjutan, Laporan Kegiatan.
+     * Halaman bisa campur potret/lanskap (nominatif lanskap). Butuh paket setasign/fpdi + setasign/fpdf.
+     * Dokumen yang belum siap (memo tanpa MAK/nomor, rincian kosong) dilewati; berkas unggahan
+     * yang bukan PDF/gambar atau tidak terbaca juga dilewati dan dicatat di akhir proses.
+     */
+    public function kompilasi(Agenda $agenda)
+    {
+        if (!class_exists(\setasign\Fpdi\Fpdi::class)) {
+            return redirect()->route('agendas.show', $agenda)->with(
+                'warning',
+                'Kompilasi PDF butuh paket tambahan. Jalankan di server: composer require setasign/fpdf setasign/fpdi'
+            );
+        }
+
+        @set_time_limit(180);
+        @ini_set('memory_limit', '768M');
+
+        $agenda->load(['pegawai', 'dokumenUploads', 'ppk', 'bendahara', 'penanggungJawab']);
+
+        $urut = fn($a, $b) => ($a->urutan ?? PHP_INT_MAX) <=> ($b->urutan ?? PHP_INT_MAX)
+            ?: $b->golongan_rank <=> $a->golongan_rank
+            ?: $a->nama <=> $b->nama;
+        $pegawaiUrut = $agenda->pegawai->sort($urut);
+
+        $berkas = []; // tiap item: ['pdf' => bytes] atau ['gambar' => path-absolut]
+        $dilewati = [];
+
+        $unggahan = function (string $kategori) use ($agenda, &$berkas, &$dilewati) {
+            $d = $agenda->dokumenUploads->where('kategori', $kategori)->first();
+            if (!$d) {
+                return;
+            }
+            $path = \Illuminate\Support\Facades\Storage::disk('public')->path($d->file_path);
+            $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+            if (!is_file($path)) {
+                $dilewati[] = (Agenda::KATEGORI_DOKUMEN[$kategori] ?? $kategori) . ' (berkas tidak ditemukan)';
+            } elseif ($ext === 'pdf') {
+                $berkas[] = ['pdf' => file_get_contents($path), 'nama' => Agenda::KATEGORI_DOKUMEN[$kategori] ?? $kategori];
+            } elseif (in_array($ext, ['jpg', 'jpeg', 'png'], true)) {
+                $berkas[] = ['gambar' => $path, 'nama' => Agenda::KATEGORI_DOKUMEN[$kategori] ?? $kategori];
+            } else {
+                $dilewati[] = (Agenda::KATEGORI_DOKUMEN[$kategori] ?? $kategori) . " (format .{$ext} tidak bisa digabung)";
+            }
+        };
+
+        $isi = fn($respons) => $respons->getContent();
+
+        $unggahan('undangan');
+        $unggahan('surat_tugas');
+
+        foreach ([['pns', 'PNS', 'nomor_memo_pns'], ['non-pns', 'Non PNS', 'nomor_memo_non_pns']] as [$rute, $label, $kolomMemo]) {
+            $anggota = $pegawaiUrut->filter(fn($p) => ($p->status_kepegawaian ?? 'PNS') === $label);
+            if ($anggota->isEmpty()) {
+                continue;
+            }
+            if (!empty($agenda->mak) && !empty($agenda->{$kolomMemo})) {
+                $berkas[] = ['pdf' => $isi($this->memorandumPdf($agenda, $rute)), 'nama' => "Memorandum {$label}"];
+            } else {
+                $dilewati[] = "Memorandum {$label} (MAK / nomor memo belum diisi)";
+            }
+            $berkas[] = ['pdf' => $isi($this->generateNominatif($agenda, $rute)), 'nama' => "Nominatif {$label}"];
+        }
+
+        foreach ($pegawaiUrut as $p) {
+            $pivot = $p->pivot;
+            $rincianTerisi = ($pivot->tiket ?? 0) > 0 || ($pivot->lumpsum ?? 0) > 0
+                || ($pivot->representatif ?? 0) > 0 || ($pivot->hotel ?? 0) > 0;
+            $riilTerisi = ($pivot->peng_riil ?? 0) > 0 || !empty($pivot->peng_riil_detail);
+            $nama = $p->nama_gelar ?? $p->nama;
+
+            if (!empty($agenda->nomor_st)) {
+                $berkas[] = ['pdf' => $isi($this->generateSpd($agenda, $p)), 'nama' => "SPD {$nama}"];
+            } else {
+                $dilewati[] = "SPD {$nama} (nomor ST belum diisi)";
+            }
+            if ($rincianTerisi) {
+                $berkas[] = ['pdf' => $isi($this->generateRincianBiaya($agenda, $p)), 'nama' => "Rincian Biaya {$nama}"];
+            }
+            if ($riilTerisi) {
+                $berkas[] = ['pdf' => $isi($this->generatePengeluaranRiil($agenda, $p)), 'nama' => "Pengeluaran Riil {$nama}"];
+            }
+        }
+
+        $unggahan('sppd_lanjutan');
+        $unggahan('laporan_kegiatan');
+
+        $pdf = new \setasign\Fpdi\Fpdi();
+        $pdf->SetAutoPageBreak(false);
+        $jumlahHalaman = 0;
+
+        foreach ($berkas as $b) {
+            try {
+                if (isset($b['gambar'])) {
+                    $pdf->AddPage('P', 'A4');
+                    [$w, $h] = getimagesize($b['gambar']);
+                    $skala = min(190 / $w, 277 / $h);
+                    $pdf->Image($b['gambar'], 10, 10, $w * $skala, $h * $skala);
+                    $jumlahHalaman++;
+                    continue;
+                }
+
+                $n = $pdf->setSourceFile(\setasign\Fpdi\PdfParser\StreamReader::createByString($b['pdf']));
+                for ($i = 1; $i <= $n; $i++) {
+                    $tpl = $pdf->importPage($i);
+                    $ukuran = $pdf->getTemplateSize($tpl);
+                    $pdf->AddPage($ukuran['orientation'], [$ukuran['width'], $ukuran['height']]);
+                    $pdf->useTemplate($tpl);
+                    $jumlahHalaman++;
+                }
+            } catch (\Throwable $e) {
+                $dilewati[] = ($b['nama'] ?? 'dokumen') . ' (tidak terbaca: ' . \Illuminate\Support\Str::limit($e->getMessage(), 80) . ')';
+            }
+        }
+
+        if ($jumlahHalaman === 0) {
+            return redirect()->route('agendas.show', $agenda)
+                ->with('warning', 'Belum ada dokumen yang siap dikompilasi. Lengkapi nomor ST, rincian biaya, atau memo dulu.');
+        }
+
+        // Catatan di halaman terakhir: dokumen yang tidak ikut masuk, supaya tidak dikira hilang.
+        if ($dilewati) {
+            $pdf->AddPage('P', 'A4');
+            $pdf->SetFont('Helvetica', 'B', 12);
+            $pdf->SetXY(15, 15);
+            $pdf->Cell(0, 8, 'Catatan: dokumen yang tidak ikut dikompilasi');
+            $pdf->SetFont('Helvetica', '', 10);
+            $pdf->SetXY(15, 26);
+            foreach ($dilewati as $baris) {
+                $teks = iconv('UTF-8', 'windows-1252//TRANSLIT//IGNORE', '- ' . $baris) ?: '- ' . $baris;
+                $pdf->MultiCell(180, 6, $teks);
+                $pdf->SetX(15);
+            }
+        }
+
+        $nama = "Kompilasi-Agenda-{$agenda->id}.pdf";
+
+        return response($pdf->Output('S'), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="' . $nama . '"',
+        ]);
+    }
+
+    /**
      * Nomor ST yang dipakai untuk satu pegawai. Pegawai Eselon I/II
      * (Pegawai::ESELON_ST_KHUSUS) pakai nomor_st_karo, beda dari nomor_st yang
      * dipakai bareng semua peserta lain. Kalau bukan Eselon I/II, atau

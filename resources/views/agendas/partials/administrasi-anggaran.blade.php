@@ -70,7 +70,7 @@
                 <option value="" data-label="" {{ !$currentMak ? 'selected' : '' }}>— Pilih dari daftar MAK —</option>
                 @foreach ($makGroups as $payung => $items)
                     @foreach ($items as $opt)
-                        <option value="{{ $opt->mak }}" data-label="{{ $opt->mak }} — {{ $opt->uraian_belanja }}"
+                        <option value="{{ $opt->mak }}" data-pemilik="{{ (auth()->user()?->unit_id && !($opt->rekomendasi ?? false) && !empty($opt->unit_pemilik)) ? implode(', ', $opt->unit_pemilik) : '' }}" data-label="{{ $opt->mak }} — {{ $opt->uraian_belanja }}"
                             data-uraian-giat="{{ $opt->uraian_giat }}" data-uraian-komponen="{{ $opt->uraian_komponen }}"
                             data-uraian-akun-ap="{{ $opt->uraian_akun_ap }}" data-uraian-belanja="{{ $opt->uraian_belanja }}"
                             data-pagu="{{ (int) $opt->pagu }}" data-realisasi="{{ (int) $opt->realisasi }}"

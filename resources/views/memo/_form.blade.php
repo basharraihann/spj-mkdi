@@ -89,7 +89,7 @@ Mau ubah form memo? Cukup ubah file ini.
 
 <div class="grid grid-cols-1 min-[1180px]:grid-cols-2 gap-6 items-start">
 
-    <form action="{{ $isEdit ? route('memo.update', $memo->id) : route('memo.store') }}" method="POST"
+    <form action="{{ $isEdit ? route('memo.update', $memo->id) : route('memo.store') }}" method="POST" id="memo-form"
         class="space-y-5 min-w-0">
         @csrf
         @if ($isEdit)
@@ -501,6 +501,7 @@ Mau ubah form memo? Cukup ubah file ini.
                             @foreach ($makGroups as $payung => $items)
                                 @foreach ($items as $opt)
                                     <option value="{{ $opt->mak }}"
+                                        data-pemilik="{{ (auth()->user()?->unit_id && !($opt->rekomendasi ?? false) && !empty($opt->unit_pemilik)) ? implode(', ', $opt->unit_pemilik) : '' }}" 
                                         data-label="{{ \Illuminate\Support\Str::afterLast($opt->mak, '.') }} — {{ $opt->uraian_belanja }}"
                                         data-uraian-giat="{{ $opt->uraian_giat }}"
                                         data-uraian-komponen="{{ $opt->uraian_komponen }}"
@@ -1044,3 +1045,5 @@ Mau ubah form memo? Cukup ubah file ini.
         sync();
     })();
 </script>
+
+@include('agendas.partials.konfirmasi-mak', ['formId' => 'memo-form'])

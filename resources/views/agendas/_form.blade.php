@@ -365,7 +365,13 @@
             @include('iku._pilih-kegiatan', [
                 'ikuDaftar' => $ikuDaftar ?? collect(),
                 'suratPilihan' => $suratPilihan ?? collect(),
-                'ikuNilai' => $isEdit ? ($agenda->iku_id ?: ($agenda->non_iku ? 'non' : '')) : '',
+                // Agenda lama yang IKU-nya belum tersimpan: ambil dari tag surat disposisinya
+                'ikuNilai' => $isEdit
+                    ? ($agenda->iku_id ?: ($agenda->non_iku ? 'non' : (function () use ($agenda, $suratPilihan) {
+                        $sr = ($suratPilihan ?? collect())->firstWhere('id', $agenda->surat_id);
+                        return $sr ? ($sr->iku_id ? (string) $sr->iku_id : ($sr->non_iku ? 'non' : '')) : '';
+                    })()))
+                    : '',
                 'suratNilai' => $isEdit ? $agenda->surat_id : request('surat'),
                 'alasanNilai' => $isEdit ? $agenda->iku_alasan : '',
                 'tanpaSuratWajib' => true,
