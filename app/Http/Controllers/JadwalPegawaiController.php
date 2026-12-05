@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
  *
  * Mode (parameter ?mode=):
  * - agenda  : aktivitas SATU pegawai, dikelompokkan per tanggal (default)
- * - matriks : beban banyak pegawai x 14 hari (hanya kalau boleh melihat > 1 pegawai)
+ * - matriks : jumlah disposisi yang diterima banyak pegawai x 14 hari (hanya kalau boleh melihat > 1 pegawai)
  *
  * Rentang default mode agenda: 30 hari ke belakang sampai 30 hari ke depan.
  *
@@ -186,37 +186,26 @@ class JadwalPegawaiController extends Controller
         $akhir = $hariKolom->last()->toDateString();
 
         $baris = $this->dasar($ids, $f)
-            ->select('disposisi.kepada_user_id', 'disposisi.status', 'disposisi.batas_waktu', DB::raw(self::TGL . ' as tgl_kal'))
+            ->select('disposisi.kepada_user_id', DB::raw(self::TGL . ' as tgl_kal'))
             ->whereRaw(self::TGL . ' >= ?', [$dari])
             ->whereRaw(self::TGL . ' <= ?', [$akhir])
             ->get();
 
+        // Hanya menghitung disposisi yang DITERIMA tiap pegawai (status selesai / proses tidak dibedakan)
         $sel = [];
         foreach ($baris as $r) {
             $k = Carbon::parse($r->tgl_kal)->toDateString();
-            $c = $sel[$r->kepada_user_id][$k] ?? ['n' => 0, 'terbuka' => 0, 'telat' => false];
-            $c['n']++;
-            if (in_array($r->status, Disposisi::TERBUKA, true)) {
-                $c['terbuka']++;
-                if ($r->batas_waktu && $r->batas_waktu->lt(now()->startOfDay())) {
-                    $c['telat'] = true;
-                }
-            }
-            $sel[$r->kepada_user_id][$k] = $c;
+            $sel[$r->kepada_user_id][$k] = ($sel[$r->kepada_user_id][$k] ?? 0) + 1;
         }
 
-        $aktif = Disposisi::whereIn('kepada_user_id', $ids)->whereIn('status', Disposisi::TERBUKA)
-            ->selectRaw('kepada_user_id, COUNT(*) as n')->groupBy('kepada_user_id')->pluck('n', 'kepada_user_id');
-
-        $telat = Disposisi::whereIn('kepada_user_id', $ids)->whereIn('status', Disposisi::TERBUKA)
-            ->whereNotNull('batas_waktu')->whereDate('batas_waktu', '<', $hariIni)
+        // Total seluruh disposisi yang pernah diterima pegawai (tanpa filter tanggal)
+        $diterima = Disposisi::whereIn('kepada_user_id', $ids)
             ->selectRaw('kepada_user_id, COUNT(*) as n')->groupBy('kepada_user_id')->pluck('n', 'kepada_user_id');
 
         return [
             'hariKolom' => $hariKolom,
             'sel' => $sel,
-            'aktif' => $aktif,
-            'telatTotal' => $telat,
+            'diterima' => $diterima,
             'baris' => $daftar->take(self::MAKS_PEGAWAI_MATRIKS),
             'terpotong' => $daftar->count() > self::MAKS_PEGAWAI_MATRIKS,
         ];

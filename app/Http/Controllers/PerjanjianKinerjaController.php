@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
  *   tahun, judul jabatan, nama & jabatan pihak 1/2 (pilih dari Data Pejabat atau ketik manual),
  *   tempat/tanggal, dan tabel lampiran (sasaran -> indikator -> target, kegiatan -> anggaran).
  * - Tabel lampiran dikirim dari form sebagai JSON (sasaran_json, kegiatan_json).
- * - PDF bisa dibuka biasa atau diunduh dengan password.
+ * - PDF dibuka di browser.
  * - Di form, memilih unit mengisi Pihak Pertama (pejabat unit), Pihak Kedua (pejabat atasan),
  *   dan Master IKU unit tersebut. Dropdown unit hanya pembantu isian, tidak ikut disimpan.
  */
@@ -121,31 +121,6 @@ class PerjanjianKinerjaController extends Controller
     public function pdf(PerjanjianKinerja $pk)
     {
         return $this->buatPdf($pk)->stream($pk->namaFile());
-    }
-
-    /** Unduh PDF yang dikunci password (password tidak disimpan). */
-    public function pdfPassword(Request $request, PerjanjianKinerja $pk)
-    {
-        $data = $request->validate([
-            'password' => 'required|string|min:4|max:50',
-        ], [
-            'password.required' => 'Password PDF wajib diisi.',
-            'password.min' => 'Password PDF minimal 4 karakter.',
-        ]);
-
-        $pdf = $this->buatPdf($pk);
-        $pdf->render();
-
-        $canvas = $pdf->getDomPDF()->getCanvas();
-        abort_unless(method_exists($canvas, 'get_cpdf'), 500, 'Mesin PDF tidak mendukung password.');
-
-        // Password pemilik acak: penerima hanya bisa membuka & mencetak, tidak bisa mengubah.
-        $canvas->get_cpdf()->setEncryption($data['password'], Str::random(32), ['print']);
-
-        return response($pdf->output(), 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="' . $pk->namaFile() . '"',
-        ]);
     }
 
     // ================================================================ helper

@@ -116,12 +116,17 @@
         };
 
         // Pola garis miring untuk kartu surat yang sudah selesai
-        $polaSelesai = 'background-image: repeating-linear-gradient(135deg, transparent 0 12px, rgba(148,163,184,.14) 12px 24px);';
     @endphp
 
     {{-- CSS popup (kelas pp-*, kd-*) --}}
     @include('disposisi._gaya')
     @include('disposisi._gaya-kalender')
+    <style>
+        /* Surat yang sudah selesai: latar abu lembut + garis hijau tipis di kiri, isi sedikit lebih redup (tanpa pola garis) */
+        li[data-selesai] { background: #f8fafc; border-color: #e2e8f0; box-shadow: inset 3px 0 0 #6ee7b7; }
+        li[data-selesai] > * { opacity: .72; transition: opacity .15s ease; }
+        li[data-selesai]:hover > *, li[data-selesai]:focus-within > * { opacity: 1; }
+    </style>
 
     <div class="mx-auto max-w-7xl space-y-5 px-4 py-8 sm:px-6 lg:px-8">
 
@@ -205,7 +210,7 @@
                                 $terakhir = $s->disposisi->sortByDesc('created_at')->first()?->created_at;
                             @endphp
                             <li class="group relative flex flex-col gap-3 rounded-xl border border-slate-200 p-3 transition hover:border-slate-300 hover:shadow-sm md:flex-row md:items-center md:gap-0 {{ $selesaiSurat ? 'bg-slate-50' : 'bg-white' }}"
-                                @if ($selesaiSurat) style="{{ $polaSelesai }}" @endif>
+                                @if ($selesaiSurat) data-selesai="1" @endif>
 
                                 {{-- Blok tanggal --}}
                                 <div class="flex flex-none items-baseline gap-2 md:w-16 md:flex-col md:items-center md:gap-0 md:text-center" title="{{ $adaKegiatan ? 'Tanggal kegiatan' : 'Tanggal diterima' }}">

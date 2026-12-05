@@ -226,8 +226,8 @@
                                                     {{ $h->translatedFormat('D') }}<br>{{ $h->format('d/m') }}
                                                 </th>
                                             @endforeach
-                                            <th>Aktif</th>
-                                            <th>Telat</th>
+                                            <th title="Jumlah disposisi diterima pada 14 hari yang tampil">Periode</th>
+                                            <th title="Seluruh disposisi yang pernah diterima">Total diterima</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -239,34 +239,26 @@
                                                     <small>{{ $p->unit?->kode ?? $p->unit?->nama }}</small>
                                                 </td>
                                                 @foreach ($hariKolom as $h)
-                                                    @php $c = $sel[$p->id][$h->toDateString()] ?? null; @endphp
+                                                    @php $c = $sel[$p->id][$h->toDateString()] ?? 0; @endphp
                                                     <td class="{{ $h->isWeekend() ? 'jp-libur' : '' }}">
                                                         @if ($c)
-                                                            <span
-                                                                class="jp-sel {{ $c['telat'] ? 'jp-sel-merah' : ($c['terbuka'] === 0 ? 'jp-sel-abu' : ($c['terbuka'] >= 3 ? 'jp-sel-kuning' : 'jp-sel-hijau')) }}">{{ $c['n'] }}</span>
+                                                            <span class="jp-sel {{ $c >= 3 ? 'jp-sel-kuning' : 'jp-sel-hijau' }}">{{ $c }}</span>
                                                         @endif
                                                     </td>
                                                 @endforeach
-                                                <td><b>{{ $aktif[$p->id] ?? 0 }}</b></td>
-                                                <td>
-                                                    @if (($telatTotal[$p->id] ?? 0) > 0)
-                                                        <span class="jp-sel jp-sel-merah">{{ $telatTotal[$p->id] }}</span>
-                                                    @else
-                                                        <span style="color:#cbd5e1">0</span>
-                                                    @endif
-                                                </td>
+                                                <td><b>{{ collect($sel[$p->id] ?? [])->sum() }}</b></td>
+                                                <td><b>{{ $diterima[$p->id] ?? 0 }}</b></td>
                                             </tr>
                                         @endforeach
                                     </tbody>
                                 </table>
                             </div>
                             <div class="jp-legenda">
-                                <span><i style="background:#dcfce7"></i> 1-2 tugas terbuka</span>
-                                <span><i style="background:#fef3c7"></i> 3+ tugas terbuka (padat)</span>
-                                <span><i style="background:#fee2e2"></i> ada yang telat</span>
-                                <span><i style="background:#f1f5f9"></i> semua selesai</span>
-                                <span>Angka di sel = jumlah disposisi pada tanggal itu · kolom Aktif/Telat = total saat ini
-                                    (tanpa filter)</span>
+                                <span><i style="background:#dcfce7"></i> 1-2 disposisi diterima</span>
+                                <span><i style="background:#fef3c7"></i> 3+ disposisi diterima (padat)</span>
+                                <span>Angka di sel = jumlah disposisi yang diterima pegawai pada tanggal itu (selesai atau belum
+                                    tidak dibedakan) · Periode = jumlah 14 hari yang tampil · Total diterima = seluruh disposisi
+                                    yang pernah diterima</span>
                             </div>
                         </div>
                         @if ($terpotong)

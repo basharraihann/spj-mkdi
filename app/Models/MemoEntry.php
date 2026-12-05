@@ -129,6 +129,16 @@ class MemoEntry extends Model
         return trim($tipe . ' ' . $jenis);
     }
 
+    /** Label jenis memo untuk ditampilkan (mis. "Konsumsi"); jenis ketikan manual dipakai apa adanya. */
+    public function getLabelJenisAttribute(): string
+    {
+        if ($this->jenis_memo === 'lainnya' && filled($this->jenis_manual)) {
+            return trim($this->jenis_manual);
+        }
+
+        return self::JENIS[$this->jenis_memo] ?? (filled($this->jenis_memo) ? (string) $this->jenis_memo : 'Memo mandiri');
+    }
+
     public function pic()
     {
         return $this->belongsTo(Pegawai::class, 'pic_id');

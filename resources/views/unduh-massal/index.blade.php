@@ -1,6 +1,6 @@
 <x-app-layout title="Unduh Massal">
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">Unduh Massal Dokumen</h2>
+        <h2 class="text-2xl font-semibold leading-tight text-slate-900">Unduh Massal Dokumen</h2>
     </x-slot>
 
     @php
@@ -18,8 +18,8 @@
         $semuaKeys = $grup->flatMap(fn($g) => $g['docs']->pluck('key'))->values()->all();
     @endphp
 
-    <div class="py-6">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+    <x-halaman-kartu judul="Unduh Massal Dokumen" keterangan="Pilih memo, lalu unduh semua dokumennya sekaligus"
+        ikon="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3">
 
             @if (session('error'))
                 <div class="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-800">
@@ -303,6 +303,5 @@
                         {{ $totalMemo }}. Persempit dengan filter.</p>
                 @endif
             </form>
-        </div>
-    </div>
+    </x-halaman-kartu>
 </x-app-layout>

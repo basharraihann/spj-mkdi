@@ -107,27 +107,18 @@
         $totalDetail = $items->filter(fn($r) => filled($r->sub_kode) || filled($r->komp_kode))->count();
     @endphp
 
-    <div class="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-
-        {{-- ===== Judul (pita putih di bawah navbar) ===== --}}
-        <div class="-mx-4 sm:-mx-6 lg:-mx-8 -mt-8 border-b border-slate-200 bg-white px-4 py-5 sm:px-6 lg:px-8">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <h2 class="text-2xl font-semibold tracking-tight text-slate-800">Pemetaan Unit Anggaran</h2>
-                    <p class="mt-1 max-w-3xl text-sm text-slate-500">Aturan paling spesifik menang: SubKomponen, lalu
-                        Komponen, lalu Kegiatan + RO, lalu RO saja.
-                        Perubahan langsung berlaku ke semua data, tanpa upload ulang.</p>
-                </div>
-                <a href="{{ route('anggaran.index') }}"
-                    class="{{ $btnLite }} !px-4 !py-2.5 !text-sm shrink-0 gap-2 shadow-sm">
-                    <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                        stroke-width="2" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
-                    </svg>
-                    Monitor Anggaran
-                </a>
-            </div>
-        </div>
+    <x-halaman-kartu judul="Pemetaan Unit Anggaran"
+        keterangan="Aturan paling spesifik menang: SubKomponen, lalu Komponen, lalu Kegiatan + RO, lalu RO saja."
+        ikon="M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z">
+        <x-slot name="aksi">
+            <a href="{{ route('anggaran.index') }}" class="{{ $btnLite }} !px-4 !py-2 !text-sm shrink-0 gap-2">
+                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                    stroke-width="2" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+                </svg>
+                Monitor Anggaran
+            </a>
+        </x-slot>
 
         @if (session('status'))
             <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
@@ -489,7 +480,7 @@
                 <div class="px-5 py-3 border-t border-slate-100">{{ $rules->links() }}</div>
             @endif
         </div>
-    </div>
+    </x-halaman-kartu>
 
     <script>
         (function () {

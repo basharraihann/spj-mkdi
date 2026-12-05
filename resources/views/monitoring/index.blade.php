@@ -97,6 +97,83 @@
             </div>
         @endif
 
+        {{-- ============ Ringkasan keseluruhan (chart sederhana) ============ --}}
+        @if ($unitRingkasan->isNotEmpty())
+            @php
+                $ringkasStatus = [
+                    'outstanding' => ['Outstanding', '#f59e0b', $unitRingkasan->sum('outstanding_jumlah'), $unitRingkasan->sum('outstanding_total')],
+                    'sakti' => ['SAKTI', '#3b82f6', $unitRingkasan->sum('sakti_jumlah'), $unitRingkasan->sum('sakti_total')],
+                    'sp2d' => ['SP2D bulan ini', '#10b981', $unitRingkasan->sum('sp2d_jumlah'), $unitRingkasan->sum('sp2d_total')],
+                ];
+                $grandJumlah = max(1, collect($ringkasStatus)->sum(2));
+                $grandTotal = max(1, collect($ringkasStatus)->sum(3));
+                $persenDari = fn($n, $d) => round($n / max(1, $d) * 100, 1);
+                $unitTeratas = $unitRingkasan->sortByDesc('total')->take(8);
+                $maksUnit = max(1, (int) $unitTeratas->max('total'));
+            @endphp
+            <section aria-label="Ringkasan keseluruhan memo" class="bg-white shadow-sm rounded-2xl border border-gray-100 px-4 py-4 sm:px-6 sm:py-5">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <h3 class="text-lg font-bold text-gray-800">Ringkasan keseluruhan</h3>
+                    <p class="text-sm text-gray-500"><b class="text-gray-800">{{ $grandJumlah }}</b> memo ·
+                        <b class="text-gray-800">{{ $rp($grandTotal) }}</b></p>
+                </div>
+
+                <div class="mt-4 grid gap-5 lg:grid-cols-2">
+                    {{-- Komposisi status (nominal) --}}
+                    <div>
+                        <p class="mb-2 text-[10px] font-semibold uppercase tracking-wide text-gray-400">Komposisi status (nominal)</p>
+                        <div class="flex h-4 w-full overflow-hidden rounded-full bg-gray-100" role="img"
+                            aria-label="Komposisi nominal memo berdasarkan status">
+                            @foreach ($ringkasStatus as $k => [$lbl, $warna, $jml, $nom])
+                                @if ($nom > 0)
+                                    <div style="width: {{ $persenDari($nom, $grandTotal) }}%; background: {{ $warna }};"
+                                        title="{{ $lbl }}: {{ $rp($nom) }}"></div>
+                                @endif
+                            @endforeach
+                        </div>
+                        <div class="mt-3 grid grid-cols-3 gap-2">
+                            @foreach ($ringkasStatus as $k => [$lbl, $warna, $jml, $nom])
+                                <div class="min-w-0 rounded-xl border border-gray-100 bg-gray-50/60 px-2.5 py-2">
+                                    <div class="flex items-center gap-1.5 text-[11px] font-medium text-gray-500">
+                                        <span class="h-2 w-2 flex-none rounded-full" style="background: {{ $warna }};"></span>
+                                        <span class="truncate">{{ $lbl }}</span>
+                                    </div>
+                                    <div class="mt-0.5 text-base font-bold leading-tight text-gray-800">{{ $jml }}
+                                        <span class="text-[11px] font-medium text-gray-400">memo</span></div>
+                                    <div class="text-[11px] leading-tight text-gray-500">{{ $rp($nom) }}<br>{{ $persenDari($nom, $grandTotal) }}%</div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    {{-- Per unit (8 teratas berdasar nominal) --}}
+                    <div>
+                        <p class="mb-2 text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                            Nominal per unit{{ $unitRingkasan->count() > 8 ? ' (8 teratas)' : '' }}</p>
+                        <div class="space-y-2">
+                            @foreach ($unitTeratas as $u)
+                                <div>
+                                    <div class="flex items-baseline justify-between gap-3 text-xs">
+                                        <span class="min-w-0 truncate font-medium text-gray-700">{{ $u['label'] }}</span>
+                                        <span class="flex-none tabular-nums text-gray-500">{{ $rp($u['total']) }}</span>
+                                    </div>
+                                    <div class="mt-1 h-2.5 rounded-full bg-gray-100">
+                                        <div class="flex h-2.5 overflow-hidden rounded-full" style="width: {{ max(2, $persenDari($u['total'], $maksUnit)) }}%;">
+                                            @foreach (['outstanding' => '#f59e0b', 'sakti' => '#3b82f6', 'sp2d' => '#10b981'] as $st => $wr)
+                                                @if ($u[$st . '_total'] > 0)
+                                                    <div style="width: {{ $persenDari($u[$st . '_total'], $u['total']) }}%; background: {{ $wr }};"></div>
+                                                @endif
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+            </section>
+        @endif
+
         {{-- ============ Progres per unit ============ --}}
         @if ($unitRingkasan->isNotEmpty())
             <section aria-labelledby="judul-unit" class="bg-white shadow-sm rounded-2xl border border-gray-100">

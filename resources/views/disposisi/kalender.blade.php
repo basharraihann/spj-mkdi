@@ -280,7 +280,7 @@
 
             const cal = new FullCalendar.Calendar($('kal'), {
                 locale: 'id',
-                initialView: VIEW || (mobile ? 'listWeek' : 'timeGridWeek'),
+                initialView: VIEW || 'dayGridMonth', // default langsung tampilan Bulan (desktop dan HP)
                 initialDate: TANGGAL,
                 headerToolbar: false,
                 height: 'auto',

@@ -62,7 +62,7 @@ class IkuSerapanService
         $entries = MemoEntry::query()->withoutGlobalScope('unit')
             ->where('is_legacy', false)->whereYear('tanggal_memo', $tahun)->get();
         foreach ($entries as $e) {
-            $tambah('Memo mandiri', $e, $e->nominal, $e->status_anggaran, (string) $e->nomor_memo, $e->tanggal_memo);
+            $tambah($e->label_jenis, $e, $e->nominal, $e->status_anggaran, (string) $e->nomor_memo, $e->tanggal_memo);
         }
 
         $per = $baris->groupBy('kunci')->map(fn($g) => [
@@ -123,7 +123,7 @@ class IkuSerapanService
         $entries = MemoEntry::query()->withoutGlobalScope('unit')
             ->where('is_legacy', false)->whereIn('surat_id', $suratIds)->get();
         foreach ($entries as $e) {
-            $tambah('Memo mandiri', $e, $e->nominal, $e->status_anggaran, (string) $e->nomor_memo);
+            $tambah($e->label_jenis, $e, $e->nominal, $e->status_anggaran, (string) $e->nomor_memo);
         }
 
         return $baris->groupBy('surat_id')->map(fn($g) => [

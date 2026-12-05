@@ -443,7 +443,7 @@ Route::middleware('auth')->group(function () {
     |--------------------------------------------------------------------------
     | Perjanjian Kinerja (Persuratan): semua akun (data dibatasi unit lewat BelongsToUnit)
     | - Data Pejabat (pilihan Pihak Pertama/Kedua): kelola oleh role user, TU, admin
-    | - PDF biasa (GET) dan PDF berpassword (POST, password tidak disimpan)
+    | - PDF (GET)
     | Route 'pejabat' ditaruh di atas route {pk} supaya tidak bentrok.
     |--------------------------------------------------------------------------
     */
@@ -470,7 +470,6 @@ Route::middleware('auth')->group(function () {
                 Route::delete('{pk}', 'destroy')->whereNumber('pk')->name('destroy');
                 Route::post('{pk}/duplikat', 'duplikat')->whereNumber('pk')->name('duplikat');
                 Route::get('{pk}/pdf', 'pdf')->whereNumber('pk')->name('pdf');
-                Route::post('{pk}/pdf-password', 'pdfPassword')->whereNumber('pk')->name('pdf-password');
             });
         });
 

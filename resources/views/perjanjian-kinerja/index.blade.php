@@ -1,6 +1,6 @@
 <x-app-layout title="Perjanjian Kinerja">
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Perjanjian Kinerja') }}</h2>
+        <h2 class="text-2xl font-semibold leading-tight text-slate-900">Perjanjian Kinerja</h2>
     </x-slot>
 
     @include('perjanjian-kinerja._gaya')
@@ -20,26 +20,22 @@
         .pk-aksi { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: flex-end; }
         .pk-filter { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
         .pk-filter .pk-input { width: auto; }
+        .pk-filter .pk-cari { min-width: 15rem; }
+        @media (max-width: 639px) {
+            .pk-filter .pk-cari { min-width: 0; width: 100%; flex: 1 1 100%; }
+            .pk-filter select.pk-input { flex: 1 1 0; }
+            .pk-aksi-atas > a { flex: 1 1 100%; justify-content: center; }
+        }
         .pk-empty { text-align: center; padding: 3rem 1rem; color: #9ca3af; font-size: .85rem; }
-        .pk-modal-bg { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 1rem; }
-        .pk-modal { background: #fff; border-radius: 1rem; width: 100%; max-width: 26rem; padding: 1.25rem; box-shadow: 0 20px 50px rgba(0, 0, 0, .2); }
-        .pk-modal h3 { font-weight: 600; color: #111827; }
-        .pk-modal p { font-size: .78rem; color: #6b7280; margin: .25rem 0 1rem; }
     </style>
 
-<div class="pk-halaman" x-data="{ pw: null, lihat: false }">        <div class="py-6 sm:py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-5">
+<div class="pk-halaman">        <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
 
-            @if ($errors->has('password'))
-                <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                    {{ $errors->first('password') }}
-                </div>
-            @endif
-
-            {{-- Bar atas: filter + tombol --}}
-            <div class="pk-card" style="padding: .9rem 1rem;">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <form method="GET" class="pk-filter">
-                        <input type="search" name="q" value="{{ $q }}" class="pk-input" style="min-width: 15rem;"
+            {{-- Satu wrapper besar: bar filter + tombol di atas, daftar menyatu di bawah (gaya sama dengan Disposisi / Kinerja) --}}
+            <section class="overflow-clip rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 p-2">
+                    <form method="GET" class="pk-filter w-full sm:w-auto">
+                        <input type="search" name="q" value="{{ $q }}" class="pk-input pk-cari"
                             placeholder="Cari jabatan / nama pejabat…">
                         <select name="tahun" class="pk-input" onchange="this.form.submit()">
                             <option value="">Semua tahun</option>
@@ -53,7 +49,7 @@
                         @endif
                     </form>
 
-                    <div class="flex flex-wrap gap-2">
+                    <div class="pk-aksi-atas flex w-full flex-wrap gap-2 sm:w-auto">
                         @if ($bolehKelolaPejabat)
                             <a href="{{ route('pk.pejabat.index') }}" class="pk-btn pk-btn-ghost">
                                 Data Pejabat <span class="pk-badge">{{ $jumlahPejabat }}</span>
@@ -62,10 +58,7 @@
                         <a href="{{ route('pk.create') }}" class="pk-btn pk-btn-primary">+ Buat Perjanjian Kinerja</a>
                     </div>
                 </div>
-            </div>
 
-            {{-- Daftar --}}
-            <div class="pk-card" style="padding: 0; overflow: hidden;">
                 <div style="overflow-x: auto;">
                     <table class="pk-table">
                         <thead>
@@ -110,10 +103,6 @@
                                             <a href="{{ route('pk.edit', $pk) }}" class="pk-btn pk-btn-ghost pk-btn-sm">Ubah</a>
                                             <a href="{{ route('pk.pdf', $pk) }}" target="_blank"
                                                 class="pk-btn pk-btn-ghost pk-btn-sm">PDF</a>
-                                            <button type="button" class="pk-btn pk-btn-ghost pk-btn-sm"
-                                                @click="pw = { url: @js(route('pk.pdf-password', $pk)), judul: @js('PK ' . $pk->tahun . ' · ' . $pk->judul_jabatan) }">
-                                                🔒 PDF
-                                            </button>
                                             <form method="POST" action="{{ route('pk.duplikat', $pk) }}">
                                                 @csrf
                                                 <button type="submit" class="pk-btn pk-btn-ghost pk-btn-sm">Duplikat</button>
@@ -135,36 +124,11 @@
                         </tbody>
                     </table>
                 </div>
-            </div>
 
-            @if ($daftar->hasPages())
-                <div>{{ $daftar->links() }}</div>
-            @endif
-        </div>
-
-        {{-- Modal PDF berpassword --}}
-        <div class="pk-modal-bg" x-show="pw" x-cloak x-transition.opacity @keydown.escape.window="pw = null"
-            @click.self="pw = null">
-            <form method="POST" :action="pw?.url" class="pk-modal" @submit="setTimeout(() => pw = null, 300)">
-                @csrf
-                <h3>Unduh PDF dengan password</h3>
-                <p x-text="pw?.judul"></p>
-                <label class="pk-field">
-                    <span>Password untuk membuka PDF</span>
-                    <div style="position: relative;">
-                        <input :type="lihat ? 'text' : 'password'" name="password" required minlength="4" maxlength="50"
-                            class="pk-input" autocomplete="new-password" x-ref="pwInput"
-                            x-effect="if (pw) $nextTick(() => $refs.pwInput.focus())">
-                        <button type="button" class="pk-link text-xs" @click="lihat = !lihat"
-                            style="position: absolute; right: .7rem; top: .6rem;" x-text="lihat ? 'Sembunyikan' : 'Lihat'"></button>
-                    </div>
-                    <small>Minimal 4 karakter. Password tidak disimpan di sistem, catat sebelum dibagikan.</small>
-                </label>
-                <div class="pk-actions" style="margin-top: 1rem;">
-                    <button type="button" class="pk-btn pk-btn-ghost" @click="pw = null">Batal</button>
-                    <button type="submit" class="pk-btn pk-btn-primary">Unduh PDF</button>
-                </div>
-            </form>
+                @if ($daftar->hasPages())
+                    <div class="border-t border-slate-100 p-3">{{ $daftar->links() }}</div>
+                @endif
+            </section>
         </div>
     </div>
 </x-app-layout>
