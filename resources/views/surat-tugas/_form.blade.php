@@ -114,7 +114,8 @@ Variabel: $st, $disposisi, $disposisiAwal, $pegawai, $penandatangan, $pesertaAwa
                 </div>
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <label class="block min-w-0"><span class="{{ $lbl }}">Nomor surat tugas</span>
-                        <input type="text" name="nomor" x-model="f.nomor" required maxlength="100" class="{{ $inp }}" placeholder="ST-…/…/2026"></label>
+                        <input type="text" name="nomor" x-model="f.nomor" required maxlength="100" class="{{ $inp }}" placeholder="${nomor_naskah}">
+                        <span class="mt-1 block text-[11px] text-gray-400">Wajib diisi. Biarkan <code class="rounded bg-gray-100 px-1">${nomor_naskah}</code> bila nomor diisi otomatis oleh Srikandi.</span></label>
                     <label class="block min-w-0"><span class="{{ $lbl }}">Tanggal surat</span>
                         <input type="date" name="tanggal_surat" x-model="f.tanggal_surat" required class="{{ $inp }}"></label>
                     <label class="block min-w-0 sm:col-span-2"><span class="{{ $lbl }}">Kegiatan</span>

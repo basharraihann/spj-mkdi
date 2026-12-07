@@ -62,7 +62,7 @@ class SuratTugasController extends Controller
             return $st;
         });
 
-        return redirect()->route('surat-tugas.edit', $st)->with('success', 'Surat tugas disimpan.');
+        return redirect()->route('surat-tugas.index')->with('success', 'Surat tugas disimpan.');
     }
 
     public function edit(Request $request, SuratTugas $suratTugas)
@@ -94,7 +94,7 @@ class SuratTugasController extends Controller
             $this->simpanPeserta($suratTugas, $data['peserta']);
         });
 
-        return redirect()->route('surat-tugas.edit', $suratTugas)->with('success', 'Perubahan surat tugas disimpan.');
+        return redirect()->route('surat-tugas.index')->with('success', 'Perubahan surat tugas disimpan.');
     }
 
     public function destroy(SuratTugas $suratTugas)
@@ -221,8 +221,13 @@ class SuratTugasController extends Controller
     }
 
     /** Penandatangan bawaan: pegawai ber-role Penanggung Jawab Kegiatan (yang dipakai surat tugas terakhir bila ada). */
+    /** Nomor bawaan: penanda yang nanti diganti Srikandi dengan nomor naskah. */
+    public const NOMOR_BAWAAN = '${nomor_naskah}';
+
     private function isiBawaan(SuratTugas $st, User $u): void
     {
+        $st->nomor = self::NOMOR_BAWAAN;
+
         $terakhir = SuratTugas::query()->whereNotNull('penandatangan_pegawai_id')->latest('id')->first();
         $pj = $terakhir
             ? Pegawai::where('role_penandatangan', 'Penanggung Jawab Kegiatan')->find($terakhir->penandatangan_pegawai_id)

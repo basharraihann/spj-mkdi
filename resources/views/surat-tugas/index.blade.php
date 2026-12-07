@@ -32,7 +32,7 @@
                                 <th class="{{ $th }} w-12">No</th>
                                 <th class="{{ $th }}">Surat Tugas</th>
                                 <th class="{{ $th }}">Kegiatan</th>
-                                <th class="{{ $th }} text-center">Peserta</th>
+                                <th class="{{ $th }}">Peserta</th>
                                 <th class="{{ $th }} text-right">Aksi</th>
                             </tr>
                         </thead>
@@ -48,8 +48,12 @@
                                         <div>{{ \Illuminate\Support\Str::limit($st->kegiatan, 110) }}</div>
                                         <div class="mt-0.5 text-[11px] text-gray-400">{{ $st->rentang_label }}@if ($st->tempat) · {{ \Illuminate\Support\Str::limit($st->tempat, 50) }}@endif</div>
                                     </td>
-                                    <td class="border-b border-slate-100 px-4 py-3 text-center align-top group-hover:bg-blue-50/40" title="{{ $st->peserta->pluck('nama')->implode(', ') }}">
-                                        <span class="inline-block rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-700">{{ $st->peserta->count() }}</span>
+                                    <td class="border-b border-slate-100 px-4 py-3 align-top text-gray-700 group-hover:bg-blue-50/40">
+                                        @forelse ($st->peserta as $p)
+                                            <div>{{ $p->nama }}</div>
+                                        @empty
+                                            <span class="text-gray-300">—</span>
+                                        @endforelse
                                     </td>
                                     <td class="border-b border-slate-100 px-4 py-3 align-top group-hover:bg-blue-50/40">
                                         <div class="flex flex-wrap justify-end gap-1.5">

@@ -108,31 +108,30 @@
         /* ---------- TANDA TANGAN (dipakai oleh surat-tugas._ttd) ---------- */
         .ttd-wrap { margin-left: 256.7pt; width: 194pt; margin-top: 13.5pt; page-break-inside: avoid; text-align: left; }
         .ttd-wrap .ttd { width: auto; margin: 0; page-break-inside: avoid; }
-        .ttd-wrap .ttd .ruang { height: 69.7pt; }
+        .ttd-wrap .ttd .ruang { height: 41.7pt; padding-top: 28pt; }
         .ttd-wrap.lampiran { margin-top: 41pt; }
-        .ttd-wrap.lampiran .ttd .ruang { height: 56.7pt; }
+        .ttd-wrap.lampiran .ttd .ruang { height: 34.7pt; padding-top: 22pt; }
 
         /* ---------- LAMPIRAN ---------- */
         .lampiran-atas { padding-top: 59.2pt; }        /* "Lampiran Surat Tugas" di y = 71 pt */
         table.lampiran-info { margin-left: 357.5pt; line-height: {{ $lh(13.9, 0.983) }}; }
         table.lampiran-info td.li-lbl { width: 53.1pt; }
         table.lampiran-info td.li-sep { width: 6pt; }
-        .judul-daftar { text-align: center; font-weight: bold; margin: 27.9pt 48.7pt 0 45.6pt; }
+        .judul-daftar { text-align: center; font-weight: bold; margin: 27.9pt 0 0; }
 
-        /* Tabel dikecilkan: selebar teks isi surat (x 70,6 s.d. 521,3 pt = 450,7 pt), huruf 10 pt. */
-        table.daftar { width: 450.7pt; margin: 15.3pt 0 0 45.6pt; font-size: 10pt; line-height: {{ $lh(11.7, 0.918) }}; }
+        /* Tabel dilebarkan: 521 pt (hampir selebar garis kop), huruf 10 pt. Lebar kolom di bawah = lebar isi (total - padding 8 pt - garis). */
+        table.daftar { width: 521pt; margin: 15.3pt 0 0 12pt; font-size: 10pt; line-height: {{ $lh(11.7, 0.918) }}; }
         table.daftar th, table.daftar td {
-            border: 0.48pt solid #000; padding: 2pt 2pt; vertical-align: middle; text-align: center;
+            border: 0.48pt solid #000; padding: 2.5pt 4pt; vertical-align: middle; text-align: center;
         }
-        table.daftar th { font-weight: bold; padding-top: 1.5pt; padding-bottom: 1.5pt; }
-        table.daftar td.nama { text-align: left; padding-left: 4pt; }
+        table.daftar th { font-weight: bold; padding-top: 2pt; padding-bottom: 2pt; }
+        table.daftar td.nama { text-align: left; }
         table.daftar .nip { white-space: nowrap; }
-        /* lebar kolom (garis ke garis) = 22 | 168 | 64 | 120 | 76,7 pt, dikurangi padding & garis */
-        table.daftar .k-no  { width: 17.52pt; }
-        table.daftar .k-nm  { width: 163.52pt; }
-        table.daftar .k-gol { width: 59.52pt; }
-        table.daftar .k-jab { width: 115.52pt; }
-        table.daftar .k-tgl { width: 72.22pt; }
+        table.daftar .k-no  { width: 15.52pt; }
+        table.daftar .k-nm  { width: 181.52pt; }
+        table.daftar .k-gol { width: 53.52pt; }
+        table.daftar .k-jab { width: 131.52pt; }
+        table.daftar .k-tgl { width: 96.52pt; }
     </style>
 </head>
 

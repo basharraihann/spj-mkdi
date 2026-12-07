@@ -30,6 +30,9 @@ Satuan pt sama dengan PDF; font Bookman Old Style / Arial dipakai bila TTF-nya a
     #st-pv .kertas table { border-collapse: collapse; border-spacing: 0; }
     #st-pv .kertas td, #st-pv .kertas th { padding: 0; vertical-align: top; }
     #st-pv .kertas img { max-width: none; display: block; }
+    /* content-box seperti dompdf (Tailwind memakai border-box): lebar kolom sama persis dengan PDF */
+    #st-pv .kertas table, #st-pv .kertas td, #st-pv .kertas th, #st-pv .kertas div { box-sizing: content-box; }
+    #st-pv .kertas { box-sizing: border-box; }
     #st-pv .kosong { color: #9ca3af; }
 
     #st-pv table.kop { width: 545pt; }
@@ -57,25 +60,25 @@ Satuan pt sama dengan PDF; font Bookman Old Style / Arial dipakai bila TTF-nya a
     #st-pv .m-memberi { margin-top: 16pt; padding-left: 13pt; }
 
     #st-pv .ttd-wrap { margin-left: 256.7pt; width: 194pt; margin-top: 13.5pt; text-align: left; }
-    #st-pv .ttd-wrap .ruang { height: 69.7pt; }
+    #st-pv .ttd-wrap .ruang { height: 41.7pt; padding-top: 28pt; }
     #st-pv .ttd-wrap.lampiran { margin-top: 41pt; }
-    #st-pv .ttd-wrap.lampiran .ruang { height: 56.7pt; }
+    #st-pv .ttd-wrap.lampiran .ruang { height: 34.7pt; padding-top: 22pt; }
 
     #st-pv .lampiran-atas { padding-top: 59.2pt; }
     #st-pv table.lampiran-info { margin-left: 357.5pt; line-height: 13.9pt; }
     #st-pv table.lampiran-info td.li-lbl { width: 53.1pt; }
     #st-pv table.lampiran-info td.li-sep { width: 6pt; }
-    #st-pv .judul-daftar { text-align: center; font-weight: bold; margin: 27.9pt 48.7pt 0 45.6pt; }
-    #st-pv table.daftar { width: 450.7pt; margin: 15.3pt 0 0 45.6pt; font-size: 10pt; line-height: 11.7pt; }
-    #st-pv table.daftar th, #st-pv table.daftar td { border: 0.48pt solid #000; padding: 2pt; vertical-align: middle; text-align: center; }
-    #st-pv table.daftar th { font-weight: bold; padding-top: 1.5pt; padding-bottom: 1.5pt; }
-    #st-pv table.daftar td.nama { text-align: left; padding-left: 4pt; }
+    #st-pv .judul-daftar { text-align: center; font-weight: bold; margin: 27.9pt 0 0; }
+    #st-pv table.daftar { width: 521pt; margin: 15.3pt 0 0 12pt; font-size: 10pt; line-height: 11.7pt; }
+    #st-pv table.daftar th, #st-pv table.daftar td { border: 0.48pt solid #000; padding: 2.5pt 4pt; vertical-align: middle; text-align: center; }
+    #st-pv table.daftar th { font-weight: bold; padding-top: 2pt; padding-bottom: 2pt; }
+    #st-pv table.daftar td.nama { text-align: left; }
     #st-pv table.daftar .nip { white-space: nowrap; }
-    #st-pv table.daftar .k-no { width: 17.52pt; }
-    #st-pv table.daftar .k-nm { width: 163.52pt; }
-    #st-pv table.daftar .k-gol { width: 59.52pt; }
-    #st-pv table.daftar .k-jab { width: 115.52pt; }
-    #st-pv table.daftar .k-tgl { width: 72.22pt; }
+    #st-pv table.daftar .k-no { width: 15.52pt; }
+    #st-pv table.daftar .k-nm { width: 181.52pt; }
+    #st-pv table.daftar .k-gol { width: 53.52pt; }
+    #st-pv table.daftar .k-jab { width: 131.52pt; }
+    #st-pv table.daftar .k-tgl { width: 96.52pt; }
 </style>
 
 <aside id="st-pv" class="min-w-0 self-start min-[1180px]:sticky min-[1180px]:top-4">
@@ -202,7 +205,7 @@ Satuan pt sama dengan PDF; font Bookman Old Style / Arial dipakai bila TTF-nya a
                         <div class="ttd-wrap">
                             <span x-text="dok.tempatTtd + ', ' + (dok.tglSurat || '………………')"></span><br>
                             <span style="white-space: pre-line;" x-text="dok.ttdJabatan || '[jabatan penandatangan]'" :class="dok.ttdJabatan ? '' : 'kosong'"></span>
-                            <div class="ruang"></div>
+                            <div class="ruang">${ttd_pengirim}</div>
                             <span x-text="dok.ttdNama || '[nama penandatangan]'" :class="dok.ttdNama ? '' : 'kosong'"></span>
                         </div>
                     </div>
@@ -237,7 +240,7 @@ Satuan pt sama dengan PDF; font Bookman Old Style / Arial dipakai bila TTF-nya a
                     <div class="isi">
                         <div class="ttd-wrap lampiran">
                             <span style="white-space: pre-line;" x-text="dok.ttdJabatan || '[jabatan penandatangan]'" :class="dok.ttdJabatan ? '' : 'kosong'"></span>
-                            <div class="ruang"></div>
+                            <div class="ruang">${ttd_pengirim}</div>
                             <span x-text="dok.ttdNama || '[nama penandatangan]'" :class="dok.ttdNama ? '' : 'kosong'"></span>
                         </div>
                     </div>
