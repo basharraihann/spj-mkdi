@@ -153,7 +153,7 @@ class KalenderDisposisiController extends Controller
             'sifat' => $surat->sifat_label,
             'sifat_key' => $surat->sifat,
             'status' => $surat->status,
-            'tanggal_kegiatan' => $tgl($surat->tanggal_kegiatan),
+            'tanggal_kegiatan' => $surat->tanggal_selesai ? $surat->rentang_label : $tgl($surat->tanggal_kegiatan),
             'waktu' => $surat->waktu_label,
             'tempat' => $surat->tempat,
             'url_detail' => route('disposisi.show', $surat),

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Concerns;
 use App\Models\DisposisiSurat;
 use App\Models\Iku;
 use App\Models\SasaranKegiatan;
+use App\Models\SuratTugas;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -36,7 +37,18 @@ trait MengelolaIku
                 ->orWhere('id', $sertakanId))
             ->orderByDesc('tanggal_kegiatan')
             ->limit(200)
-            ->get(['id', 'nomor_surat', 'perihal', 'tanggal_kegiatan', 'tempat', 'iku_id', 'non_iku']);
+            ->get(['id', 'nomor_surat', 'perihal', 'tanggal_kegiatan', 'tanggal_selesai', 'tempat', 'iku_id', 'non_iku']);
+    }
+
+    /** Daftar surat tugas yang boleh dipilih sebagai dasar agenda (unit sendiri; admin semua). */
+    protected function suratTugasPilihan(?int $sertakanId = null): Collection
+    {
+        return SuratTugas::query()
+            ->with('disposisiSurat:id,iku_id,non_iku')
+            ->where(fn($q) => $q->whereDate('tanggal_mulai', '>=', now()->subDays(120))->orWhere('id', $sertakanId))
+            ->orderByDesc('tanggal_mulai')->orderByDesc('id')
+            ->limit(200)
+            ->get();
     }
 
     /**
@@ -52,6 +64,19 @@ trait MengelolaIku
     {
         $user = $request->user();
 
+        // ---- dasar surat tugas (agenda): surat disposisi asalnya ikut terpasang
+        $st = null;
+        $stDikirim = $request->exists('surat_tugas_id');
+        if (filled($request->input('surat_tugas_id'))) {
+            $st = SuratTugas::find((int) $request->input('surat_tugas_id')); // dibatasi unit (BelongsToUnit)
+            if (!$st) {
+                throw ValidationException::withMessages(['surat_tugas_id' => 'Surat tugas tidak ditemukan.']);
+            }
+            if (blank($request->input('surat_id')) && $st->disposisi_surat_id) {
+                $request->merge(['surat_id' => $st->disposisi_surat_id]);
+            }
+        }
+
         // ---- surat dasar (opsional)
         $surat = null;
         if (filled($request->input('surat_id'))) {
@@ -66,6 +91,9 @@ trait MengelolaIku
             }
         }
         $hasil = ['surat_id' => $surat?->id];
+        if ($stDikirim) {
+            $hasil['surat_tugas_id'] = $st?->id;
+        }
 
         // Master IKU tahun itu belum diisi: jangan menghalangi pembuatan agenda/memo.
         if (SasaranKegiatan::pilihan([$tahun], semuaUnit: true)->isEmpty()) {
@@ -106,7 +134,7 @@ trait MengelolaIku
 
         // ---- alasan: wajib bila tanpa surat (agenda) atau IKU berbeda dari tag di surat
         $pilihan = $non ? 'non' : (string) $ikuId;
-        $perluAlasan = $surat ? ($tagSurat !== '' && $tagSurat !== $pilihan) : $alasanTanpaSurat;
+        $perluAlasan = ($surat || $st) ? ($surat && $tagSurat !== '' && $tagSurat !== $pilihan) : $alasanTanpaSurat;
         $alasan = trim((string) $request->input('iku_alasan', ''));
 
         if ($perluAlasan && $alasan === '') {

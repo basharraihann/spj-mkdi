@@ -19,6 +19,7 @@ class SuratBerubah extends Notification
         'isi_ringkas' => 'isi ringkas',
         'sifat' => 'sifat',
         'tanggal_kegiatan' => 'tanggal',
+        'tanggal_selesai' => 'tanggal selesai',
         'waktu_mulai' => 'jam mulai',
         'waktu_selesai' => 'jam selesai',
         'tempat' => 'tempat',

@@ -291,7 +291,7 @@
                                     ? 'IKU ' . $ikuSurat->nomor . ' · ' . $ikuSurat->nama . ($ikuSurat->sasaran ? ' (' . $ikuSurat->sasaran->kode . ')' : '')
                                     : ($surat->non_iku ? 'Non-IKU' : 'Belum ditentukan'),
                                 'Jadwal' => $surat->tanggal_kegiatan
-                                    ? $tgl($surat->tanggal_kegiatan) . ($surat->waktu_label ? ', ' . $surat->waktu_label : '') . ($surat->tempat ? ' · ' . $surat->tempat : '')
+                                    ? ($surat->tanggal_selesai ? $surat->rentang_label : $tgl($surat->tanggal_kegiatan)) . ($surat->waktu_label ? ', ' . $surat->waktu_label : '') . ($surat->tempat ? ' · ' . $surat->tempat : '')
                                     : '–',
                                 'Dicatat oleh' => ($surat->pembuat?->name ?? '-') . ($surat->unit ? ' · ' . $surat->unit->nama : ''),
                             ] as $k => $v)
@@ -396,7 +396,8 @@
                                 {{-- Batalkan: hanya pengirim, selama penerima belum meneruskan/menyelesaikan --}}
                                 @if ((int) $d->dari_user_id === (int) auth()->id() && in_array($d->status, ['baru', 'dibaca'], true))
                                     <form method="POST" action="{{ route('disposisi.batalkan', $d) }}" class="flex-none"
-                                        onsubmit="return confirm(@js('Batalkan disposisi ke ' . ($d->kepada?->name ?? 'penerima') . '?'))">
+                                        data-konfirmasi="{{ json_encode(['judul' => 'Batalkan disposisi?', 'pesan' => 'Disposisi ke ' . ($d->kepada?->name ?? 'penerima') . ' akan dibatalkan dan penerima tidak lagi melihatnya.', 'varian' => 'merah', 'teksOk' => 'Ya, batalkan']) }}"
+                                        onsubmit="return window.konfirmasiForm(event, this)">
                                         @csrf
                                         @method('DELETE')
                                         <button
@@ -561,5 +562,19 @@
                 input.disabled = false;
             }
         });
+    </script>
+    <script>
+        /* Konfirmasi form memakai dialog aplikasi (bukan confirm bawaan browser); data di atribut data-konfirmasi */
+        window.konfirmasiForm = window.konfirmasiForm || function (ev, form) {
+            if (form.dataset.sudahOk === '1') return true;
+            ev.preventDefault();
+            let o = {};
+            try { o = JSON.parse(form.dataset.konfirmasi || '{}'); } catch (e) {}
+            const jalan = window.appDialog ? window.appDialog.confirm(o) : Promise.resolve(window.confirm(o.judul || 'Lanjutkan?'));
+            jalan.then(function (ok) {
+                if (ok) { form.dataset.sudahOk = '1'; form.submit(); }
+            });
+            return false;
+        };
     </script>
 </x-app-layout>

@@ -361,21 +361,23 @@
                 @endif
             </div>
 
-            {{-- Dasar kegiatan (surat disposisi) + IKU --}}
+            {{-- Dasar surat tugas + IKU --}}
             @include('iku._pilih-kegiatan', [
                 'ikuDaftar' => $ikuDaftar ?? collect(),
                 'suratPilihan' => $suratPilihan ?? collect(),
                 // Agenda lama yang IKU-nya belum tersimpan: ambil dari tag surat disposisinya
                 'ikuNilai' => $isEdit
-                    ? ($agenda->iku_id ?: ($agenda->non_iku ? 'non' : (function () use ($agenda, $suratPilihan) {
-                        $sr = ($suratPilihan ?? collect())->firstWhere('id', $agenda->surat_id);
+                    ? ($agenda->iku_id ?: ($agenda->non_iku ? 'non' : (function () use ($agenda) {
+                        $sr = $agenda->surat_id ? \App\Models\DisposisiSurat::withoutGlobalScopes()->find($agenda->surat_id) : null;
                         return $sr ? ($sr->iku_id ? (string) $sr->iku_id : ($sr->non_iku ? 'non' : '')) : '';
                     })()))
                     : '',
-                'suratNilai' => $isEdit ? $agenda->surat_id : request('surat'),
+                'sumber' => 'surat_tugas',
+                'suratIdAwal' => $isEdit ? $agenda->surat_id : '',
+                'suratNilai' => $isEdit ? $agenda->surat_tugas_id : request('surat_tugas'),
                 'alasanNilai' => $isEdit ? $agenda->iku_alasan : '',
                 'tanpaSuratWajib' => true,
-                'prefill' => ['uraian_kegiatan', 'tanggal_mulai', 'tanggal_selesai'],
+                'prefill' => ['nomor_st', 'uraian_kegiatan', 'tanggal_mulai', 'tanggal_selesai'],
                 'autoIsi' => !$isEdit,
                 'ikuKunci' => $ikuKunci ?? false,
             ])

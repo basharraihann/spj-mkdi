@@ -545,6 +545,54 @@
                     if (errorMsg) showToast(errorMsg, 'error');
                 });
             </script>
+            {{-- Semua dropdown <select> memakai kotak cari yang sama seperti filter unit di Buat Agenda.
+                 Otomatis (tanpa menandai satu per satu). Pengecualian: data-no-search, multiple, select tersembunyi,
+                 dan select yang nilainya diubah lewat kode (Alpine x-model, kalender). --}}
+            <script>
+                (function () {
+                    var SKIP_ID = ['mak-select', 'kal-bulan', 'kal-tahun'];
+                    function layak(s) {
+                        if (s.classList.contains('js-searchable') || s.dataset.searchEnhanced) return false;
+                        if (s.multiple || s.size > 1 || s.disabled && s.closest('[data-no-search]')) return false;
+                        if ('noSearch' in s.dataset || s.closest('[data-no-search]')) return false;
+                        if (SKIP_ID.indexOf(s.id) !== -1) return false;
+                        if (s.getAttribute('aria-hidden') === 'true' || s.tabIndex === -1 || s.classList.contains('hidden') || s.hidden) return false;
+                        if (s.hasAttribute('x-model') || s.hasAttribute('x-model.number') || Array.prototype.some.call(s.attributes, function (a) { return /^x-model|^:value|^x-bind:value/.test(a.name); })) return false;
+                        if ((s.getAttribute('aria-label') || '').indexOf('Berkas fisik') === 0) return false;
+                        if (s.options.length < 2) return false;
+                        return true;
+                    }
+                    function pasang(s) {
+                        if (!layak(s)) return;
+                        var induk = s.parentElement;
+                        var baris = induk && /flex/.test(getComputedStyle(induk).display) && !/column/.test(getComputedStyle(induk).flexDirection);
+                        var kosong = Array.prototype.some.call(s.options, function (o) { return o.value === ''; });
+                        if (kosong) s.dataset.allowEmpty = '1';
+                        if (!s.dataset.placeholder) s.dataset.placeholder = 'Cari & pilih...';
+                        s.classList.add('js-searchable');
+                        if (window.enhanceSearchable) window.enhanceSearchable(s);
+                        // Select di baris filter (flex) jangan melebar penuh
+                        var w = s.parentElement;
+                        if (baris && w && w !== induk) { w.style.width = 'auto'; w.style.flex = '1 1 11rem'; w.style.maxWidth = '20rem'; }
+                    }
+                    function semua(root) { (root || document).querySelectorAll('select').forEach(pasang); }
+                    function mulai() {
+                        semua();
+                        new MutationObserver(function (ms) {
+                            ms.forEach(function (m) {
+                                m.addedNodes.forEach(function (n) {
+                                    if (n.nodeType !== 1) return;
+                                    if (n.tagName === 'SELECT') pasang(n);
+                                    else if (n.querySelectorAll) semua(n);
+                                });
+                            });
+                        }).observe(document.body, { childList: true, subtree: true });
+                    }
+                    // Setelah searchable.js (module) siap; select yang ditandai manual tetap ditangani script itu
+                    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(mulai, 0); });
+                    else setTimeout(mulai, 0);
+                })();
+            </script>
             @include('layouts.partials.pwa-scripts')
             @include('layouts.partials.pwa-scripts')
             <script src="{{ asset('js/push.js') }}?v=1" defer></script>

@@ -248,7 +248,7 @@
 
                         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                             <div>
-                                <label for="tanggal_kegiatan" class="{{ $lbl }}">Tanggal kegiatan</label>
+                                <label for="tanggal_kegiatan" class="{{ $lbl }}">Tanggal kegiatan (mulai)</label>
                                 <div class="relative">
                                     <input id="tanggal_kegiatan" type="date" name="tanggal_kegiatan" value="{{ $tgl('tanggal_kegiatan') }}"
                                         class="{{ $kelas('tanggal_kegiatan') }} tgl-id pr-10">
@@ -257,6 +257,17 @@
                                 @error('tanggal_kegiatan') <p class="{{ $galat }}">{{ $message }}</p> @enderror
                             </div>
                             <div>
+                                <label for="tanggal_selesai" class="{{ $lbl }}">Sampai tanggal <span class="font-normal text-slate-400">(opsional, untuk kegiatan beberapa hari)</span></label>
+                                <div class="relative">
+                                    <input id="tanggal_selesai" type="date" name="tanggal_selesai" value="{{ $tgl('tanggal_selesai') }}"
+                                        min="{{ $tgl('tanggal_kegiatan') }}"
+                                        class="{{ $kelas('tanggal_selesai') }} tgl-id pr-10">
+                                    {!! $ikonKalender !!}
+                                </div>
+                                <p class="{{ $bantu }}">Kosongkan kalau kegiatan hanya satu hari. Jam di bawah berlaku untuk setiap harinya.</p>
+                                @error('tanggal_selesai') <p class="{{ $galat }}">{{ $message }}</p> @enderror
+                            </div>
+                            <div class="sm:col-span-2">
                                 <label for="tempat" class="{{ $lbl }}">Tempat</label>
                                 <input id="tempat" name="tempat" value="{{ $nilai('tempat') }}"
                                     class="{{ $kelas('tempat') }}" placeholder="Ruang rapat atau Zoom">

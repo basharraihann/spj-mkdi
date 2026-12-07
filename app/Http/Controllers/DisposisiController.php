@@ -178,6 +178,7 @@ class DisposisiController extends Controller
             'sifat' => ['required', Rule::in(array_keys(DisposisiSurat::SIFAT))],
             'lampiran' => ['nullable', 'string', 'max:150'],
             'tanggal_kegiatan' => ['nullable', 'date'],
+            'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_kegiatan'],
             'waktu_mulai' => ['nullable', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
             'waktu_selesai' => ['nullable', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
             'tempat' => ['nullable', 'string', 'max:255'],
@@ -201,6 +202,7 @@ class DisposisiController extends Controller
                 'sifat' => $data['sifat'],
                 'lampiran' => $data['lampiran'] ?? null,
                 'tanggal_kegiatan' => $data['tanggal_kegiatan'] ?? null,
+                'tanggal_selesai' => $this->akhirRentang($data),
                 'waktu_mulai' => !empty($data['tanggal_kegiatan']) ? ($data['waktu_mulai'] ?? null) : null,
                 'waktu_selesai' => !empty($data['tanggal_kegiatan']) ? ($data['waktu_selesai'] ?? null) : null,
                 'tempat' => $data['tempat'] ?? null,
@@ -258,6 +260,7 @@ class DisposisiController extends Controller
             'sifat' => ['required', Rule::in(array_keys(DisposisiSurat::SIFAT))],
             'lampiran' => ['nullable', 'string', 'max:150'],
             'tanggal_kegiatan' => ['nullable', 'date'],
+            'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_kegiatan'],
             'waktu_mulai' => ['nullable', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
             'waktu_selesai' => ['nullable', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
             'tempat' => ['nullable', 'string', 'max:255'],
@@ -282,6 +285,7 @@ class DisposisiController extends Controller
             'sifat' => $data['sifat'],
             'lampiran' => $data['lampiran'] ?? null,
             'tanggal_kegiatan' => $data['tanggal_kegiatan'] ?? null,
+            'tanggal_selesai' => $this->akhirRentang($data),
             'waktu_mulai' => $berjadwal ? $jam($data['waktu_mulai'] ?? null) : null,
             'waktu_selesai' => $berjadwal ? $jam($data['waktu_selesai'] ?? null) : null,
             'tempat' => $data['tempat'] ?? null,
@@ -314,6 +318,7 @@ class DisposisiController extends Controller
             'isi_ringkas',
             'sifat',
             'tanggal_kegiatan',
+            'tanggal_selesai',
             'waktu_mulai',
             'waktu_selesai',
             'tempat',
@@ -1110,5 +1115,14 @@ class DisposisiController extends Controller
     private function posisiSekarang(Collection $semua): Collection
     {
         return $semua->filter(fn($d) => in_array($d->status, Disposisi::TERBUKA, true))->values();
+    }
+
+    /** Tanggal akhir rentang kegiatan; null kalau tanpa tanggal mulai atau sama dengan tanggal mulai (satu hari). */
+    private function akhirRentang(array $data): ?string
+    {
+        $mulai = $data['tanggal_kegiatan'] ?? null;
+        $akhir = $data['tanggal_selesai'] ?? null;
+
+        return ($mulai && $akhir && $akhir !== $mulai) ? $akhir : null;
     }
 }

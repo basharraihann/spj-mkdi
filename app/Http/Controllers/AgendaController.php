@@ -129,7 +129,7 @@ class AgendaController extends Controller
         // MAK & field administrasi dipilih di step 3 (anggaranForm), bukan di sini.
         // Dasar kegiatan (surat disposisi) + pilihan IKU. ?surat=ID memilih surat otomatis.
         $ikuDaftar = SasaranKegiatan::pilihan();
-        $suratPilihan = $this->suratPilihan((int) request('surat') ?: null);
+        $suratPilihan = $this->suratTugasPilihan((int) request('surat_tugas') ?: null);
 
         return view('agendas.create', compact('pegawaiList', 'provinsiList', 'kabKotaMap', 'ikuDaftar', 'suratPilihan'));
     }
@@ -250,7 +250,7 @@ class AgendaController extends Controller
             array_unique([(int) $agenda->tanggal_mulai->year, now()->year, now()->year + 1]),
             $agenda->iku_id
         );
-        $suratPilihan = $this->suratPilihan($agenda->surat_id);
+        $suratPilihan = $this->suratTugasPilihan($agenda->surat_tugas_id);
 
         return view('agendas.edit', compact(
             'ikuKunci',

@@ -1,0 +1,242 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\DisposisiSurat;
+use App\Models\Pegawai;
+use App\Models\SuratTugas;
+use App\Models\User;
+use App\Services\SuratTugasDokumen;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Surat Tugas (menu Persuratan).
+ *
+ * - Dasar kegiatan diambil dari surat disposisi (kegiatan, tanggal, tempat, dan baris "Dasar" otomatis terisi).
+ * - Peserta dipilih dari data pegawai. 1 peserta = template perorangan, lebih dari 1 = template dengan lampiran.
+ * - Pratinjau live memakai template yang sama dengan PDF (POST surat-tugas/pratinjau).
+ */
+class SuratTugasController extends Controller
+{
+    public function index(Request $request)
+    {
+        $q = trim((string) $request->query('q', ''));
+
+        $daftar = SuratTugas::query()
+            ->with(['unit', 'peserta'])
+            ->when($q !== '', fn($w) => $w->where(fn($x) => $x
+                ->where('nomor', 'like', "%{$q}%")
+                ->orWhere('kegiatan', 'like', "%{$q}%")
+                ->orWhereHas('peserta', fn($p) => $p->where('nama', 'like', "%{$q}%"))))
+            ->orderByDesc('tanggal_surat')->orderByDesc('id')
+            ->paginate(15)->withQueryString();
+
+        return view('surat-tugas.index', compact('daftar', 'q'));
+    }
+
+    public function create(Request $request)
+    {
+        $st = new SuratTugas([
+            'tempat_ttd' => 'Jakarta',
+            'tanggal_surat' => now()->toDateString(),
+        ]);
+        $this->isiBawaan($st, $request->user());
+
+        // Dibuka dari halaman disposisi: ?surat=ID langsung terisi
+        $awal = $request->integer('surat') ?: null;
+
+        return view('surat-tugas.create', $this->dataForm($st, $request->user(), $awal, [], route('surat-tugas.store'), 'POST', 'Simpan Surat Tugas'));
+    }
+
+    public function store(Request $request)
+    {
+        $data = $this->validasi($request);
+
+        $st = DB::transaction(function () use ($data, $request) {
+            $st = SuratTugas::create($this->kolom($data) + ['dibuat_oleh' => $request->user()->id]);
+            $this->simpanPeserta($st, $data['peserta']);
+
+            return $st;
+        });
+
+        return redirect()->route('surat-tugas.edit', $st)->with('success', 'Surat tugas disimpan.');
+    }
+
+    public function edit(Request $request, SuratTugas $suratTugas)
+    {
+        $suratTugas->load('peserta');
+
+        return view('surat-tugas.edit', $this->dataForm(
+            $suratTugas,
+            $request->user(),
+            $suratTugas->disposisi_surat_id,
+            $suratTugas->peserta->map(fn($p) => [
+                'pegawai_id' => $p->pegawai_id, 'nama' => $p->nama, 'nip' => $p->nip, 'golongan' => $p->golongan,
+                'jabatan' => $p->jabatan,
+                'tanggal_mulai' => $p->tanggal_mulai?->toDateString(), 'tanggal_selesai' => $p->tanggal_selesai?->toDateString(),
+            ])->all(),
+            route('surat-tugas.update', $suratTugas),
+            'PUT',
+            'Simpan Perubahan'
+        ));
+    }
+
+    public function update(Request $request, SuratTugas $suratTugas)
+    {
+        $data = $this->validasi($request);
+
+        DB::transaction(function () use ($suratTugas, $data) {
+            $suratTugas->update($this->kolom($data));
+            $suratTugas->peserta()->delete();
+            $this->simpanPeserta($suratTugas, $data['peserta']);
+        });
+
+        return redirect()->route('surat-tugas.edit', $suratTugas)->with('success', 'Perubahan surat tugas disimpan.');
+    }
+
+    public function destroy(SuratTugas $suratTugas)
+    {
+        $suratTugas->delete();
+
+        return redirect()->route('surat-tugas.index')->with('success', 'Surat tugas dihapus.');
+    }
+
+    /** PDF dari data tersimpan. */
+    public function pdf(SuratTugas $suratTugas)
+    {
+        return $this->buatPdf(SuratTugasDokumen::dariModel($suratTugas))->stream($suratTugas->namaFile());
+    }
+
+    /** Pratinjau live: render template yang sama dengan PDF dari isian form (tidak disimpan). */
+    public function pratinjau(Request $request)
+    {
+        $d = SuratTugasDokumen::dariInput($request->all());
+
+        return response()->view('pdf.surat-tugas', ['d' => $d, 'pratinjau' => true]);
+    }
+
+    // ================================================================ helper
+
+    private function buatPdf(array $d)
+    {
+        return Pdf::loadView('pdf.surat-tugas', ['d' => $d])->setPaper('a4', 'portrait');
+    }
+
+    private function validasi(Request $request): array
+    {
+        $data = $request->validate([
+            'disposisi_surat_id' => ['nullable', 'integer', 'exists:disposisi_surat,id'],
+            'nomor' => ['required', 'string', 'max:100'],
+            'tanggal_surat' => ['required', 'date'],
+            'tempat_ttd' => ['nullable', 'string', 'max:100'],
+            'kegiatan' => ['required', 'string', 'max:1000'],
+            'tempat' => ['nullable', 'string', 'max:500'],
+            'tanggal_mulai' => ['required', 'date'],
+            'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
+            'dasar' => ['nullable', 'array', 'max:10'],
+            'dasar.*' => ['nullable', 'string', 'max:1000'],
+            'penandatangan_jabatan' => ['required', 'string', 'max:255'],
+            'penandatangan_nama' => ['required', 'string', 'max:150'],
+            'peserta' => ['required', 'array', 'min:1', 'max:60'],
+            'peserta.*.pegawai_id' => ['nullable', 'integer'],
+            'peserta.*.nama' => ['required', 'string', 'max:150'],
+            'peserta.*.nip' => ['nullable', 'string', 'max:50'],
+            'peserta.*.golongan' => ['nullable', 'string', 'max:100'],
+            'peserta.*.jabatan' => ['nullable', 'string', 'max:255'],
+            'peserta.*.tanggal_mulai' => ['nullable', 'date'],
+            'peserta.*.tanggal_selesai' => ['nullable', 'date', 'after_or_equal:peserta.*.tanggal_mulai'],
+        ], [
+            'peserta.required' => 'Pilih minimal satu peserta.',
+            'peserta.min' => 'Pilih minimal satu peserta.',
+            'peserta.*.nama.required' => 'Nama peserta wajib diisi.',
+        ]);
+
+        // Surat disposisi hanya boleh dari unit sendiri (admin bebas)
+        if (!empty($data['disposisi_surat_id'])) {
+            $boleh = DisposisiSurat::query()->whereKey($data['disposisi_surat_id'])
+                ->when(!$request->user()->isAdmin(), fn($q) => $q->where('unit_id', $request->user()->unit_id))->exists();
+            abort_unless($boleh, 403, 'Surat disposisi bukan milik unit Anda.');
+        }
+
+        return $data;
+    }
+
+    private function kolom(array $d): array
+    {
+        $selesai = $d['tanggal_selesai'] ?? null;
+
+        return [
+            'disposisi_surat_id' => $d['disposisi_surat_id'] ?? null,
+            'nomor' => trim($d['nomor']),
+            'tanggal_surat' => $d['tanggal_surat'],
+            'tempat_ttd' => trim((string) ($d['tempat_ttd'] ?? '')) ?: 'Jakarta',
+            'kegiatan' => trim($d['kegiatan']),
+            'tempat' => trim((string) ($d['tempat'] ?? '')) ?: null,
+            'tanggal_mulai' => $d['tanggal_mulai'],
+            'tanggal_selesai' => ($selesai && $selesai !== $d['tanggal_mulai']) ? $selesai : null,
+            'dasar' => array_values(array_filter(array_map(fn($x) => trim((string) $x), $d['dasar'] ?? []), fn($x) => $x !== '')),
+            'penandatangan_jabatan' => trim($d['penandatangan_jabatan']),
+            'penandatangan_nama' => trim($d['penandatangan_nama']),
+        ];
+    }
+
+    private function simpanPeserta(SuratTugas $st, array $peserta): void
+    {
+        foreach (array_values($peserta) as $i => $p) {
+            $pm = $p['tanggal_mulai'] ?? null;
+            $ps = $p['tanggal_selesai'] ?? null;
+            $st->peserta()->create([
+                'pegawai_id' => $p['pegawai_id'] ?? null,
+                'nama' => trim($p['nama']),
+                'nip' => trim((string) ($p['nip'] ?? '')) ?: null,
+                'golongan' => trim((string) ($p['golongan'] ?? '')) ?: null,
+                'jabatan' => trim((string) ($p['jabatan'] ?? '')) ?: null,
+                // Kosong / sama dengan tanggal surat tugas = ikut tanggal kegiatan
+                'tanggal_mulai' => $pm && ($pm !== $st->tanggal_mulai?->toDateString() || ($ps && $ps !== $st->tanggal_selesai?->toDateString())) ? $pm : null,
+                'tanggal_selesai' => $pm && $ps && $ps !== $pm ? $ps : null,
+                'urutan' => $i,
+            ]);
+        }
+    }
+
+    /** Penandatangan bawaan: dari surat tugas terakhir unit, atau Eselon II unit tersebut. */
+    private function isiBawaan(SuratTugas $st, User $u): void
+    {
+        $terakhir = SuratTugas::query()->latest('id')->first();
+        if ($terakhir) {
+            $st->penandatangan_jabatan = $terakhir->penandatangan_jabatan;
+            $st->penandatangan_nama = $terakhir->penandatangan_nama;
+
+            return;
+        }
+        $st->penandatangan_jabatan = $u->unit?->nama ?? '';
+        $st->penandatangan_nama = $u->unit_id
+            ? (string) User::where('unit_id', $u->unit_id)->where('role', User::ROLE_ESELON2)->value('name')
+            : '';
+    }
+
+    private function dataForm(SuratTugas $st, User $u, ?int $disposisiAwal, array $pesertaAwal, string $action, string $method, string $submit): array
+    {
+        $disposisi = DisposisiSurat::query()
+            ->when(!$u->isAdmin(), fn($q) => $q->where('unit_id', $u->unit_id))
+            ->where(fn($q) => $q->whereNotNull('tanggal_kegiatan')->orWhere('id', $disposisiAwal))
+            ->where(fn($q) => $q->whereDate('tanggal_terima', '>=', now()->subDays(180))->orWhere('id', $disposisiAwal))
+            ->orderByDesc('tanggal_kegiatan')->orderByDesc('id')->limit(200)
+            ->get(['id', 'nomor_surat', 'asal_surat', 'perihal', 'tanggal_surat', 'tanggal_kegiatan', 'tanggal_selesai', 'tempat']);
+
+        $pegawai = Pegawai::orderBy('nama')->get(['id', 'nama', 'nip', 'pangkat', 'golongan', 'jabatan', 'status_kepegawaian']);
+
+        return [
+            'st' => $st,
+            'disposisi' => $disposisi,
+            'disposisiAwal' => $disposisiAwal,
+            'pegawai' => $pegawai,
+            'pesertaAwal' => $pesertaAwal,
+            'action' => $action,
+            'method' => $method,
+            'submit' => $submit,
+        ];
+    }
+}

@@ -39,6 +39,7 @@ class DisposisiSurat extends Model
         'selesai_at',
         'dibuat_oleh',
         'tanggal_kegiatan',
+        'tanggal_selesai',
         'waktu_mulai',
         'waktu_selesai',
         'tempat',
@@ -79,12 +80,19 @@ class DisposisiSurat extends Model
             'tanggal_terima' => 'date',
             'selesai_at' => 'datetime',
             'tanggal_kegiatan' => 'date',
+            'tanggal_selesai' => 'date',
         ];
     }
 
     public function feedback(): HasMany
     {
         return $this->hasMany(DisposisiFeedback::class, 'surat_id')->orderBy('id');
+    }
+
+    /** "8 - 9 Oktober 2026" / "30 Oktober - 2 November 2026" / "8 Oktober 2026" / null */
+    public function getRentangLabelAttribute(): ?string
+    {
+        return $this->tanggal_kegiatan ? \App\Support\Tanggal::rentang($this->tanggal_kegiatan, $this->tanggal_selesai) : null;
     }
 
     /** "09:00 - 11:00" / "09:00" / null */

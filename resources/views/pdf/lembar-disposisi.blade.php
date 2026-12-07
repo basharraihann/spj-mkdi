@@ -135,7 +135,7 @@
         @if ($surat->tanggal_kegiatan)
             <tr>
                 <td class="lbl">Jadwal kegiatan</td>
-                <td colspan="3">{{ $surat->tanggal_kegiatan->translatedFormat('l, d F Y') }}{{ $surat->waktu_label ? ', pukul ' . $surat->waktu_label : '' }}{{ $surat->tempat ? ' · ' . $surat->tempat : '' }}</td>
+                <td colspan="3">{{ $surat->tanggal_selesai ? $surat->rentang_label : $surat->tanggal_kegiatan->translatedFormat('l, d F Y') }}{{ $surat->waktu_label ? ', pukul ' . $surat->waktu_label : '' }}{{ $surat->tempat ? ' · ' . $surat->tempat : '' }}</td>
             </tr>
         @endif
         <tr>

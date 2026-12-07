@@ -17,11 +17,16 @@
     $tanpaSuratWajib = $tanpaSuratWajib ?? true;
     $prefill = $prefill ?? [];
     $ikuKunci = $ikuKunci ?? false;
+    // 'disposisi' (memo mandiri) | 'surat_tugas' (agenda: dasar = surat tugas, disposisi asalnya ikut tersimpan)
+    $sumber = $sumber ?? 'disposisi';
+    $modeST = $sumber === 'surat_tugas';
+    $suratIdAwal = $suratIdAwal ?? '';
     $banyakTahun = $ikuDaftar->pluck('tahun')->unique()->count() > 1;
 
     $adaOld = session()->hasOldInput();
     $pilihIku = (string) ($adaOld ? old('iku', '') : ($ikuNilai ?? ''));
-    $pilihSurat = (string) ($adaOld ? old('surat_id', '') : ($suratNilai ?? ''));
+    $pilihSurat = (string) ($adaOld ? old($modeST ? 'surat_tugas_id' : 'surat_id', '') : ($suratNilai ?? ''));
+    $hiddenSurat = (string) ($adaOld ? old('surat_id', '') : ($modeST ? ($suratPilihan->firstWhere('id', (int) $pilihSurat)?->disposisi_surat_id ?: $suratIdAwal) : ''));
     $isiAlasan = (string) ($adaOld ? old('iku_alasan', '') : ($alasanNilai ?? ''));
 
     // Untuk label badge IKU di kartu pratinjau surat
@@ -38,9 +43,13 @@
         data-auto-isi="{{ ($autoIsi ?? false) ? 1 : 0 }}" data-kunci="{{ $ikuKunci ? 1 : 0 }}"
         class="space-y-3 rounded-xl border border-blue-100 bg-blue-50/40 p-4">
         <div>
-            <p class="text-sm font-semibold text-slate-800">Dasar kegiatan &amp; IKU</p>
+            <p class="text-sm font-semibold text-slate-800">{{ $modeST ? 'Dasar surat tugas' : 'Dasar kegiatan' }} &amp; IKU</p>
             <p class="text-xs text-slate-500">
-                Pilih surat disposisi kalau kegiatan ini berasal dari sana. IKU ikut terisi dari surat dan tidak bisa diganti.
+                @if ($modeST)
+                    Pilih surat tugas kalau kegiatan ini berdasar dari sana. Nomor ST, kegiatan, tanggal, dan IKU (dari disposisi asalnya) ikut terisi.
+                @else
+                    Pilih surat disposisi kalau kegiatan ini berasal dari sana. IKU ikut terisi dari surat dan tidak bisa diganti.
+                @endif
             </p>
         </div>
 
@@ -52,14 +61,34 @@
 
         {{-- Surat disposisi --}}
         <div>
-            <label for="iku-surat" class="{{ $lbl }}">Surat disposisi <span
+            <label for="iku-surat" class="{{ $lbl }}">{{ $modeST ? 'Surat tugas' : 'Surat disposisi' }} <span
                     class="font-normal text-slate-400">(opsional)</span></label>
             <div class="relative">
-                <select id="iku-surat" name="surat_id" data-allow-empty="1"
-                    data-placeholder="Cari surat disposisi..." @disabled($ikuKunci)
+                @if ($modeST)
+                    <input type="hidden" name="surat_id" id="iku-surat-disposisi" value="{{ $hiddenSurat }}" @disabled($ikuKunci)>
+                @endif
+                <select id="iku-surat" name="{{ $modeST ? 'surat_tugas_id' : 'surat_id' }}" data-allow-empty="1"
+                    data-placeholder="{{ $modeST ? 'Cari surat tugas...' : 'Cari surat disposisi...' }}" @disabled($ikuKunci)
                     class="js-searchable {{ $kelas }} {{ $errors->has('surat_id') ? $salah : $normal }}">
-                    <option value="">Tanpa surat disposisi</option>
+                    <option value="">{{ $modeST ? 'Tanpa surat tugas' : 'Tanpa surat disposisi' }}</option>
                     @foreach ($suratPilihan as $s)
+                        @if ($modeST)
+                            @php
+                                $dp = $s->disposisiSurat;
+                                $tag = $dp?->iku_id ? (string) $dp->iku_id : ($dp?->non_iku ? 'non' : '');
+                                $ikuLabel = $dp?->iku_id ? 'IKU ' . optional($ikuMap->get($dp->iku_id))->nomor : ($dp?->non_iku ? 'Non-IKU' : '');
+                            @endphp
+                            <option value="{{ $s->id }}" data-disposisi="{{ $s->disposisi_surat_id }}" data-iku="{{ $tag }}" data-iku-label="{{ $ikuLabel }}"
+                                data-tgl="{{ $s->tanggal_mulai?->format('Y-m-d') }}"
+                                data-tgl-selesai="{{ ($s->tanggal_selesai ?? $s->tanggal_mulai)?->format('Y-m-d') }}"
+                                data-tgl-label="{{ $s->rentang_label }}"
+                                data-nomor="{{ $s->nomor }}" data-perihal="{{ $s->kegiatan }}"
+                                @selected($pilihSurat === (string) $s->id)>
+                                {{ $s->tanggal_mulai?->translatedFormat('d M Y') }} · {{ $s->nomor }} ·
+                                {{ \Illuminate\Support\Str::limit($s->kegiatan, 80) }}
+                            </option>
+                            @continue
+                        @endif
                         @php
                             $tag = $s->iku_id ? (string) $s->iku_id : ($s->non_iku ? 'non' : '');
                             $ikuLabel = $s->iku_id
@@ -68,7 +97,8 @@
                         @endphp
                         <option value="{{ $s->id }}" data-iku="{{ $tag }}" data-iku-label="{{ $ikuLabel }}"
                             data-tgl="{{ $s->tanggal_kegiatan?->format('Y-m-d') }}"
-                            data-tgl-label="{{ $s->tanggal_kegiatan?->translatedFormat('d F Y') }}"
+                            data-tgl-selesai="{{ ($s->tanggal_selesai ?? $s->tanggal_kegiatan)?->format('Y-m-d') }}"
+                            data-tgl-label="{{ $s->rentang_label }}"
                             data-nomor="{{ $s->nomor_surat }}" data-perihal="{{ $s->perihal }}"
                             @selected($pilihSurat === (string) $s->id)>
                             {{ $s->tanggal_kegiatan?->translatedFormat('d M Y') }} ·
@@ -99,9 +129,14 @@
                 </div>
             </div>
 
-            @error('surat_id')
+            @error($modeST ? 'surat_tugas_id' : 'surat_id')
                 <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
             @enderror
+            @if ($modeST)
+                @error('surat_id')
+                    <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+                @enderror
+            @endif
         </div>
 
         {{-- IKU --}}
@@ -152,7 +187,8 @@
         (function () {
             var root = document.getElementById('iku-blok');
             if (!root) return;
-            var surat = root.querySelector('[name="surat_id"]');
+            var surat = document.getElementById('iku-surat');
+            var suratHidden = document.getElementById('iku-surat-disposisi'); // hanya mode surat tugas
             var iku = root.querySelector('[name="iku"]');
             var wrap = root.querySelector('[data-alasan]');
             var label = root.querySelector('[data-alasan-label]');
@@ -245,13 +281,14 @@
 
             function dariSurat() {
                 var o = opsi();
+                if (suratHidden && !kunci) suratHidden.value = (o && o.value) ? (o.dataset.disposisi || '') : '';
                 if (o && o.value) {
                     if (iku && !kunci && o.dataset.iku && iku.value !== o.dataset.iku) {
                         iku.value = o.dataset.iku;
                         // dispatch change supaya kotak searchable IKU ikut menampilkan pilihan baru
                         iku.dispatchEvent(new Event('change', { bubbles: true }));
                     }
-                    var peta = { uraian_kegiatan: o.dataset.perihal, tanggal_mulai: o.dataset.tgl, tanggal_selesai: o.dataset.tgl };
+                    var peta = { nomor_st: o.dataset.nomor, uraian_kegiatan: o.dataset.perihal, tanggal_mulai: o.dataset.tgl, tanggal_selesai: o.dataset.tglSelesai || o.dataset.tgl };
                     prefill.forEach(function (n) { isi(n, peta[n]); });
                 }
                 pratinjau();

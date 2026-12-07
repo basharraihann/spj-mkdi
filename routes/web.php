@@ -7,6 +7,7 @@ use App\Http\Controllers\AnggaranPemetaanController;
 use App\Http\Controllers\BerkasFisikController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DisposisiController;
+use App\Http\Controllers\SuratTugasController;
 use App\Http\Controllers\IkuController;
 use App\Http\Controllers\JadwalPegawaiController;
 use App\Http\Controllers\KalenderDisposisiController;
@@ -331,6 +332,28 @@ Route::middleware('auth')->group(function () {
             Route::get('/', 'index');
             Route::get('template', 'template')->name('.template');
             Route::post('upload', 'upload')->name('.upload');
+        });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Surat Tugas (Persuratan)
+    | - TU Unit, Eselon II (+ admin): daftar, buat, ubah, hapus, pratinjau live, PDF
+    | - Data dibatasi per unit (BelongsToUnit)
+    |--------------------------------------------------------------------------
+    */
+    Route::controller(SuratTugasController::class)
+        ->prefix('surat-tugas')
+        ->name('surat-tugas.')
+        ->middleware('role:tu_unit,eselon2,admin,super_admin')
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('buat', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::post('pratinjau', 'pratinjau')->middleware('throttle:60,1')->name('pratinjau');
+            Route::get('{suratTugas}/edit', 'edit')->whereNumber('suratTugas')->name('edit');
+            Route::put('{suratTugas}', 'update')->whereNumber('suratTugas')->name('update');
+            Route::delete('{suratTugas}', 'destroy')->whereNumber('suratTugas')->name('destroy');
+            Route::get('{suratTugas}/pdf', 'pdf')->whereNumber('suratTugas')->name('pdf');
         });
 
     /*
