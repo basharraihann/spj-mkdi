@@ -377,7 +377,7 @@
                 'suratNilai' => $isEdit ? $agenda->surat_tugas_id : request('surat_tugas'),
                 'alasanNilai' => $isEdit ? $agenda->iku_alasan : '',
                 'tanpaSuratWajib' => true,
-                'prefill' => ['nomor_st', 'uraian_kegiatan', 'tanggal_mulai', 'tanggal_selesai'],
+                'prefill' => ['nomor_st', 'uraian_kegiatan', 'tanggal_mulai', 'tanggal_selesai', 'peserta'],
                 'autoIsi' => !$isEdit,
                 'ikuKunci' => $ikuKunci ?? false,
             ])

@@ -68,10 +68,8 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
     $bolehKelolaPejabat = in_array(auth()->user()?->role, ['user', 'tu_unit', 'tu_sekretariat', 'admin', 'super_admin'], true);
 @endphp
 
-@include('perjanjian-kinerja._gaya')
-
 <div x-data="pkForm(@js($awal), @js($pejabatList), @js($ikuMaster ?? []), @js($unitJs), @js($pejabatUnit), @js($kegiatanMaster ?? []))"
-    x-init="mulai()" class="pk-grid">
+    x-init="mulai()" class="grid grid-cols-1 items-start gap-6 min-[1180px]:grid-cols-2">
 
     {{-- ===================== KOLOM KIRI: FORM ===================== --}}
     <form method="POST" action="{{ $action }}" class="space-y-5 min-w-0">
@@ -95,28 +93,28 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
         @endif
 
         {{-- ---------- 1. Identitas dokumen ---------- --}}
-        <section class="pk-card">
-            <div class="pk-card-head">
-                <span class="pk-step">1</span>
+        <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+            <div class="mb-4 flex items-start gap-3 [&_h3]:text-[15px] [&_h3]:font-semibold [&_h3]:leading-tight [&_h3]:text-gray-800 [&_p]:mt-0.5 [&_p]:text-xs [&_p]:text-gray-400">
+                <span class="inline-flex h-7 w-7 flex-none items-center justify-center rounded-lg bg-blue-50 text-xs font-bold text-blue-700">1</span>
                 <div>
                     <h3>Identitas Dokumen</h3>
                     <p>Judul otomatis mengikuti jabatan Pihak Pertama, bisa diubah.</p>
                 </div>
             </div>
 
-            <div class="pk-row pk-row-3">
-                <label class="pk-field">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <label class="block min-w-0 [&>small]:mt-1 [&>small]:block [&>small]:text-[11px] [&>small]:text-gray-400 [&>span]:mb-1 [&>span]:block [&>span]:text-xs [&>span]:font-semibold [&>span]:text-gray-600">
                     <span>Tahun</span>
                     <input type="number" name="tahun" x-model.number="tahun" min="2000" max="2100" required
-                        class="pk-input">
+                        class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400">
                 </label>
-                <label class="pk-field pk-span-2">
+                <label class="block min-w-0 [&>small]:mt-1 [&>small]:block [&>small]:text-[11px] [&>small]:text-gray-400 [&>span]:mb-1 [&>span]:block [&>span]:text-xs [&>span]:font-semibold [&>span]:text-gray-600 sm:col-span-2">
                     <span>Jabatan pada judul</span>
                     <input type="text" name="judul_jabatan" x-model="judul" @input="judulManual = true" required
-                        class="pk-input" placeholder="mis. Sekretaris Kementerian Koordinator Bidang Pangan">
+                        class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400" placeholder="mis. Sekretaris Kementerian Koordinator Bidang Pangan">
                     <small x-show="judulManual" x-cloak>
                         Diisi manual.
-                        <button type="button" class="pk-link" @click="judulManual = false; judul = p1.jabatan">Ikuti
+                        <button type="button" class="cursor-pointer font-medium text-blue-600 hover:underline" @click="judulManual = false; judul = p1.jabatan">Ikuti
                             jabatan Pihak Pertama</button>
                     </small>
                 </label>
@@ -124,22 +122,22 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
         </section>
 
         {{-- ---------- 2. Para pihak ---------- --}}
-        <section class="pk-card">
-            <div class="pk-card-head">
-                <span class="pk-step">2</span>
+        <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+            <div class="mb-4 flex items-start gap-3 [&_h3]:text-[15px] [&_h3]:font-semibold [&_h3]:leading-tight [&_h3]:text-gray-800 [&_p]:mt-0.5 [&_p]:text-xs [&_p]:text-gray-400">
+                <span class="inline-flex h-7 w-7 flex-none items-center justify-center rounded-lg bg-blue-50 text-xs font-bold text-blue-700">2</span>
                 <div class="flex-1">
                     <h3>Para Pihak</h3>
                     <p>Pilih unit dulu: Pihak Pertama, Pihak Kedua (atasan), dan IKU terisi otomatis. Semuanya tetap
                         bisa diubah.</p>
                 </div>
                 @if ($bolehKelolaPejabat)
-                    <a href="{{ route('pk.pejabat.index') }}" target="_blank" class="pk-link text-xs">Kelola Data
+                    <a href="{{ route('pk.pejabat.index') }}" target="_blank" class="cursor-pointer font-medium text-blue-600 hover:underline text-xs">Kelola Data
                         Pejabat ↗</a>
                 @endif
             </div>
 
             {{-- Pilih unit (hanya pembantu isian, tidak ikut dikirim) --}}
-            <div class="pk-pihak">
+            <div class="grid gap-2.5 rounded-xl border border-slate-100 bg-slate-50 p-3.5 [&+&]:mt-3">
                 @include('perjanjian-kinerja._pilih-unit', ['unitGrup' => $unitGrup])
                 <template x-for="c in catatan" :key="c.teks">
                     <p class="mt-1 text-xs" :class="c.t === 'warn' ? 'text-amber-700' : 'text-gray-500'"
@@ -149,17 +147,17 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
 
             @foreach ([1 => 'Pihak Pertama', 2 => 'Pihak Kedua'] as $no => $labelPihak)
                 @php $key = 'p' . $no; @endphp
-                <div class="pk-pihak">
-                    <div class="pk-pihak-label">
+                <div class="grid gap-2.5 rounded-xl border border-slate-100 bg-slate-50 p-3.5 [&+&]:mt-3">
+                    <div class="flex items-baseline gap-2 text-[13px] font-bold text-blue-900 [&_em]:text-[11px] [&_em]:font-medium [&_em]:not-italic [&_em]:text-slate-400">
                         <span>{{ $labelPihak }}</span>
                         @if ($no === 2)
                             <em>atasan Pihak Pertama</em>
                         @endif
                     </div>
 
-                    <label class="pk-field">
+                    <label class="block min-w-0 [&>small]:mt-1 [&>small]:block [&>small]:text-[11px] [&>small]:text-gray-400 [&>span]:mb-1 [&>span]:block [&>span]:text-xs [&>span]:font-semibold [&>span]:text-gray-600">
                         <span>Pilih pejabat</span>
-                        <select name="pihak{{ $no }}_pejabat_id" class="js-searchable pk-input"
+                        <select name="pihak{{ $no }}_pejabat_id" class="js-searchable w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400"
                             @change="pilih({{ $no }}, $event.target.value)">
                             <option value="">— Isi manual —</option>
                             @foreach ($pejabatList as $pj)
@@ -170,16 +168,16 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
                         </select>
                     </label>
 
-                    <div class="pk-row pk-row-2">
-                        <label class="pk-field">
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <label class="block min-w-0 [&>small]:mt-1 [&>small]:block [&>small]:text-[11px] [&>small]:text-gray-400 [&>span]:mb-1 [&>span]:block [&>span]:text-xs [&>span]:font-semibold [&>span]:text-gray-600">
                             <span>Nama (tanpa gelar)</span>
                             <input type="text" name="pihak{{ $no }}_nama" x-model="{{ $key }}.nama" required
-                                class="pk-input">
+                                class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400">
                         </label>
-                        <label class="pk-field">
+                        <label class="block min-w-0 [&>small]:mt-1 [&>small]:block [&>small]:text-[11px] [&>small]:text-gray-400 [&>span]:mb-1 [&>span]:block [&>span]:text-xs [&>span]:font-semibold [&>span]:text-gray-600">
                             <span>Jabatan</span>
                             <input type="text" name="pihak{{ $no }}_jabatan" x-model="{{ $key }}.jabatan"
-                                @input="{{ $no === 1 ? 'ikutiJudul()' : '' }}" required class="pk-input">
+                                @input="{{ $no === 1 ? 'ikutiJudul()' : '' }}" required class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400">
                         </label>
                     </div>
                 </div>
@@ -187,9 +185,9 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
         </section>
 
         {{-- ---------- 3. Sasaran program & indikator ---------- --}}
-        <section class="pk-card">
-            <div class="pk-card-head">
-                <span class="pk-step">3</span>
+        <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+            <div class="mb-4 flex items-start gap-3 [&_h3]:text-[15px] [&_h3]:font-semibold [&_h3]:leading-tight [&_h3]:text-gray-800 [&_p]:mt-0.5 [&_p]:text-xs [&_p]:text-gray-400">
+                <span class="inline-flex h-7 w-7 flex-none items-center justify-center rounded-lg bg-blue-50 text-xs font-bold text-blue-700">3</span>
                 <div class="flex-1">
                     <h3>Target Kinerja</h3>
                     <p>Sasaran program → indikator kinerja → target tahunan. Nomor indikator otomatis.</p>
@@ -197,75 +195,75 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
             </div>
 
             {{-- Isi cepat dari menu Master IKU (muncul kalau master IKU unit terpilih ada isinya) --}}
-            <div class="pk-iku" x-show="tahunIku().length" x-cloak>
-                <div class="pk-iku-teks">
+            <div class="mb-3.5 flex flex-wrap items-center justify-between gap-x-3.5 gap-y-2.5 rounded-xl border border-sky-100 bg-sky-50 px-3.5 py-3" x-show="tahunIku().length" x-cloak>
+                <div class="min-w-0 flex-[1_1_15rem] text-xs text-sky-900 [&_b]:block [&_b]:text-[13px] [&_span]:text-sky-700 [&_span]:opacity-80">
                     <b>Ambil dari Master IKU &amp; Kegiatan</b>
                     <span>Isi tabel Sasaran, IKU, serta Kegiatan &amp; Anggaran unit dan tahun terpilih, lalu tetap bisa
                         diedit.</span>
                 </div>
-                <div class="pk-iku-aksi">
-                    <select x-model="ikuTahun" class="pk-input" aria-label="Tahun Master IKU">
+                <div class="flex flex-none items-center gap-1.5 [&_input]:w-auto [&_input]:py-1.5 [&_input]:text-[13px] [&_select]:w-auto [&_select]:py-1.5 [&_select]:text-[13px]">
+                    <select x-model="ikuTahun" class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400" aria-label="Tahun Master IKU">
                         <template x-for="th in tahunIku()" :key="th">
                             <option :value="th" x-text="'IKU ' + th"></option>
                         </template>
                     </select>
-                    <button type="button" class="pk-btn pk-btn-ghost pk-btn-sm" @click="isiDariIku()">Ambil</button>
+                    <button type="button" class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-gray-200 bg-white text-gray-700 hover:bg-gray-50 !rounded-lg !px-3 !py-1.5 !text-xs" @click="isiDariIku()">Ambil</button>
                 </div>
             </div>
 
             <div class="space-y-3">
                 <template x-for="(s, si) in sasaran" :key="s._k">
-                    <div class="pk-sasaran">
-                        <div class="pk-sasaran-top">
-                            <input type="text" x-model="s.kode" class="pk-input pk-kode" placeholder="SP.1"
+                    <div class="rounded-xl border border-gray-200 bg-[#fcfdff] p-3">
+                        <div class="flex items-start gap-2 max-sm:flex-wrap">
+                            <input type="text" x-model="s.kode" class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400 !w-[4.6rem] flex-none text-center font-semibold" placeholder="SP.1"
                                 aria-label="Kode sasaran">
-                            <textarea x-model="s.uraian" rows="2" required class="pk-input pk-auto flex-1"
+                            <textarea x-model="s.uraian" rows="2" required class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400 resize-none overflow-hidden flex-1"
                                 x-init="$nextTick(() => tinggi($el))" @input="tinggi($el)"
                                 placeholder="Uraian sasaran program, mis. Terwujudnya Tata Kelola Kelembagaan ..."
                                 aria-label="Uraian sasaran"></textarea>
-                            <div class="pk-tools">
-                                <button type="button" class="pk-icon" title="Naik" @click="geser(sasaran, si, -1)"
+                            <div class="inline-flex flex-none gap-1">
+                                <button type="button" class="h-[1.9rem] w-[1.9rem] cursor-pointer rounded-lg border border-gray-200 bg-white text-[13px] leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:cursor-default disabled:opacity-35" title="Naik" @click="geser(sasaran, si, -1)"
                                     :disabled="si === 0">↑</button>
-                                <button type="button" class="pk-icon" title="Turun" @click="geser(sasaran, si, 1)"
+                                <button type="button" class="h-[1.9rem] w-[1.9rem] cursor-pointer rounded-lg border border-gray-200 bg-white text-[13px] leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:cursor-default disabled:opacity-35" title="Turun" @click="geser(sasaran, si, 1)"
                                     :disabled="si === sasaran.length - 1">↓</button>
-                                <button type="button" class="pk-icon pk-icon-del" title="Hapus sasaran"
+                                <button type="button" class="h-[1.9rem] w-[1.9rem] cursor-pointer rounded-lg border border-gray-200 bg-white text-[13px] leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:cursor-default disabled:opacity-35 hover:!border-red-200 hover:!bg-red-50 hover:!text-red-600" title="Hapus sasaran"
                                     @click="hapusSasaran(si)">✕</button>
                             </div>
                         </div>
 
-                        <div class="pk-ind-head">
-                            <span class="pk-ind-no">No</span>
+                        <div class="flex gap-2 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                            <span class="w-[1.9rem] flex-none pt-[.55rem] text-center text-[13px] font-semibold text-slate-500">No</span>
                             <span class="flex-1">Indikator kinerja</span>
-                            <span class="pk-ind-target">Target</span>
-                            <span class="pk-ind-aksi"></span>
+                            <span class="!w-[6.5rem] flex-none max-sm:!w-20">Target</span>
+                            <span class="w-[1.9rem] flex-none"></span>
                         </div>
                         <template x-for="(ind, ii) in s.indikator" :key="ind._k">
-                            <div class="pk-ind">
-                                <span class="pk-ind-no" x-text="nomorIndikator(si, ii)"></span>
-                                <textarea x-model="ind.uraian" rows="1" required class="pk-input pk-auto flex-1"
+                            <div class="flex items-start gap-2 max-sm:flex-wrap [&+&]:mt-1.5">
+                                <span class="w-[1.9rem] flex-none pt-[.55rem] text-center text-[13px] font-semibold text-slate-500" x-text="nomorIndikator(si, ii)"></span>
+                                <textarea x-model="ind.uraian" rows="1" required class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400 resize-none overflow-hidden flex-1"
                                     x-init="$nextTick(() => tinggi($el))" @input="tinggi($el)"
                                     placeholder="mis. Opini BPK atas Laporan Keuangan"
                                     aria-label="Uraian indikator"></textarea>
-                                <input type="text" x-model="ind.target" class="pk-input pk-ind-target"
+                                <input type="text" x-model="ind.target" class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400 !w-[6.5rem] flex-none max-sm:!w-20"
                                     placeholder="WTP / 80%" aria-label="Target">
-                                <span class="pk-ind-aksi">
-                                    <button type="button" class="pk-icon pk-icon-del" title="Hapus indikator"
+                                <span class="w-[1.9rem] flex-none">
+                                    <button type="button" class="h-[1.9rem] w-[1.9rem] cursor-pointer rounded-lg border border-gray-200 bg-white text-[13px] leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:cursor-default disabled:opacity-35 hover:!border-red-200 hover:!bg-red-50 hover:!text-red-600" title="Hapus indikator"
                                         @click="hapusIndikator(si, ii)">✕</button>
                                 </span>
                             </div>
                         </template>
-                        <button type="button" class="pk-add pk-add-sm" @click="tambahIndikator(si)">+ Indikator</button>
+                        <button type="button" class="w-full cursor-pointer rounded-xl border-[1.5px] border-dashed border-slate-300 bg-white p-2 text-[13px] font-semibold text-blue-600 transition hover:border-blue-300 hover:bg-blue-50 !ml-[2.4rem] !mt-2 !w-auto !px-3 !py-1 !text-xs" @click="tambahIndikator(si)">+ Indikator</button>
                     </div>
                 </template>
             </div>
 
-            <button type="button" class="pk-add mt-3" @click="tambahSasaran()">+ Tambah Sasaran Program</button>
+            <button type="button" class="w-full cursor-pointer rounded-xl border-[1.5px] border-dashed border-slate-300 bg-white p-2 text-[13px] font-semibold text-blue-600 transition hover:border-blue-300 hover:bg-blue-50 mt-3" @click="tambahSasaran()">+ Tambah Sasaran Program</button>
         </section>
 
         {{-- ---------- 4. Kegiatan & anggaran ---------- --}}
-        <section class="pk-card">
-            <div class="pk-card-head">
-                <span class="pk-step">4</span>
+        <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+            <div class="mb-4 flex items-start gap-3 [&_h3]:text-[15px] [&_h3]:font-semibold [&_h3]:leading-tight [&_h3]:text-gray-800 [&_p]:mt-0.5 [&_p]:text-xs [&_p]:text-gray-400">
+                <span class="inline-flex h-7 w-7 flex-none items-center justify-center rounded-lg bg-blue-50 text-xs font-bold text-blue-700">4</span>
                 <div class="flex-1">
                     <h3>Kegiatan &amp; Anggaran</h3>
                     <p>Opsional. Terisi otomatis dari master saat unit dipilih atau tombol Ambil ditekan. Kalau dikosongkan,
@@ -275,63 +273,63 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
 
             <div class="space-y-2">
                 <template x-for="(k, ki) in kegiatan" :key="k._k">
-                    <div class="pk-keg">
-                        <span class="pk-ind-no" x-text="ki + 1"></span>
-                        <input type="text" x-model="k.uraian" required class="pk-input flex-1"
+                    <div class="flex items-start gap-2 max-sm:flex-wrap">
+                        <span class="w-[1.9rem] flex-none pt-[.55rem] text-center text-[13px] font-semibold text-slate-500" x-text="ki + 1"></span>
+                        <input type="text" x-model="k.uraian" required class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400 flex-1"
                             placeholder="mis. Peningkatan Pelayanan Manajemen Kinerja, Data, dan Informasi"
                             aria-label="Uraian kegiatan">
-                        <div class="pk-rp">
+                        <div class="relative w-44 flex-none max-sm:w-full [&_input]:pl-8 [&_input]:text-right [&_span]:pointer-events-none [&_span]:absolute [&_span]:left-3 [&_span]:top-1/2 [&_span]:-translate-y-1/2 [&_span]:text-[13px] [&_span]:text-slate-400">
                             <span>Rp</span>
                             <input type="text" inputmode="numeric" x-model="k.anggaran"
-                                @input="k.anggaran = formatAngka($event.target.value)" class="pk-input" placeholder="0"
+                                @input="k.anggaran = formatAngka($event.target.value)" class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400" placeholder="0"
                                 aria-label="Anggaran">
                         </div>
-                        <span class="pk-tools">
-                            <button type="button" class="pk-icon" title="Naik" @click="geser(kegiatan, ki, -1)"
+                        <span class="inline-flex flex-none gap-1">
+                            <button type="button" class="h-[1.9rem] w-[1.9rem] cursor-pointer rounded-lg border border-gray-200 bg-white text-[13px] leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:cursor-default disabled:opacity-35" title="Naik" @click="geser(kegiatan, ki, -1)"
                                 :disabled="ki === 0">↑</button>
-                            <button type="button" class="pk-icon pk-icon-del" title="Hapus kegiatan"
+                            <button type="button" class="h-[1.9rem] w-[1.9rem] cursor-pointer rounded-lg border border-gray-200 bg-white text-[13px] leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:cursor-default disabled:opacity-35 hover:!border-red-200 hover:!bg-red-50 hover:!text-red-600" title="Hapus kegiatan"
                                 @click="kegiatan.splice(ki, 1)">✕</button>
                         </span>
                     </div>
                 </template>
             </div>
 
-            <div class="pk-total" x-show="kegiatan.length" x-cloak>
+            <div class="mt-3 flex items-center justify-between rounded-lg bg-blue-50 px-3.5 py-2.5 text-[13px] text-blue-900" x-show="kegiatan.length" x-cloak>
                 <span>Jumlah anggaran</span>
                 <b x-text="rupiah(totalAnggaran())"></b>
             </div>
 
-            <button type="button" class="pk-add mt-3" @click="tambahKegiatan()">+ Tambah Kegiatan</button>
+            <button type="button" class="w-full cursor-pointer rounded-xl border-[1.5px] border-dashed border-slate-300 bg-white p-2 text-[13px] font-semibold text-blue-600 transition hover:border-blue-300 hover:bg-blue-50 mt-3" @click="tambahKegiatan()">+ Tambah Kegiatan</button>
         </section>
 
         {{-- ---------- 5. Tempat & tanggal ---------- --}}
-        <section class="pk-card">
-            <div class="pk-card-head">
-                <span class="pk-step">5</span>
+        <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+            <div class="mb-4 flex items-start gap-3 [&_h3]:text-[15px] [&_h3]:font-semibold [&_h3]:leading-tight [&_h3]:text-gray-800 [&_p]:mt-0.5 [&_p]:text-xs [&_p]:text-gray-400">
+                <span class="inline-flex h-7 w-7 flex-none items-center justify-center rounded-lg bg-blue-50 text-xs font-bold text-blue-700">5</span>
                 <div>
                     <h3>Tempat &amp; Tanggal Tanda Tangan</h3>
                     <p>Tulis "Januari 2026" untuk menyisakan ruang tanggal yang diisi tangan.</p>
                 </div>
             </div>
-            <div class="pk-row pk-row-2">
-                <label class="pk-field">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label class="block min-w-0 [&>small]:mt-1 [&>small]:block [&>small]:text-[11px] [&>small]:text-gray-400 [&>span]:mb-1 [&>span]:block [&>span]:text-xs [&>span]:font-semibold [&>span]:text-gray-600">
                     <span>Tempat</span>
-                    <input type="text" name="tempat" x-model="tempat" required class="pk-input">
+                    <input type="text" name="tempat" x-model="tempat" required class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400">
                 </label>
-                <label class="pk-field">
+                <label class="block min-w-0 [&>small]:mt-1 [&>small]:block [&>small]:text-[11px] [&>small]:text-gray-400 [&>span]:mb-1 [&>span]:block [&>span]:text-xs [&>span]:font-semibold [&>span]:text-gray-600">
                     <span>Tanggal</span>
-                    <input type="text" name="tanggal" x-model="tanggal" class="pk-input" placeholder="Januari 2026">
+                    <input type="text" name="tanggal" x-model="tanggal" class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400" placeholder="Januari 2026">
                 </label>
             </div>
         </section>
 
         {{-- ---------- Tombol ---------- --}}
-        <div class="pk-actions">
-            <a href="{{ route('pk.index') }}" class="pk-btn pk-btn-ghost">Kembali</a>
+        <div class="flex flex-wrap justify-end gap-2">
+            <a href="{{ route('pk.index') }}" class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-gray-200 bg-white text-gray-700 hover:bg-gray-50">Kembali</a>
             @if ($pk->exists)
-                <a href="{{ route('pk.pdf', $pk) }}" target="_blank" class="pk-btn pk-btn-ghost">Lihat PDF</a>
+                <a href="{{ route('pk.pdf', $pk) }}" target="_blank" class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-gray-200 bg-white text-gray-700 hover:bg-gray-50">Lihat PDF</a>
             @endif
-            <button type="submit" class="pk-btn pk-btn-primary">{{ $submitLabel }}</button>
+            <button type="submit" class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-transparent bg-blue-600 text-white shadow-sm hover:bg-blue-700">{{ $submitLabel }}</button>
         </div>
         @if ($pk->exists)
             <p class="text-xs text-gray-400 text-right" style="margin-top: -.75rem;">PDF memakai data yang sudah disimpan.

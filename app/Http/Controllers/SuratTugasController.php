@@ -16,7 +16,8 @@ use Illuminate\Support\Facades\DB;
  *
  * - Dasar kegiatan diambil dari surat disposisi (kegiatan, tanggal, tempat, dan baris "Dasar" otomatis terisi).
  * - Peserta dipilih dari data pegawai. 1 peserta = template perorangan, lebih dari 1 = template dengan lampiran.
- * - Pratinjau live memakai template yang sama dengan PDF (POST surat-tugas/pratinjau).
+ * - Pratinjau live digambar di browser dari isian form (resources/views/surat-tugas/_pratinjau), tanpa request ke server.
+ *   Route pratinjau (render template PDF dari server) tetap ada untuk pembanding.
  */
 class SuratTugasController extends Controller
 {
@@ -66,7 +67,7 @@ class SuratTugasController extends Controller
 
     public function edit(Request $request, SuratTugas $suratTugas)
     {
-        $suratTugas->load('peserta');
+        $suratTugas->load('peserta.pegawai');
 
         return view('surat-tugas.edit', $this->dataForm(
             $suratTugas,
@@ -74,7 +75,7 @@ class SuratTugasController extends Controller
             $suratTugas->disposisi_surat_id,
             $suratTugas->peserta->map(fn($p) => [
                 'pegawai_id' => $p->pegawai_id, 'nama' => $p->nama, 'nip' => $p->nip, 'golongan' => $p->golongan,
-                'jabatan' => $p->jabatan,
+                'jabatan' => $p->jabatan, 'status' => $this->statusPegawai($p->pegawai?->status_kepegawaian),
                 'tanggal_mulai' => $p->tanggal_mulai?->toDateString(), 'tanggal_selesai' => $p->tanggal_selesai?->toDateString(),
             ])->all(),
             route('surat-tugas.update', $suratTugas),
@@ -119,6 +120,11 @@ class SuratTugasController extends Controller
 
     // ================================================================ helper
 
+    private function statusPegawai(?string $s): string
+    {
+        return $s === null || $s === '' ? '' : (str_contains(strtolower($s), 'non') ? 'Non PNS' : 'PNS');
+    }
+
     private function buatPdf(array $d)
     {
         return Pdf::loadView('pdf.surat-tugas', ['d' => $d])->setPaper('a4', 'portrait');
@@ -137,6 +143,7 @@ class SuratTugasController extends Controller
             'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
             'dasar' => ['nullable', 'array', 'max:10'],
             'dasar.*' => ['nullable', 'string', 'max:1000'],
+            'penandatangan_pegawai_id' => ['required', 'integer', 'exists:pegawai,id'],
             'penandatangan_jabatan' => ['required', 'string', 'max:255'],
             'penandatangan_nama' => ['required', 'string', 'max:150'],
             'peserta' => ['required', 'array', 'min:1', 'max:60'],
@@ -150,8 +157,19 @@ class SuratTugasController extends Controller
         ], [
             'peserta.required' => 'Pilih minimal satu peserta.',
             'peserta.min' => 'Pilih minimal satu peserta.',
+            'penandatangan_pegawai_id.required' => 'Pilih penandatangan.',
             'peserta.*.nama.required' => 'Nama peserta wajib diisi.',
         ]);
+
+        // Penandatangan harus pegawai ber-role "Penanggung Jawab Kegiatan"; nama diambil dari data pegawai.
+        $pj = Pegawai::query()->whereKey($data['penandatangan_pegawai_id'])
+            ->where('role_penandatangan', 'Penanggung Jawab Kegiatan')->first();
+        if (!$pj) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'penandatangan_pegawai_id' => 'Penandatangan harus pegawai dengan role Penanggung Jawab Kegiatan.',
+            ]);
+        }
+        $data['penandatangan_nama'] = $pj->nama;
 
         // Surat disposisi hanya boleh dari unit sendiri (admin bebas)
         if (!empty($data['disposisi_surat_id'])) {
@@ -177,6 +195,7 @@ class SuratTugasController extends Controller
             'tanggal_mulai' => $d['tanggal_mulai'],
             'tanggal_selesai' => ($selesai && $selesai !== $d['tanggal_mulai']) ? $selesai : null,
             'dasar' => array_values(array_filter(array_map(fn($x) => trim((string) $x), $d['dasar'] ?? []), fn($x) => $x !== '')),
+            'penandatangan_pegawai_id' => $d['penandatangan_pegawai_id'],
             'penandatangan_jabatan' => trim($d['penandatangan_jabatan']),
             'penandatangan_nama' => trim($d['penandatangan_nama']),
         ];
@@ -201,20 +220,20 @@ class SuratTugasController extends Controller
         }
     }
 
-    /** Penandatangan bawaan: dari surat tugas terakhir unit, atau Eselon II unit tersebut. */
+    /** Penandatangan bawaan: pegawai ber-role Penanggung Jawab Kegiatan (yang dipakai surat tugas terakhir bila ada). */
     private function isiBawaan(SuratTugas $st, User $u): void
     {
-        $terakhir = SuratTugas::query()->latest('id')->first();
-        if ($terakhir) {
-            $st->penandatangan_jabatan = $terakhir->penandatangan_jabatan;
-            $st->penandatangan_nama = $terakhir->penandatangan_nama;
+        $terakhir = SuratTugas::query()->whereNotNull('penandatangan_pegawai_id')->latest('id')->first();
+        $pj = $terakhir
+            ? Pegawai::where('role_penandatangan', 'Penanggung Jawab Kegiatan')->find($terakhir->penandatangan_pegawai_id)
+            : null;
+        $pj ??= Pegawai::where('role_penandatangan', 'Penanggung Jawab Kegiatan')->orderBy('urutan')->orderBy('nama')->first();
 
-            return;
+        if ($pj) {
+            $st->penandatangan_pegawai_id = $pj->id;
+            $st->penandatangan_nama = $pj->nama;
+            $st->penandatangan_jabatan = $terakhir?->penandatangan_jabatan ?: ($pj->unit_kerja ?: $pj->jabatan);
         }
-        $st->penandatangan_jabatan = $u->unit?->nama ?? '';
-        $st->penandatangan_nama = $u->unit_id
-            ? (string) User::where('unit_id', $u->unit_id)->where('role', User::ROLE_ESELON2)->value('name')
-            : '';
     }
 
     private function dataForm(SuratTugas $st, User $u, ?int $disposisiAwal, array $pesertaAwal, string $action, string $method, string $submit): array
@@ -226,13 +245,16 @@ class SuratTugasController extends Controller
             ->orderByDesc('tanggal_kegiatan')->orderByDesc('id')->limit(200)
             ->get(['id', 'nomor_surat', 'asal_surat', 'perihal', 'tanggal_surat', 'tanggal_kegiatan', 'tanggal_selesai', 'tempat']);
 
-        $pegawai = Pegawai::orderBy('nama')->get(['id', 'nama', 'nip', 'pangkat', 'golongan', 'jabatan', 'status_kepegawaian']);
+        $pegawai = Pegawai::orderByRaw('urutan is null')->orderBy('urutan')->orderBy('nama')
+            ->get(['id', 'nama', 'nip', 'pangkat', 'golongan', 'jabatan', 'unit_kerja', 'status_kepegawaian', 'role_penandatangan']);
+        $penandatangan = $pegawai->where('role_penandatangan', 'Penanggung Jawab Kegiatan')->values();
 
         return [
             'st' => $st,
             'disposisi' => $disposisi,
             'disposisiAwal' => $disposisiAwal,
             'pegawai' => $pegawai,
+            'penandatangan' => $penandatangan,
             'pesertaAwal' => $pesertaAwal,
             'action' => $action,
             'method' => $method,

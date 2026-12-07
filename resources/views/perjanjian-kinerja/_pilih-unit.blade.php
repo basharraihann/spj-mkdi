@@ -6,54 +6,6 @@ Dipasang di dalam form PK (_form.blade.php), jadi memakai state & method milik p
 Variabel: $unitGrup = [['label' => 'Nama grup', 'items' => [['id', 'kode', 'nama'], ...]], ...]
 --}}
 @once
-    <style>
-        .pk-unit-cap { display: block; font-size: .75rem; font-weight: 600; color: #4b5563; margin-bottom: .3rem; }
-        .pk-unit-wrap { position: relative; }
-
-        /* Tombol pemicu */
-        .pk-unit-picu { width: 100%; display: flex; align-items: center; gap: .6rem; text-align: left; min-height: 2.9rem; padding: .45rem 3.6rem .45rem .7rem; border: 1px solid #e5e7eb; border-radius: .6rem; background: #fff; color: #111827; font-size: .85rem; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
-        .pk-unit-picu:hover { border-color: #cbd5e1; }
-        .pk-unit-picu:focus-visible,
-        .pk-unit-wrap.is-buka .pk-unit-picu { outline: none; border-color: #60a5fa; box-shadow: 0 0 0 1px #60a5fa; }
-        .pk-unit-nilai { display: flex; align-items: center; gap: .6rem; min-width: 0; }
-        .pk-unit-teks { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-        .pk-unit-nama { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .pk-unit-grup { font-size: .7rem; color: #9ca3af; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .pk-unit-kosong { color: #9ca3af; }
-        .pk-unit-kode { flex: none; min-width: 2.6rem; text-align: center; white-space: nowrap; padding: .15rem .45rem; border-radius: .45rem; background: #eff6ff; color: #1d4ed8; font-size: .72rem; font-weight: 700; }
-
-        .pk-unit-chev { position: absolute; right: .8rem; top: 50%; width: 1rem; height: 1rem; margin-top: -.5rem; color: #94a3b8; pointer-events: none; transition: transform .15s; }
-        .pk-unit-wrap.is-buka .pk-unit-chev { transform: rotate(180deg); }
-        .pk-unit-hapus { position: absolute; right: 2.2rem; top: 50%; width: 1.6rem; height: 1.6rem; margin-top: -.8rem; border: 0; border-radius: .45rem; background: transparent; color: #94a3b8; font-size: .8rem; line-height: 1; cursor: pointer; }
-        .pk-unit-hapus:hover { background: #f1f5f9; color: #0f172a; }
-
-        /* Panel */
-        .pk-unit-panel { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + .35rem); background: #fff; border: 1px solid #e5e7eb; border-radius: .8rem; box-shadow: 0 12px 32px rgba(15, 23, 42, .14); overflow: hidden; }
-        .pk-unit-cari { position: relative; padding: .55rem; border-bottom: 1px solid #f1f5f9; }
-        .pk-unit-cari svg { position: absolute; left: 1.15rem; top: 50%; width: 1rem; height: 1rem; margin-top: -.5rem; color: #94a3b8; pointer-events: none; }
-        .pk-unit-cari input { width: 100%; border: 1px solid #e5e7eb; border-radius: .55rem; padding: .5rem .7rem .5rem 2.1rem; font-size: .85rem; color: #111827; background: #f8fafc; outline: none; transition: border-color .15s, box-shadow .15s, background .15s; }
-        .pk-unit-cari input:focus { background: #fff; border-color: #60a5fa; box-shadow: 0 0 0 1px #60a5fa; }
-
-        .pk-unit-daftar { max-height: 18rem; overflow-y: auto; overscroll-behavior: contain; padding: 0 .3rem .3rem; }
-        .pk-unit-gh { position: sticky; top: 0; z-index: 1; background: #fff; padding: .55rem .55rem .25rem; font-size: .72rem; font-weight: 600; color: #64748b; }
-        .pk-unit-opsi { display: flex; align-items: center; gap: .6rem; padding: .45rem .55rem; border-radius: .55rem; font-size: .83rem; color: #374151; cursor: pointer; }
-        .pk-unit-opsi .pk-unit-nama { flex: 1 1 auto; white-space: normal; }
-        .pk-unit-opsi svg { flex: none; width: 1rem; height: 1rem; color: #2563eb; }
-        .pk-unit-opsi.is-aktif { background: #f1f5f9; }
-        .pk-unit-opsi.is-pilih { background: #eff6ff; color: #1e3a8a; font-weight: 600; }
-        .pk-unit-opsi.is-pilih.is-aktif { background: #dbeafe; }
-        .pk-unit-opsi mark { background: #fef08a; color: inherit; border-radius: .2rem; padding: 0 .05rem; }
-        .pk-unit-tidak { padding: 1.2rem .8rem; text-align: center; font-size: .8rem; color: #9ca3af; }
-        .pk-unit-kaki { display: flex; justify-content: space-between; gap: .5rem; padding: .4rem .75rem; border-top: 1px solid #f1f5f9; background: #f8fafc; font-size: .7rem; color: #94a3b8; }
-
-        @media (max-width: 639px) {
-            .pk-unit-kaki span:last-child { display: none; }
-            .pk-unit-daftar { max-height: 14rem; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            .pk-unit-picu, .pk-unit-chev, .pk-unit-cari input { transition: none; }
-        }
-    </style>
 
     <script>
         // Komponen Alpine pilihan unit. Dipasang di dalam scope pkForm, jadi unitId & pilihUnit()
@@ -133,39 +85,39 @@ Variabel: $unitGrup = [['label' => 'Nama grup', 'items' => [['id', 'kode', 'nama
 
 <div x-data="pkUnitPicker(@js($unitGrup))" @keydown.escape="if (buka) { tutup() }"
     @click.outside="if (buka) { tutup(false) }">
-    <span class="pk-unit-cap" id="pk-unit-label">Unit kerja</span>
+    <span class="mb-1 block text-xs font-semibold text-gray-600" id="pk-unit-label">Unit kerja</span>
 
-    <div class="pk-unit-wrap" :class="{ 'is-buka': buka }">
+    <div class="relative">
         {{-- Pemicu --}}
-        <button type="button" x-ref="picu" class="pk-unit-picu" role="combobox" aria-haspopup="listbox"
+        <button type="button" x-ref="picu" class="flex min-h-[2.9rem] w-full cursor-pointer items-center gap-2.5 rounded-xl border border-gray-200 bg-white py-2 pl-3 pr-14 text-left text-[13px] text-gray-900 transition hover:border-slate-300 focus-visible:border-blue-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-400 motion-reduce:transition-none" role="combobox" :class="buka && '!border-blue-400 ring-1 ring-blue-400'" aria-haspopup="listbox"
             aria-controls="pk-unit-list" aria-labelledby="pk-unit-label" :aria-expanded="buka"
             @click="buka ? tutup() : bukaPanel(unitId)"
             @keydown.arrow-down.prevent="buka ? gerak(1) : bukaPanel(unitId)">
             <template x-if="item(unitId)">
-                <span class="pk-unit-nilai">
-                    <span class="pk-unit-kode" x-text="item(unitId).kode"></span>
-                    <span class="pk-unit-teks">
-                        <span class="pk-unit-nama" x-text="item(unitId).nama"></span>
-                        <span class="pk-unit-grup" x-text="item(unitId).grup"></span>
+                <span class="flex min-w-0 items-center gap-2.5">
+                    <span class="min-w-[2.6rem] flex-none whitespace-nowrap rounded-md bg-blue-50 px-1.5 py-0.5 text-center text-xs font-bold text-blue-700" x-text="item(unitId).kode"></span>
+                    <span class="flex min-w-0 flex-col leading-tight">
+                        <span class="min-w-0 truncate" x-text="item(unitId).nama"></span>
+                        <span class="truncate text-[11px] text-gray-400" x-text="item(unitId).grup"></span>
                     </span>
                 </span>
             </template>
             <template x-if="!item(unitId)">
-                <span class="pk-unit-kosong">Pilih unit kerja</span>
+                <span class="text-gray-400">Pilih unit kerja</span>
             </template>
         </button>
 
-        <button type="button" class="pk-unit-hapus" x-show="unitId" x-cloak title="Kosongkan unit"
+        <button type="button" class="absolute right-9 top-1/2 -mt-[.8rem] h-[1.6rem] w-[1.6rem] cursor-pointer rounded-md border-0 bg-transparent text-[13px] leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-900" x-show="unitId" x-cloak title="Kosongkan unit"
             aria-label="Kosongkan unit" @click.stop="pilihUnit(''); if (buka) { tutup() }">✕</button>
 
-        <svg class="pk-unit-chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"
+        <svg class="pointer-events-none absolute right-3 top-1/2 -mt-2 h-4 w-4 text-slate-400 transition-transform motion-reduce:transition-none" :class="buka && 'rotate-180'" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"
             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M5 8l5 5 5-5" />
         </svg>
 
         {{-- Panel --}}
-        <div class="pk-unit-panel" x-show="buka" x-cloak x-transition.opacity.duration.120ms>
-            <div class="pk-unit-cari">
+        <div class="absolute inset-x-0 top-[calc(100%+.35rem)] z-30 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl" x-show="buka" x-cloak x-transition.opacity.duration.120ms>
+            <div class="relative border-b border-slate-100 p-2 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-gray-200 [&_input]:bg-slate-50 [&_input]:py-2 [&_input]:pl-8 [&_input]:pr-3 [&_input]:text-[13px] [&_input]:text-gray-900 [&_input]:outline-none [&_input]:transition [&_input:focus]:border-blue-400 [&_input:focus]:bg-white [&_input:focus]:ring-1 [&_input:focus]:ring-blue-400 [&_svg]:pointer-events-none [&_svg]:absolute [&_svg]:left-[1.15rem] [&_svg]:top-1/2 [&_svg]:-mt-2 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:text-slate-400">
                 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
                     aria-hidden="true">
                     <circle cx="9" cy="9" r="5.5" />
@@ -178,17 +130,17 @@ Variabel: $unitGrup = [['label' => 'Nama grup', 'items' => [['id', 'kode', 'nama
                     @keydown.tab="tutup(false)">
             </div>
 
-            <div class="pk-unit-daftar" id="pk-unit-list" role="listbox" x-ref="daftar">
+            <div class="max-h-72 overflow-y-auto overscroll-contain px-1 pb-1 max-sm:max-h-56" id="pk-unit-list" role="listbox" x-ref="daftar">
                 <template x-for="g in hasil" :key="g.label">
                     <div role="group" :aria-label="g.label">
-                        <div class="pk-unit-gh" x-text="g.label"></div>
+                        <div class="sticky top-0 z-[1] bg-white px-2 pb-1 pt-2 text-xs font-semibold text-slate-500" x-text="g.label"></div>
                         <template x-for="u in g.items" :key="u.id">
-                            <div role="option" class="pk-unit-opsi" :data-idx="u.idx"
+                            <div role="option" class="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13px] text-gray-700 [&_mark]:rounded-sm [&_mark]:bg-yellow-200 [&_mark]:px-px [&_mark]:text-inherit [&_svg]:h-4 [&_svg]:w-4 [&_svg]:flex-none [&_svg]:text-blue-600" :data-idx="u.idx"
                                 :aria-selected="String(unitId) === u.id"
-                                :class="{ 'is-aktif': u.idx === sor, 'is-pilih': String(unitId) === u.id }"
+                                :class="(String(unitId) === u.id ? (u.idx === sor ? 'bg-blue-100 text-blue-900 font-semibold' : 'bg-blue-50 text-blue-900 font-semibold') : (u.idx === sor ? 'bg-slate-100' : ''))"
                                 @mouseenter="sor = u.idx" @click="pilihUnit(u.id); tutup()">
-                                <span class="pk-unit-kode" x-html="sorot(u.kode)"></span>
-                                <span class="pk-unit-nama" x-html="sorot(u.nama)"></span>
+                                <span class="min-w-[2.6rem] flex-none whitespace-nowrap rounded-md bg-blue-50 px-1.5 py-0.5 text-center text-xs font-bold text-blue-700" x-html="sorot(u.kode)"></span>
+                                <span class="min-w-0 truncate" x-html="sorot(u.nama)"></span>
                                 <svg x-show="String(unitId) === u.id" viewBox="0 0 20 20" fill="none"
                                     stroke="currentColor" stroke-width="2" stroke-linecap="round"
                                     stroke-linejoin="round" aria-hidden="true">
@@ -199,12 +151,12 @@ Variabel: $unitGrup = [['label' => 'Nama grup', 'items' => [['id', 'kode', 'nama
                     </div>
                 </template>
 
-                <p class="pk-unit-tidak" x-show="!jumlah" x-cloak>
+                <p class="px-3 py-5 text-center text-xs text-gray-400" x-show="!jumlah" x-cloak>
                     Tidak ada unit yang cocok dengan “<span x-text="cari"></span>”.
                 </p>
             </div>
 
-            <div class="pk-unit-kaki">
+            <div class="flex justify-between gap-2 border-t border-slate-100 bg-slate-50 px-3 py-1.5 text-[11px] text-slate-400 max-sm:[&>span:last-child]:hidden">
                 <span x-text="jumlah + ' unit'"></span>
                 <span>↑ ↓ pilih · Enter konfirmasi · Esc tutup</span>
             </div>

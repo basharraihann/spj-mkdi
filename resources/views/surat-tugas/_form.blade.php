@@ -1,8 +1,7 @@
 {{--
-Form Surat Tugas + pratinjau live (kolom kanan, template sama dengan PDF).
-Variabel: $st, $disposisi, $disposisiAwal, $pegawai, $pesertaAwal, $action, $method, $submit
+Form Surat Tugas + pratinjau kertas A4 live (kolom kanan, digambar di browser dari isian form).
+Variabel: $st, $disposisi, $disposisiAwal, $pegawai, $penandatangan, $pesertaAwal, $action, $method, $submit
 --}}
-@include('perjanjian-kinerja._gaya')
 @php
     $tgl = fn($v) => $v ? \Illuminate\Support\Carbon::parse($v)->toDateString() : '';
     $dipa = \App\Models\SuratTugas::dasarDipa((int) ($st->tanggal_mulai?->year ?? now()->year));
@@ -16,7 +15,7 @@ Variabel: $st, $disposisi, $disposisiAwal, $pegawai, $pesertaAwal, $action, $met
             'mulai' => $tgl($s->tanggal_kegiatan),
             'selesai' => $tgl($s->tanggal_selesai),
             'dasar' => \App\Models\SuratTugas::dasarDariDisposisi($s),
-        ]
+        ],
     ]);
 
     $dasarAwal = old('dasar', $st->dasar ?: ($st->exists ? [] : [$dipa]));
@@ -32,6 +31,7 @@ Variabel: $st, $disposisi, $disposisiAwal, $pegawai, $pesertaAwal, $action, $met
         'mulai' => (string) old('tanggal_mulai', $tgl($st->tanggal_mulai)),
         'selesai' => (string) old('tanggal_selesai', $tgl($st->tanggal_selesai)),
         'dasar' => array_values((array) $dasarAwal),
+        'ttdId' => (string) old('penandatangan_pegawai_id', $st->penandatangan_pegawai_id ?? ''),
         'ttdJabatan' => (string) old('penandatangan_jabatan', $st->penandatangan_jabatan),
         'ttdNama' => (string) old('penandatangan_nama', $st->penandatangan_nama),
         'peserta' => array_values(array_map(fn($p) => [
@@ -40,377 +40,384 @@ Variabel: $st, $disposisi, $disposisiAwal, $pegawai, $pesertaAwal, $action, $met
             'nip' => $p['nip'] ?? '',
             'golongan' => $p['golongan'] ?? '',
             'jabatan' => $p['jabatan'] ?? '',
+            'status' => $p['status'] ?? '',
             'tanggal_mulai' => $p['tanggal_mulai'] ?? '',
             'tanggal_selesai' => $p['tanggal_selesai'] ?? '',
+            'tgl' => !empty($p['tanggal_mulai']),
         ], (array) $pesertaForm)),
     ];
 
+    $statusPegawai = fn($p) => str_contains(strtolower((string) $p->status_kepegawaian), 'non') ? 'Non PNS' : ($p->status_kepegawaian ? 'PNS' : '');
     $daftarPegawai = $pegawai->map(fn($p) => [
         'id' => $p->id,
         'nama' => (string) $p->nama,
         'nip' => (string) $p->nip,
-        'golongan' => trim(($p->pangkat ? $p->pangkat . ' ' : '') . ($p->golongan ? '(' . $p->golongan . ')' : '')),
+        'status' => $statusPegawai($p),
+        'golongan' => $statusPegawai($p) === 'Non PNS' ? '' : trim(($p->pangkat ? $p->pangkat . ' ' : '') . ($p->golongan ? '(' . $p->golongan . ')' : '')),
         'jabatan' => (string) $p->jabatan,
     ])->values();
+
+    $daftarTtd = $penandatangan->mapWithKeys(fn($p) => [$p->id => [
+        'id' => $p->id, 'nama' => (string) $p->nama, 'jabatan' => (string) ($p->unit_kerja ?: $p->jabatan),
+    ]]);
+
+    $inp = 'w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400';
+    $lbl = 'mb-1 block text-xs font-semibold text-gray-600';
+    $kartu = 'rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5';
+    $langkah = 'inline-flex h-7 w-7 flex-none items-center justify-center rounded-lg bg-blue-50 text-xs font-bold text-blue-700';
+    $tbIkon = 'inline-flex h-7 w-7 flex-none items-center justify-center rounded-lg border border-gray-200 bg-white text-xs text-gray-500 hover:bg-gray-100 hover:text-gray-900 disabled:cursor-default disabled:opacity-30';
 @endphp
 
-<style>
-    .st-peserta {
-        display: flex;
-        flex-direction: column;
-        gap: .5rem;
-        margin-top: .75rem;
-    }
-
-    .st-ps {
-        border: 1px solid #e5e7eb;
-        border-radius: .75rem;
-        padding: .65rem .75rem;
-        background: #fafcff;
-    }
-
-    .st-ps-top {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: .5rem;
-    }
-
-    .st-ps-nama {
-        font-weight: 600;
-        font-size: .85rem;
-        color: #111827;
-        min-width: 0;
-        overflow-wrap: anywhere;
-    }
-
-    .st-ps-sub {
-        font-size: .72rem;
-        color: #6b7280;
-        margin-top: .1rem;
-        overflow-wrap: anywhere;
-    }
-
-    .st-x {
-        flex: none;
-        border: 0;
-        background: transparent;
-        color: #dc2626;
-        cursor: pointer;
-        font-size: .75rem;
-        font-weight: 600;
-        padding: .2rem .4rem;
-    }
-
-    .st-combo {
-        position: relative;
-    }
-
-    .st-combo-list {
-        position: absolute;
-        z-index: 30;
-        left: 0;
-        right: 0;
-        top: calc(100% + 4px);
-        max-height: 15rem;
-        overflow-y: auto;
-        background: #fff;
-        border: 1px solid #e5e7eb;
-        border-radius: .7rem;
-        box-shadow: 0 10px 25px rgba(15, 23, 42, .12);
-    }
-
-    .st-combo-list button {
-        display: block;
-        width: 100%;
-        text-align: left;
-        padding: .5rem .75rem;
-        border: 0;
-        background: transparent;
-        font-size: .82rem;
-        cursor: pointer;
-    }
-
-    .st-combo-list button:hover,
-    .st-combo-list button:focus {
-        background: #eff6ff;
-        outline: none;
-    }
-
-    .st-combo-list small {
-        display: block;
-        color: #9ca3af;
-        font-size: .7rem;
-    }
-
-    .st-dasar {
-        display: flex;
-        gap: .4rem;
-        align-items: flex-start;
-        margin-bottom: .45rem;
-    }
-
-    .st-dasar textarea {
-        flex: 1 1 auto;
-    }
-
-    .st-frame {
-        width: 100%;
-        height: 72vh;
-        min-height: 460px;
-        border: 0;
-        background: #fff;
-        display: block;
-    }
-
-    .st-tipe {
-        display: inline-block;
-        font-size: .68rem;
-        font-weight: 700;
-        padding: .12rem .5rem;
-        border-radius: 999px;
-        background: #ecfdf5;
-        color: #047857;
-    }
-</style>
-
 <form method="POST" action="{{ $action }}" id="st-form"
-    x-data="stForm(@js($awal), @js($petaDisposisi), @js($daftarPegawai), @js(route('surat-tugas.pratinjau')))"
-    x-init="init()">
+    x-data="stForm(@js($awal), @js($petaDisposisi), @js($daftarPegawai), @js($daftarTtd), @js($dipa))">
     @csrf
     @if ($method !== 'POST') @method($method) @endif
 
     @if ($errors->any())
         <div class="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             <ul class="list-disc pl-5">
-                @foreach ($errors->all() as $e)
-                <li>{{ $e }}</li>@endforeach
+                @foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach
             </ul>
         </div>
     @endif
 
-    <div class="pk-grid">
-        <div class="space-y-4" style="min-width:0;">
+    <div class="grid grid-cols-1 items-start gap-6 min-[1180px]:grid-cols-2">
+        <div class="min-w-0 space-y-4">
 
-            {{-- 1. Dasar kegiatan dari disposisi --}}
-            <section class="pk-card">
-                <div class="pk-card-head"><span class="pk-step">1</span>
+            {{-- 1. Kegiatan dari disposisi --}}
+            <section class="{{ $kartu }}">
+                <div class="mb-4 flex items-start gap-3">
+                    <span class="{{ $langkah }}">1</span>
                     <div>
-                        <h3>Kegiatan dari Disposisi</h3>
-                        <p>Pilih surat disposisi: kegiatan, tanggal, tempat, dan dasar surat terisi otomatis.</p>
+                        <h3 class="text-[15px] font-semibold leading-tight text-gray-800">Kegiatan dari Disposisi</h3>
+                        <p class="mt-0.5 text-xs text-gray-400">Pilih surat disposisi: kegiatan, tanggal, tempat, dan dasar surat terisi otomatis.</p>
                     </div>
                 </div>
-                <label class="pk-field"><span>Surat disposisi</span>
-                    <select name="disposisi_surat_id" id="st-disposisi" class="pk-input js-searchable"
-                        data-allow-empty="1" data-placeholder="Cari surat disposisi…" x-model="f.disposisi"
-                        @change="pilihDisposisi()">
+                <label class="block">
+                    <span class="{{ $lbl }}">Surat disposisi</span>
+                    <select name="disposisi_surat_id" id="st-disposisi" class="{{ $inp }} js-searchable" data-allow-empty="1"
+                        data-placeholder="Cari surat disposisi…" x-model="f.disposisi" @change="pilihDisposisi()">
                         <option value="">— tanpa disposisi (isi manual) —</option>
                         @foreach ($petaDisposisi as $d)
-                            <option value="{{ $d['id'] }}" @selected((string) $awal['disposisi'] === (string) $d['id'])>
-                                {{ $d['label'] }}</option>
+                            <option value="{{ $d['id'] }}" @selected((string) $awal['disposisi'] === (string) $d['id'])>{{ $d['label'] }}</option>
                         @endforeach
                     </select>
-                    <small>Hanya disposisi unit Anda. Bisa dikosongkan lalu diisi manual.</small>
+                    <small class="mt-1 block text-[11px] text-gray-400">Hanya disposisi unit Anda. Boleh dikosongkan lalu diisi manual.</small>
                 </label>
             </section>
 
             {{-- 2. Surat & kegiatan --}}
-            <section class="pk-card">
-                <div class="pk-card-head"><span class="pk-step">2</span>
-                    <div>
-                        <h3>Surat & Kegiatan</h3>
-                    </div>
+            <section class="{{ $kartu }}">
+                <div class="mb-4 flex items-start gap-3">
+                    <span class="{{ $langkah }}">2</span>
+                    <h3 class="text-[15px] font-semibold leading-tight text-gray-800">Surat &amp; Kegiatan</h3>
                 </div>
-                <div class="pk-row pk-row-2">
-                    <label class="pk-field"><span>Nomor surat tugas</span>
-                        <input type="text" name="nomor" x-model="f.nomor" required maxlength="100" class="pk-input"
-                            placeholder="ST-…/…/2026"></label>
-                    <label class="pk-field"><span>Tanggal surat</span>
-                        <input type="date" name="tanggal_surat" x-model="f.tanggal_surat" required
-                            class="pk-input"></label>
-                    <label class="pk-field pk-span-2"><span>Kegiatan</span>
-                        <textarea name="kegiatan" x-model="f.kegiatan" required rows="2" maxlength="1000"
-                            class="pk-input"></textarea></label>
-                    <label class="pk-field pk-span-2"><span>Tempat</span>
-                        <input type="text" name="tempat" x-model="f.tempat" maxlength="500" class="pk-input"
-                            placeholder="Hotel / lokasi, kota"></label>
-                    <label class="pk-field"><span>Tanggal mulai</span>
-                        <input type="date" name="tanggal_mulai" x-model="f.mulai" required class="pk-input"></label>
-                    <label class="pk-field"><span>Sampai tanggal (opsional)</span>
-                        <input type="date" name="tanggal_selesai" x-model="f.selesai" :min="f.mulai" class="pk-input">
-                        <small>Kosong = kegiatan satu hari.</small></label>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <label class="block min-w-0"><span class="{{ $lbl }}">Nomor surat tugas</span>
+                        <input type="text" name="nomor" x-model="f.nomor" required maxlength="100" class="{{ $inp }}" placeholder="ST-…/…/2026"></label>
+                    <label class="block min-w-0"><span class="{{ $lbl }}">Tanggal surat</span>
+                        <input type="date" name="tanggal_surat" x-model="f.tanggal_surat" required class="{{ $inp }}"></label>
+                    <label class="block min-w-0 sm:col-span-2"><span class="{{ $lbl }}">Kegiatan</span>
+                        <textarea name="kegiatan" x-model="f.kegiatan" required rows="2" maxlength="1000" class="{{ $inp }} resize-y"></textarea></label>
+                    <label class="block min-w-0 sm:col-span-2"><span class="{{ $lbl }}">Tempat</span>
+                        <input type="text" name="tempat" x-model="f.tempat" maxlength="500" class="{{ $inp }}" placeholder="Hotel / lokasi, kota"></label>
+                    <label class="block min-w-0"><span class="{{ $lbl }}">Tanggal mulai</span>
+                        <input type="date" name="tanggal_mulai" x-model="f.mulai" required class="{{ $inp }}"></label>
+                    <label class="block min-w-0"><span class="{{ $lbl }}">Sampai tanggal (opsional)</span>
+                        <input type="date" name="tanggal_selesai" x-model="f.selesai" :min="f.mulai" class="{{ $inp }}">
+                        <small class="mt-1 block text-[11px] text-gray-400">Kosong = kegiatan satu hari.</small></label>
                 </div>
             </section>
 
             {{-- 3. Dasar --}}
-            <section class="pk-card">
-                <div class="pk-card-head"><span class="pk-step">3</span>
+            <section class="{{ $kartu }}">
+                <div class="mb-4 flex items-start gap-3">
+                    <span class="{{ $langkah }}">3</span>
                     <div>
-                        <h3>Dasar</h3>
-                        <p>Tampil sebagai butir "Dasar" pada surat. Bisa diubah / ditambah.</p>
+                        <h3 class="text-[15px] font-semibold leading-tight text-gray-800">Dasar</h3>
+                        <p class="mt-0.5 text-xs text-gray-400">Tampil sebagai butir "Dasar" pada surat. Bisa diubah atau ditambah.</p>
                     </div>
                 </div>
-                <template x-for="(d, i) in f.dasar" :key="i">
-                    <div class="st-dasar">
-                        <textarea :name="'dasar[' + i + ']'" x-model="f.dasar[i]" rows="2" maxlength="1000"
-                            class="pk-input"></textarea>
-                        <button type="button" class="st-x" @click="f.dasar.splice(i, 1)"
-                            aria-label="Hapus dasar">Hapus</button>
-                    </div>
-                </template>
-                <button type="button" class="pk-btn pk-btn-ghost pk-btn-sm" @click="f.dasar.push('')">+ Tambah
-                    dasar</button>
+                <div class="space-y-2">
+                    <template x-for="(d, i) in f.dasar" :key="i">
+                        <div class="flex items-start gap-2">
+                            <span class="mt-2 w-5 flex-none text-right text-xs font-semibold text-gray-400" x-text="(i + 1) + '.'"></span>
+                            <textarea :name="'dasar[' + i + ']'" x-model="f.dasar[i]" rows="2" maxlength="1000" class="{{ $inp }} flex-1 resize-y"></textarea>
+                            <button type="button" class="{{ $tbIkon }} mt-1 hover:!border-red-200 hover:!bg-red-50 hover:!text-red-600" @click="f.dasar.splice(i, 1)" aria-label="Hapus dasar">✕</button>
+                        </div>
+                    </template>
+                </div>
+                <button type="button" @click="f.dasar.push('')"
+                    class="mt-3 w-full rounded-xl border-[1.5px] border-dashed border-slate-300 bg-white py-2 text-xs font-semibold text-blue-600 hover:border-blue-300 hover:bg-blue-50">+ Tambah dasar</button>
             </section>
 
             {{-- 4. Peserta --}}
-            <section class="pk-card">
-                <div class="pk-card-head"><span class="pk-step">4</span>
-                    <div>
-                        <h3>Pegawai yang Ditugaskan</h3>
-                        <p>1 orang = surat perorangan, lebih dari 1 = surat dengan lampiran daftar. <span
-                                class="st-tipe"
-                                x-text="f.peserta.length > 1 ? 'Template lampiran' : 'Template 1 orang'"></span></p>
+            <section class="{{ $kartu }}">
+                <div class="mb-4 flex items-start gap-3">
+                    <span class="{{ $langkah }}">4</span>
+                    <div class="min-w-0 flex-1">
+                        <h3 class="text-[15px] font-semibold leading-tight text-gray-800">Pegawai yang Ditugaskan <span class="font-normal text-gray-400" x-text="'(' + f.peserta.length + ')'"></span></h3>
+                        <p class="mt-0.5 text-xs text-gray-400">Wajib. 1 orang = surat perorangan, lebih dari 1 = surat + lampiran daftar. Seret untuk mengatur urutan.</p>
                     </div>
                 </div>
 
-                <div class="st-combo" @click.outside="buka = false">
-                    <input type="text" class="pk-input" placeholder="Cari nama / NIP pegawai…" x-model="cari"
-                        @focus="buka = true" @input="buka = true" @keydown.escape="buka = false" autocomplete="off">
-                    <div class="st-combo-list" x-show="buka" x-cloak>
-                        <template x-for="p in hasilCari()" :key="p.id">
-                            <button type="button" @click="tambah(p)">
-                                <span x-text="p.nama"></span>
-                                <small x-text="[p.nip, p.jabatan].filter(Boolean).join(' · ')"></small>
-                            </button>
-                        </template>
-                        <div x-show="hasilCari().length === 0"
-                            style="padding:.6rem .75rem;font-size:.8rem;color:#9ca3af;">Tidak ada pegawai cocok.</div>
+                {{-- Picker --}}
+                <div class="relative" @click.outside="buka = false" @keydown.escape.window="buka = false">
+                    <div class="relative">
+                        <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 18a7 7 0 100-14 7 7 0 000 14z" /></svg>
+                        <input type="text" x-model="cari" @focus="buka = true" @input="buka = true" @keydown.enter.prevent="tambahPertama()"
+                            placeholder="Cari nama / NIP lalu klik untuk menambah…" autocomplete="off" class="{{ $inp }} pl-9">
                     </div>
-                </div>
 
-                <div class="st-peserta">
-                    <template x-for="(p, i) in f.peserta" :key="i">
-                        <div class="st-ps">
-                            <input type="hidden" :name="'peserta[' + i + '][pegawai_id]'" :value="p.pegawai_id">
-                            <div class="st-ps-top">
-                                <div style="min-width:0;">
-                                    <div class="st-ps-nama"><span x-text="(i + 1) + '. ' + p.nama"></span></div>
-                                    <div class="st-ps-sub"
-                                        x-text="[p.nip ? 'NIP ' + p.nip : '', p.golongan, p.jabatan].filter(Boolean).join(' · ')">
-                                    </div>
+                    <div x-show="buka" x-cloak x-transition.opacity
+                        class="absolute inset-x-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl">
+                        <div class="flex gap-1 border-b border-gray-100 bg-gray-50 p-1.5">
+                            <template x-for="t in [['semua', 'Semua'], ['PNS', 'PNS'], ['Non PNS', 'Non PNS']]" :key="t[0]">
+                                <button type="button" @click="tab = t[0]"
+                                    :class="tab === t[0] ? 'bg-white text-blue-700 shadow-sm' : 'text-gray-500 hover:text-gray-800'"
+                                    class="rounded-lg px-3 py-1 text-xs font-semibold" x-text="t[1]"></button>
+                            </template>
+                        </div>
+                        <div class="max-h-64 overflow-y-auto overscroll-contain p-1">
+                            <template x-for="g in kelompok()" :key="g.nama">
+                                <div>
+                                    <div class="sticky top-0 bg-white px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400" x-text="g.nama + ' (' + g.isi.length + ')'"></div>
+                                    <template x-for="p in g.isi" :key="p.id">
+                                        <button type="button" @click="toggle(p)"
+                                            class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-50">
+                                            <span class="flex h-4 w-4 flex-none items-center justify-center rounded border text-[10px] text-white"
+                                                :class="sudah(p) ? 'border-blue-600 bg-blue-600' : 'border-gray-300 bg-white'"><span x-show="sudah(p)">✓</span></span>
+                                            <span class="min-w-0 flex-1">
+                                                <span class="block truncate text-[13px] font-medium text-gray-800" x-text="p.nama"></span>
+                                                <span class="block truncate text-[11px] text-gray-400" x-text="[p.nip, p.jabatan].filter(Boolean).join(' · ')"></span>
+                                            </span>
+                                        </button>
+                                    </template>
                                 </div>
-                                <button type="button" class="st-x" @click="f.peserta.splice(i, 1)">Hapus</button>
+                            </template>
+                            <div x-show="kelompok().length === 0" class="px-3 py-5 text-center text-xs text-gray-400">Tidak ada pegawai cocok.</div>
+                        </div>
+                        <div class="flex items-center justify-between border-t border-gray-100 bg-gray-50 px-3 py-1.5 text-[11px] text-gray-400">
+                            <span>Klik lagi untuk melepas pilihan</span>
+                            <button type="button" class="font-semibold text-blue-600 hover:underline" @click="buka = false">Selesai</button>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Terpilih (bisa diseret) --}}
+                <div class="mt-3 space-y-1.5">
+                    <template x-for="(p, i) in f.peserta" :key="(p.pegawai_id || 'x') + '-' + i">
+                        <div :draggable="dragAktif" @dragstart="mulaiDrag(i, $event)" @dragover.prevent="dragOver = i" @drop.prevent="lepas(i)" @dragend="reset()"
+                            class="rounded-xl border bg-slate-50 px-2 py-1.5"
+                            :class="dragOver === i && dragDari !== null && dragDari !== i ? 'border-blue-400 bg-blue-50' : 'border-gray-200'">
+                            <input type="hidden" :name="'peserta[' + i + '][pegawai_id]'" :value="p.pegawai_id">
+                            <input type="hidden" :name="'peserta[' + i + '][nama]'" :value="p.nama">
+                            <input type="hidden" :name="'peserta[' + i + '][nip]'" :value="p.nip">
+                            <input type="hidden" :name="'peserta[' + i + '][golongan]'" :value="p.golongan">
+                            <input type="hidden" :name="'peserta[' + i + '][jabatan]'" :value="p.jabatan">
+                            <template x-if="p.tgl"><span>
+                                <input type="hidden" :name="'peserta[' + i + '][tanggal_mulai]'" :value="p.tanggal_mulai">
+                                <input type="hidden" :name="'peserta[' + i + '][tanggal_selesai]'" :value="p.tanggal_selesai">
+                            </span></template>
+
+                            <div class="flex items-center gap-2">
+                                <button type="button" title="Seret untuk mengubah urutan" aria-label="Seret"
+                                    class="flex h-7 w-5 flex-none cursor-grab items-center justify-center text-gray-300 hover:text-gray-500 active:cursor-grabbing"
+                                    @mousedown="dragAktif = true" @mouseup="dragAktif = false" @touchstart.passive="dragAktif = false">
+                                    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><circle cx="7" cy="5" r="1.4" /><circle cx="13" cy="5" r="1.4" /><circle cx="7" cy="10" r="1.4" /><circle cx="13" cy="10" r="1.4" /><circle cx="7" cy="15" r="1.4" /><circle cx="13" cy="15" r="1.4" /></svg>
+                                </button>
+                                <span class="w-5 flex-none text-right text-xs font-semibold text-gray-400" x-text="i + 1"></span>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="truncate text-[13px] font-semibold text-gray-800" x-text="p.nama"></span>
+                                        <span x-show="p.status" class="flex-none rounded-full px-1.5 py-px text-[10px] font-bold"
+                                            :class="p.status === 'PNS' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'" x-text="p.status"></span>
+                                    </div>
+                                    <div class="truncate text-[11px] text-gray-400" x-text="[p.nip, p.jabatan].filter(Boolean).join(' · ') || '—'"></div>
+                                </div>
+                                <button type="button" class="{{ $tbIkon }}" :class="p.tgl ? '!border-blue-300 !bg-blue-50 !text-blue-600' : ''" title="Atur tanggal khusus peserta ini" @click="p.tgl = !p.tgl; if (!p.tgl) { p.tanggal_mulai = ''; p.tanggal_selesai = ''; }">
+                                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M5 11h14M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z" /></svg>
+                                </button>
+                                <button type="button" class="{{ $tbIkon }}" :disabled="i === 0" @click="geser(i, -1)" aria-label="Naik">↑</button>
+                                <button type="button" class="{{ $tbIkon }}" :disabled="i === f.peserta.length - 1" @click="geser(i, 1)" aria-label="Turun">↓</button>
+                                <button type="button" class="{{ $tbIkon }} hover:!border-red-200 hover:!bg-red-50 hover:!text-red-600" @click="f.peserta.splice(i, 1)" aria-label="Hapus">✕</button>
                             </div>
-                            <div class="pk-row pk-row-2" style="margin-top:.5rem;">
-                                <label class="pk-field"><span>Nama</span><input type="text"
-                                        :name="'peserta[' + i + '][nama]'" x-model="p.nama" required
-                                        class="pk-input"></label>
-                                <label class="pk-field"><span>NIP</span><input type="text"
-                                        :name="'peserta[' + i + '][nip]'" x-model="p.nip" class="pk-input"></label>
-                                <label class="pk-field"><span>Pangkat / Golongan</span><input type="text"
-                                        :name="'peserta[' + i + '][golongan]'" x-model="p.golongan"
-                                        class="pk-input"></label>
-                                <label class="pk-field"><span>Jabatan</span><input type="text"
-                                        :name="'peserta[' + i + '][jabatan]'" x-model="p.jabatan"
-                                        class="pk-input"></label>
-                                <label class="pk-field"><span>Mulai (opsional)</span><input type="date"
-                                        :name="'peserta[' + i + '][tanggal_mulai]'" x-model="p.tanggal_mulai"
-                                        class="pk-input"></label>
-                                <label class="pk-field"><span>Sampai (opsional)</span><input type="date"
-                                        :name="'peserta[' + i + '][tanggal_selesai]'" x-model="p.tanggal_selesai"
-                                        :min="p.tanggal_mulai" class="pk-input"></label>
+
+                            <div x-show="p.tgl" x-cloak class="mt-1.5 grid grid-cols-1 gap-2 pl-7 sm:grid-cols-2">
+                                <label class="block"><span class="{{ $lbl }}">Mulai</span>
+                                    <input type="date" x-model="p.tanggal_mulai" :min="f.mulai" class="{{ $inp }} !py-1.5"></label>
+                                <label class="block"><span class="{{ $lbl }}">Sampai (opsional)</span>
+                                    <input type="date" x-model="p.tanggal_selesai" :min="p.tanggal_mulai" class="{{ $inp }} !py-1.5"></label>
                             </div>
                         </div>
                     </template>
-                    <div x-show="f.peserta.length === 0" style="font-size:.8rem;color:#9ca3af;">Belum ada pegawai
-                        dipilih. Kosongkan tanggal peserta kalau mengikuti tanggal kegiatan.</div>
+                    <div x-show="f.peserta.length === 0" x-cloak class="rounded-xl border border-dashed border-gray-300 px-3 py-5 text-center text-xs text-gray-400">
+                        Belum ada pegawai dipilih. Cari nama di atas lalu klik.
+                    </div>
                 </div>
             </section>
 
             {{-- 5. Penandatangan --}}
-            <section class="pk-card">
-                <div class="pk-card-head"><span class="pk-step">5</span>
+            <section class="{{ $kartu }}">
+                <div class="mb-4 flex items-start gap-3">
+                    <span class="{{ $langkah }}">5</span>
                     <div>
-                        <h3>Penandatangan</h3>
+                        <h3 class="text-[15px] font-semibold leading-tight text-gray-800">Penandatangan</h3>
+                        <p class="mt-0.5 text-xs text-gray-400">Diambil dari Data Pegawai dengan role <b>Penanggung Jawab Kegiatan</b>.</p>
                     </div>
                 </div>
-                <div class="pk-row pk-row-2">
-                    <label class="pk-field"><span>Tempat penandatanganan</span>
-                        <input type="text" name="tempat_ttd" x-model="f.tempat_ttd" maxlength="100"
-                            class="pk-input"></label>
-                    <label class="pk-field"><span>Nama penandatangan</span>
-                        <input type="text" name="penandatangan_nama" x-model="f.ttdNama" required maxlength="150"
-                            class="pk-input"></label>
-                    <label class="pk-field pk-span-2"><span>Jabatan penandatangan</span>
-                        <textarea name="penandatangan_jabatan" x-model="f.ttdJabatan" required rows="2" maxlength="255"
-                            class="pk-input"></textarea></label>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <label class="block min-w-0 sm:col-span-2"><span class="{{ $lbl }}">Nama penandatangan</span>
+                        <select name="penandatangan_pegawai_id" required class="{{ $inp }} js-searchable" data-placeholder="Pilih penandatangan…"
+                            x-model="f.ttdId" @change="pilihTtd()">
+                            <option value="">— pilih —</option>
+                            @foreach ($daftarTtd as $t)
+                                <option value="{{ $t['id'] }}" @selected((string) $awal['ttdId'] === (string) $t['id'])>{{ $t['nama'] }}</option>
+                            @endforeach
+                        </select>
+                        @if ($daftarTtd->isEmpty())
+                            <small class="mt-1 block text-[11px] text-red-600">Belum ada pegawai ber-role Penanggung Jawab Kegiatan. Atur di Data Pegawai.</small>
+                        @endif
+                    </label>
+                    <input type="hidden" name="penandatangan_nama" :value="f.ttdNama">
+                    <label class="block min-w-0"><span class="{{ $lbl }}">Tempat penandatanganan</span>
+                        <input type="text" name="tempat_ttd" x-model="f.tempat_ttd" maxlength="100" class="{{ $inp }}"></label>
+                    <label class="block min-w-0"><span class="{{ $lbl }}">Jabatan pada tanda tangan</span>
+                        <textarea name="penandatangan_jabatan" x-model="f.ttdJabatan" required rows="2" maxlength="255" class="{{ $inp }} resize-y"></textarea></label>
                 </div>
             </section>
 
-            <div class="pk-actions">
-                <a href="{{ route('surat-tugas.index') }}" class="pk-btn pk-btn-ghost">Kembali</a>
+            <div class="flex flex-wrap justify-end gap-2">
+                <a href="{{ route('surat-tugas.index') }}" class="inline-flex items-center rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">Kembali</a>
                 @if ($st->exists)
-                    <a href="{{ route('surat-tugas.pdf', $st) }}" target="_blank" class="pk-btn pk-btn-ghost">Unduh PDF</a>
+                    <a href="{{ route('surat-tugas.pdf', $st) }}" target="_blank" class="inline-flex items-center rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">Unduh PDF</a>
                 @endif
-                <button type="submit" class="pk-btn pk-btn-primary">{{ $submit }}</button>
+                <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">{{ $submit }}</button>
             </div>
         </div>
 
-        {{-- Pratinjau live --}}
-        <div class="pk-preview-col">
-            <div class="pk-card" style="padding:0;overflow:hidden;">
-                <div class="pk-preview-head" style="padding:.8rem 1rem;border-bottom:1px solid #e5e7eb;">
-                    <div>
-                        <h3>Pratinjau Surat</h3>
-                        <p x-text="memuat ? 'Memperbarui…' : 'Sama dengan hasil PDF'"></p>
-                    </div>
-                </div>
-                <iframe class="st-frame" x-ref="frame" title="Pratinjau surat tugas" sandbox=""></iframe>
-            </div>
-        </div>
+        @include('surat-tugas._pratinjau')
     </div>
 </form>
 
 <script>
-    function stForm(awal, petaDisposisi, pegawai, urlPratinjau) {
+    function stForm(awal, petaDisposisi, pegawai, petaTtd, dipaBawaan) {
+        const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        // 'YYYY-MM-DD' -> {y, m, d}; null kalau kosong / tidak valid
+        const baca = (s) => {
+            const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || '');
+            return m ? { y: +m[1], m: +m[2], d: +m[3] } : null;
+        };
+        const panjang = (s) => { const a = baca(s); return a ? a.d + ' ' + BULAN[a.m - 1] + ' ' + a.y : ''; };
+        // Sama dengan App\Support\Tanggal::rentang
+        const rentang = (mulai, selesai) => {
+            const a = baca(mulai), b = baca(selesai);
+            if (!a) return '';
+            if (!b || (a.y === b.y && a.m === b.m && a.d === b.d)) return a.d + ' ' + BULAN[a.m - 1] + ' ' + a.y;
+            if (a.y === b.y && a.m === b.m) return a.d + ' - ' + b.d + ' ' + BULAN[b.m - 1] + ' ' + b.y;
+            if (a.y === b.y) return a.d + ' ' + BULAN[a.m - 1] + ' - ' + b.d + ' ' + BULAN[b.m - 1] + ' ' + b.y;
+            return a.d + ' ' + BULAN[a.m - 1] + ' ' + a.y + ' - ' + b.d + ' ' + BULAN[b.m - 1] + ' ' + b.y;
+        };
+
         return {
-            f: awal, peta: petaDisposisi, pegawai: pegawai, cari: '', buka: false, memuat: false, timer: null, ctrl: null,
-            init() {
-                this.$watch('f', () => this.jadwalkan(), { deep: true });
-                this.segarkan();
+            f: awal, peta: petaDisposisi, pegawai: pegawai, petaTtd: petaTtd,
+            cari: '', tab: 'semua', buka: false,
+            dragAktif: false, dragDari: null, dragOver: null,
+
+            // Data surat dalam bentuk yang sama dengan SuratTugasDokumen::susun() (dipakai pratinjau)
+            get dok() {
+                const f = this.f;
+                const peserta = f.peserta.filter((p) => (p.nama || '').trim() !== '').map((p) => {
+                    const pm = p.tanggal_mulai || f.mulai;
+                    const ps = p.tanggal_mulai ? p.tanggal_selesai : f.selesai;
+                    return {
+                        nama: p.nama.trim(), nip: (p.nip || '').trim(),
+                        golongan: (p.golongan || '').trim() || '-', jabatan: (p.jabatan || '').trim(),
+                        tanggal: rentang(pm, ps),
+                    };
+                });
+                const a = baca(f.mulai);
+                return {
+                    nomor: (f.nomor || '').trim(),
+                    tempatTtd: (f.tempat_ttd || '').trim() || 'Jakarta',
+                    tglSurat: panjang(f.tanggal_surat),
+                    kegiatan: (f.kegiatan || '').trim(),
+                    tempat: (f.tempat || '').trim(),
+                    rentang: rentang(f.mulai, f.selesai),
+                    tahun: a ? a.y : new Date().getFullYear(),
+                    dasar: f.dasar.map((x) => (x || '').trim()).filter(Boolean),
+                    peserta: peserta,
+                    tunggal: peserta.length === 1,
+                    jamak: peserta.length > 1,
+                    ttdJabatan: (f.ttdJabatan || '').trim(),
+                    ttdNama: (f.ttdNama || '').trim(),
+                };
             },
-            hasilCari() {
-                const q = this.cari.trim().toLowerCase();
-                const sudah = new Set(this.f.peserta.map(p => String(p.pegawai_id)));
-                return this.pegawai
-                    .filter(p => !sudah.has(String(p.id)) && (q === '' || (p.nama + ' ' + p.nip).toLowerCase().includes(q)))
-                    .slice(0, 40);
-            },
-            tambah(p) {
-                this.f.peserta.push({ pegawai_id: p.id, nama: p.nama, nip: p.nip, golongan: p.golongan, jabatan: p.jabatan, tanggal_mulai: '', tanggal_selesai: '' });
-                this.cari = ''; this.buka = false;
-            },
+
+            // ---- disposisi & penandatangan
             pilihDisposisi() {
                 const d = this.peta[this.f.disposisi];
                 if (!d) return;
                 this.f.kegiatan = d.kegiatan || this.f.kegiatan;
                 this.f.tempat = d.tempat || this.f.tempat;
                 if (d.mulai) { this.f.mulai = d.mulai; this.f.selesai = d.selesai || ''; }
-                const dipa = this.f.dasar.find(x => /DIPA/i.test(x)) || '';
-                this.f.dasar = [dipa || @js($dipa), d.dasar].filter(Boolean);
+                const dipa = this.f.dasar.find((x) => /DIPA/i.test(x)) || dipaBawaan;
+                this.f.dasar = [dipa, d.dasar].filter(Boolean);
             },
-            jadwalkan() { clearTimeout(this.timer); this.timer = setTimeout(() => this.segarkan(), 450); },
-            async segarkan() {
-                const form = document.getElementById('st-form');
-                if (!form) return;
-                this.ctrl?.abort(); this.ctrl = new AbortController(); this.memuat = true;
-                try {
-                    const fd = new FormData(form); fd.delete('_method');
-                    const r = await fetch(urlPratinjau, { method: 'POST', body: fd, signal: this.ctrl.signal, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-                    if (r.ok) this.$refs.frame.srcdoc = await r.text();
-                } catch (e) { /* dibatalkan / offline: abaikan */ }
-                this.memuat = false;
+            pilihTtd() {
+                const t = this.petaTtd[this.f.ttdId];
+                if (!t) return;
+                this.f.ttdNama = t.nama;
+                this.f.ttdJabatan = t.jabatan;
             },
+
+            // ---- picker pegawai
+            sudah(p) { return this.f.peserta.some((x) => String(x.pegawai_id) === String(p.id)); },
+            saring() {
+                const q = this.cari.trim().toLowerCase();
+                return this.pegawai.filter((p) =>
+                    (this.tab === 'semua' || p.status === this.tab) &&
+                    (q === '' || (p.nama + ' ' + p.nip + ' ' + p.jabatan).toLowerCase().includes(q)));
+            },
+            kelompok() {
+                const hasil = this.saring();
+                return [['PNS', 'PNS (ASN)'], ['Non PNS', 'Non PNS'], ['', 'Status belum diisi']]
+                    .map(([k, nama]) => ({ nama: nama, isi: hasil.filter((p) => p.status === k) }))
+                    .filter((g) => g.isi.length > 0);
+            },
+            toggle(p) {
+                const i = this.f.peserta.findIndex((x) => String(x.pegawai_id) === String(p.id));
+                if (i >= 0) { this.f.peserta.splice(i, 1); return; }
+                this.f.peserta.push({
+                    pegawai_id: p.id, nama: p.nama, nip: p.nip, golongan: p.golongan, jabatan: p.jabatan,
+                    status: p.status, tanggal_mulai: '', tanggal_selesai: '', tgl: false,
+                });
+            },
+            tambahPertama() {
+                const p = this.saring().find((x) => !this.sudah(x));
+                if (p) this.toggle(p);
+            },
+
+            // ---- urutan: seret atau tombol naik/turun
+            geser(i, arah) {
+                const j = i + arah;
+                if (j < 0 || j >= this.f.peserta.length) return;
+                const [m] = this.f.peserta.splice(i, 1);
+                this.f.peserta.splice(j, 0, m);
+            },
+            mulaiDrag(i, e) {
+                this.dragDari = i;
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', String(i));
+            },
+            lepas(i) {
+                if (this.dragDari !== null && this.dragDari !== i) {
+                    const [m] = this.f.peserta.splice(this.dragDari, 1);
+                    this.f.peserta.splice(i, 0, m);
+                }
+                this.reset();
+            },
+            reset() { this.dragDari = null; this.dragOver = null; this.dragAktif = false; },
         };
     }
 </script>

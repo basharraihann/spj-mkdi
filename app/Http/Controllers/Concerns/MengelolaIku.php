@@ -44,7 +44,7 @@ trait MengelolaIku
     protected function suratTugasPilihan(?int $sertakanId = null): Collection
     {
         return SuratTugas::query()
-            ->with('disposisiSurat:id,iku_id,non_iku')
+            ->with(['disposisiSurat:id,iku_id,non_iku', 'peserta:id,surat_tugas_id,pegawai_id'])
             ->where(fn($q) => $q->whereDate('tanggal_mulai', '>=', now()->subDays(120))->orWhere('id', $sertakanId))
             ->orderByDesc('tanggal_mulai')->orderByDesc('id')
             ->limit(200)

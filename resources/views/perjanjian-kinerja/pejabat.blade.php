@@ -3,38 +3,21 @@
         <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Data Pejabat') }}</h2>
     </x-slot>
 
-    @include('perjanjian-kinerja._gaya')
-
     @php
         // Unit untuk kolom "Unit": satu query. Induknya ditampilkan kecil di bawah nama unit.
         $unitInfo = \App\Models\Unit::get(['id', 'kode', 'parent_id'])->keyBy('id');
     @endphp
 
-    <style>
-        .pj-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .84rem; }
-        .pj-table th { text-align: left; font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: #64748b; font-weight: 600; background: #f8fafc; padding: .65rem .9rem; border-bottom: 1px solid #e5e7eb; }
-        .pj-table td { padding: .55rem .9rem; border-bottom: 1px solid #f1f5f9; vertical-align: middle; color: #374151; }
-        .pj-table tr:hover td { background: #fafcff; }
-        .pj-aksi { display: flex; gap: .35rem; justify-content: flex-end; }
-        .pj-add { display: grid; gap: .6rem; grid-template-columns: minmax(0, 1fr); align-items: end; }
-        @media (min-width: 768px) { .pj-add { grid-template-columns: 5rem minmax(0, 1fr) minmax(0, 1.4fr) auto; } }
-
-        /* Kolom Unit */
-        .pj-unit { white-space: nowrap; }
-        .pj-unit b { font-weight: 600; color: #1e3a8a; }
-        .pj-unit small { display: block; font-size: .7rem; color: #94a3b8; }
-        .pj-unit-kosong { color: #cbd5e1; }
-    </style>
 
     <div class="bg-gradient-to-b from-gray-50/70 to-white min-h-full">
         <div class="py-6 sm:py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-5">
 
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <a href="{{ route('pk.index') }}" class="pk-link text-sm">← Kembali ke Perjanjian Kinerja</a>
+                <a href="{{ route('pk.index') }}" class="cursor-pointer font-medium text-blue-600 hover:underline text-sm">← Kembali ke Perjanjian Kinerja</a>
                 <form method="GET" class="flex gap-2">
-                    <input type="search" name="q" value="{{ $q }}" class="pk-input" style="width: 16rem;"
+                    <input type="search" name="q" value="{{ $q }}" class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400" style="width: 16rem;"
                         placeholder="Cari nama / jabatan…">
-                    <button class="pk-btn pk-btn-ghost pk-btn-sm">Cari</button>
+                    <button class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-gray-200 bg-white text-gray-700 hover:bg-gray-50 !rounded-lg !px-3 !py-1.5 !text-xs">Cari</button>
                 </form>
             </div>
 
@@ -45,39 +28,39 @@
             @endif
 
             {{-- Tambah pejabat --}}
-            <section class="pk-card">
-                <div class="pk-card-head">
-                    <span class="pk-step">+</span>
+            <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+                <div class="mb-4 flex items-start gap-3 [&_h3]:text-[15px] [&_h3]:font-semibold [&_h3]:leading-tight [&_h3]:text-gray-800 [&_p]:mt-0.5 [&_p]:text-xs [&_p]:text-gray-400">
+                    <span class="inline-flex h-7 w-7 flex-none items-center justify-center rounded-lg bg-blue-50 text-xs font-bold text-blue-700">+</span>
                     <div>
                         <h3>Tambah Pejabat</h3>
                         <p>Tulis nama <b>tanpa gelar</b>, sesuai format Perjanjian Kinerja.</p>
                     </div>
                 </div>
-                <form method="POST" action="{{ route('pk.pejabat.store') }}" class="pj-add">
+                <form method="POST" action="{{ route('pk.pejabat.store') }}" class="grid grid-cols-1 items-end gap-2.5 md:grid-cols-[5rem_minmax(0,1fr)_minmax(0,1.4fr)_auto]">
                     @csrf
-                    <label class="pk-field">
+                    <label class="block min-w-0 [&>small]:mt-1 [&>small]:block [&>small]:text-[11px] [&>small]:text-gray-400 [&>span]:mb-1 [&>span]:block [&>span]:text-xs [&>span]:font-semibold [&>span]:text-gray-600">
                         <span>Urutan</span>
                         <input type="number" name="urutan" value="{{ old('urutan', $urutanBerikut) }}" min="0"
-                            class="pk-input">
+                            class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400">
                     </label>
-                    <label class="pk-field">
+                    <label class="block min-w-0 [&>small]:mt-1 [&>small]:block [&>small]:text-[11px] [&>small]:text-gray-400 [&>span]:mb-1 [&>span]:block [&>span]:text-xs [&>span]:font-semibold [&>span]:text-gray-600">
                         <span>Nama</span>
-                        <input type="text" name="nama" value="{{ old('nama') }}" required class="pk-input"
+                        <input type="text" name="nama" value="{{ old('nama') }}" required class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400"
                             placeholder="mis. Achmad Murman">
                     </label>
-                    <label class="pk-field">
+                    <label class="block min-w-0 [&>small]:mt-1 [&>small]:block [&>small]:text-[11px] [&>small]:text-gray-400 [&>span]:mb-1 [&>span]:block [&>span]:text-xs [&>span]:font-semibold [&>span]:text-gray-600">
                         <span>Jabatan</span>
-                        <input type="text" name="jabatan" value="{{ old('jabatan') }}" required class="pk-input"
+                        <input type="text" name="jabatan" value="{{ old('jabatan') }}" required class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400"
                             placeholder="mis. Kepala Biro Manajemen Kinerja, Data dan Informasi">
                     </label>
-                    <button type="submit" class="pk-btn pk-btn-primary">Tambah</button>
+                    <button type="submit" class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-transparent bg-blue-600 text-white shadow-sm hover:bg-blue-700">Tambah</button>
                 </form>
             </section>
 
             {{-- Daftar --}}
-            <div class="pk-card" style="padding: 0; overflow: hidden;">
+            <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5" style="padding: 0; overflow: hidden;">
                 <div style="overflow-x: auto;">
-                    <table class="pj-table">
+                    <table class="w-full border-separate border-spacing-0 text-[13px] [&_td]:border-b [&_td]:border-slate-100 [&_td]:px-3.5 [&_td]:py-2 [&_td]:align-middle [&_td]:text-gray-700 [&_th]:border-b [&_th]:border-gray-200 [&_th]:bg-slate-50 [&_th]:px-3.5 [&_th]:py-2.5 [&_th]:text-left [&_th]:text-[11px] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-slate-500 [&_tr:hover_td]:bg-[#fafcff]">
                         <thead>
                             <tr>
                                 <th style="width: 5.5rem;">Urutan</th>
@@ -104,25 +87,25 @@
                                         <td>{{ $pj->jabatan }}</td>
                                     </template>
                                     <template x-if="!ubah">
-                                        <td class="pj-unit">
+                                        <td class="whitespace-nowrap [&_b]:font-semibold [&_b]:text-blue-900 [&_small]:block [&_small]:text-[11px] [&_small]:text-slate-400">
                                             @if ($unit)
                                                 <b>{{ $unit->kode }}</b>
                                                 @if ($induk)
                                                     <small>di bawah {{ $induk->kode }}</small>
                                                 @endif
                                             @else
-                                                <span class="pj-unit-kosong" title="Belum dihubungkan ke unit">–</span>
+                                                <span class="text-slate-300" title="Belum dihubungkan ke unit">–</span>
                                             @endif
                                         </td>
                                     </template>
                                     <template x-if="!ubah">
                                         <td>
-                                            <div class="pj-aksi">
-                                                <button type="button" class="pk-btn pk-btn-ghost pk-btn-sm"
+                                            <div class="flex justify-end gap-1.5">
+                                                <button type="button" class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-gray-200 bg-white text-gray-700 hover:bg-gray-50 !rounded-lg !px-3 !py-1.5 !text-xs"
                                                     @click="ubah = true">Ubah</button>
                                                 <x-delete-button :action="route('pk.pejabat.destroy', $pj)"
                                                     :label="'pejabat ' . $pj->nama" :id="'pejabat-' . $pj->id"
-                                                    class="pk-btn pk-btn-ghost pk-btn-sm" style="color:#dc2626;" />
+                                                    class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-gray-200 bg-white text-gray-700 hover:bg-gray-50 !rounded-lg !px-3 !py-1.5 !text-xs" style="color:#dc2626;" />
                                             </div>
                                         </td>
                                     </template>
@@ -131,20 +114,20 @@
                                     <template x-if="ubah">
                                         <td colspan="5">
                                             <form method="POST" action="{{ route('pk.pejabat.update', $pj) }}"
-                                                class="pj-add">
+                                                class="grid grid-cols-1 items-end gap-2.5 md:grid-cols-[5rem_minmax(0,1fr)_minmax(0,1.4fr)_auto]">
                                                 @csrf
                                                 @method('PUT')
                                                 <input type="number" name="urutan" value="{{ $pj->urutan }}" min="0"
-                                                    class="pk-input" aria-label="Urutan">
+                                                    class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400" aria-label="Urutan">
                                                 <input type="text" name="nama" value="{{ $pj->nama }}" required
-                                                    class="pk-input" aria-label="Nama">
+                                                    class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400" aria-label="Nama">
                                                 <input type="text" name="jabatan" value="{{ $pj->jabatan }}" required
-                                                    class="pk-input" aria-label="Jabatan">
-                                                <div class="pj-aksi">
-                                                    <button type="button" class="pk-btn pk-btn-ghost pk-btn-sm"
+                                                    class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400" aria-label="Jabatan">
+                                                <div class="flex justify-end gap-1.5">
+                                                    <button type="button" class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-gray-200 bg-white text-gray-700 hover:bg-gray-50 !rounded-lg !px-3 !py-1.5 !text-xs"
                                                         @click="ubah = false">Batal</button>
                                                     <button type="submit"
-                                                        class="pk-btn pk-btn-primary pk-btn-sm">Simpan</button>
+                                                        class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-transparent bg-blue-600 text-white shadow-sm hover:bg-blue-700 !rounded-lg !px-3 !py-1.5 !text-xs">Simpan</button>
                                                 </div>
                                             </form>
                                         </td>

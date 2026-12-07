@@ -3,64 +3,43 @@
         <h2 class="text-2xl font-semibold leading-tight text-slate-900">Perjanjian Kinerja</h2>
     </x-slot>
 
-    @include('perjanjian-kinerja._gaya')
-
     @php
         $bolehKelolaPejabat = in_array(auth()->user()?->role, ['user', 'tu_unit', 'tu_sekretariat', 'admin', 'super_admin'], true);
     @endphp
 
-    <style>
-        .pk-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .82rem; }
-        .pk-table th { text-align: left; font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: #64748b; font-weight: 600; background: #f8fafc; padding: .7rem .9rem; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
-        .pk-table td { padding: .8rem .9rem; border-bottom: 1px solid #f1f5f9; vertical-align: top; color: #374151; }
-        .pk-table tr:hover td { background: #fafcff; }
-        .pk-table .judul { font-weight: 600; color: #111827; }
-        .pk-table .sub { font-size: .72rem; color: #9ca3af; margin-top: .15rem; }
-        .pk-badge { display: inline-block; padding: .15rem .55rem; border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-weight: 700; font-size: .75rem; }
-        .pk-aksi { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: flex-end; }
-        .pk-filter { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-        .pk-filter .pk-input { width: auto; }
-        .pk-filter .pk-cari { min-width: 15rem; }
-        @media (max-width: 639px) {
-            .pk-filter .pk-cari { min-width: 0; width: 100%; flex: 1 1 100%; }
-            .pk-filter select.pk-input { flex: 1 1 0; }
-            .pk-aksi-atas > a { flex: 1 1 100%; justify-content: center; }
-        }
-        .pk-empty { text-align: center; padding: 3rem 1rem; color: #9ca3af; font-size: .85rem; }
-    </style>
 
-<div class="pk-halaman">        <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+<div class="min-h-full bg-[var(--ui-bg,#f9fafb)]">        <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
 
             {{-- Satu wrapper besar: bar filter + tombol di atas, daftar menyatu di bawah (gaya sama dengan Disposisi / Kinerja) --}}
             <section class="overflow-clip rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 p-2">
-                    <form method="GET" class="pk-filter w-full sm:w-auto">
-                        <input type="search" name="q" value="{{ $q }}" class="pk-input pk-cari"
+                    <form method="GET" class="flex flex-wrap items-center gap-2 [&_input]:w-auto [&_select]:w-auto max-sm:[&_select]:flex-1 w-full sm:w-auto">
+                        <input type="search" name="q" value="{{ $q }}" class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400 min-w-[15rem] max-sm:w-full max-sm:min-w-0 max-sm:flex-[1_1_100%]"
                             placeholder="Cari jabatan / nama pejabat…">
-                        <select name="tahun" class="pk-input" onchange="this.form.submit()">
+                        <select name="tahun" class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400" onchange="this.form.submit()">
                             <option value="">Semua tahun</option>
                             @foreach ($daftarTahun as $th)
                                 <option value="{{ $th }}" @selected((string) $tahun === (string) $th)>{{ $th }}</option>
                             @endforeach
                         </select>
-                        <button type="submit" class="pk-btn pk-btn-ghost pk-btn-sm">Cari</button>
+                        <button type="submit" class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-gray-200 bg-white text-gray-700 hover:bg-gray-50 !rounded-lg !px-3 !py-1.5 !text-xs">Cari</button>
                         @if ($q !== '' || $tahun)
-                            <a href="{{ route('pk.index') }}" class="pk-link text-xs">Reset</a>
+                            <a href="{{ route('pk.index') }}" class="cursor-pointer font-medium text-blue-600 hover:underline text-xs">Reset</a>
                         @endif
                     </form>
 
-                    <div class="pk-aksi-atas flex w-full flex-wrap gap-2 sm:w-auto">
+                    <div class="max-sm:[&>a]:flex-[1_1_100%] max-sm:[&>a]:justify-center flex w-full flex-wrap gap-2 sm:w-auto">
                         @if ($bolehKelolaPejabat)
-                            <a href="{{ route('pk.pejabat.index') }}" class="pk-btn pk-btn-ghost">
-                                Data Pejabat <span class="pk-badge">{{ $jumlahPejabat }}</span>
+                            <a href="{{ route('pk.pejabat.index') }}" class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-gray-200 bg-white text-gray-700 hover:bg-gray-50">
+                                Data Pejabat <span class="inline-block rounded-full bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700">{{ $jumlahPejabat }}</span>
                             </a>
                         @endif
-                        <a href="{{ route('pk.create') }}" class="pk-btn pk-btn-primary">+ Buat Perjanjian Kinerja</a>
+                        <a href="{{ route('pk.create') }}" class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-transparent bg-blue-600 text-white shadow-sm hover:bg-blue-700">+ Buat Perjanjian Kinerja</a>
                     </div>
                 </div>
 
                 <div style="overflow-x: auto;">
-                    <table class="pk-table">
+                    <table class="w-full border-separate border-spacing-0 text-[13px] [&_.judul]:font-semibold [&_.judul]:text-gray-900 [&_.sub]:mt-0.5 [&_.sub]:text-[11px] [&_.sub]:text-gray-400 [&_td]:border-b [&_td]:border-slate-100 [&_td]:px-3.5 [&_td]:py-3 [&_td]:align-top [&_td]:text-gray-700 [&_th]:whitespace-nowrap [&_th]:border-b [&_th]:border-gray-200 [&_th]:bg-slate-50 [&_th]:px-3.5 [&_th]:py-3 [&_th]:text-left [&_th]:text-[11px] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-slate-500 [&_tr:hover_td]:bg-[#fafcff]">
                         <thead>
                             <tr>
                                 <th style="width: 3rem;">No</th>
@@ -93,31 +72,31 @@
                                         <div>{{ $pk->pihak2_nama }}</div>
                                         <div class="sub">{{ $pk->pihak2_jabatan }}</div>
                                     </td>
-                                    <td style="text-align: center;"><span class="pk-badge">{{ $pk->jumlahIndikator() }}</span>
+                                    <td style="text-align: center;"><span class="inline-block rounded-full bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700">{{ $pk->jumlahIndikator() }}</span>
                                     </td>
                                     <td style="text-align: right; white-space: nowrap;">
                                         {{ $pk->totalAnggaran() ? \App\Models\PerjanjianKinerja::rupiah($pk->totalAnggaran()) : '—' }}
                                     </td>
                                     <td>
-                                        <div class="pk-aksi">
-                                            <a href="{{ route('pk.edit', $pk) }}" class="pk-btn pk-btn-ghost pk-btn-sm">Ubah</a>
+                                        <div class="flex flex-wrap justify-end gap-1.5">
+                                            <a href="{{ route('pk.edit', $pk) }}" class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-gray-200 bg-white text-gray-700 hover:bg-gray-50 !rounded-lg !px-3 !py-1.5 !text-xs">Ubah</a>
                                             <a href="{{ route('pk.pdf', $pk) }}" target="_blank"
-                                                class="pk-btn pk-btn-ghost pk-btn-sm">PDF</a>
+                                                class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-gray-200 bg-white text-gray-700 hover:bg-gray-50 !rounded-lg !px-3 !py-1.5 !text-xs">PDF</a>
                                             <form method="POST" action="{{ route('pk.duplikat', $pk) }}">
                                                 @csrf
-                                                <button type="submit" class="pk-btn pk-btn-ghost pk-btn-sm">Duplikat</button>
+                                                <button type="submit" class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-gray-200 bg-white text-gray-700 hover:bg-gray-50 !rounded-lg !px-3 !py-1.5 !text-xs">Duplikat</button>
                                             </form>
                                             <x-delete-button :action="route('pk.destroy', $pk)"
                                                 :label="'PK ' . $pk->tahun . ' ' . $pk->judul_jabatan" :id="'pk-' . $pk->id"
-                                                class="pk-btn pk-btn-ghost pk-btn-sm" style="color:#dc2626;" />
+                                                class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-gray-200 bg-white text-gray-700 hover:bg-gray-50 !rounded-lg !px-3 !py-1.5 !text-xs" style="color:#dc2626;" />
                                         </div>
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="pk-empty">
+                                    <td colspan="7" class="px-4 py-12 text-center text-sm text-gray-400">
                                         Belum ada Perjanjian Kinerja.
-                                        <a href="{{ route('pk.create') }}" class="pk-link">Buat sekarang</a>
+                                        <a href="{{ route('pk.create') }}" class="cursor-pointer font-medium text-blue-600 hover:underline">Buat sekarang</a>
                                     </td>
                                 </tr>
                             @endforelse

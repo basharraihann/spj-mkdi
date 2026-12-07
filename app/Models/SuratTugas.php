@@ -23,7 +23,7 @@ class SuratTugas extends Model
 
     protected $fillable = [
         'unit_id', 'disposisi_surat_id', 'nomor', 'tanggal_surat', 'tempat_ttd', 'kegiatan', 'tempat',
-        'tanggal_mulai', 'tanggal_selesai', 'dasar', 'penandatangan_jabatan', 'penandatangan_nama', 'dibuat_oleh',
+        'tanggal_mulai', 'tanggal_selesai', 'dasar', 'penandatangan_jabatan', 'penandatangan_nama', 'penandatangan_pegawai_id', 'dibuat_oleh',
     ];
 
     protected $casts = [
@@ -41,6 +41,11 @@ class SuratTugas extends Model
     public function disposisiSurat(): BelongsTo
     {
         return $this->belongsTo(DisposisiSurat::class, 'disposisi_surat_id')->withoutGlobalScopes();
+    }
+
+    public function penandatangan(): BelongsTo
+    {
+        return $this->belongsTo(Pegawai::class, 'penandatangan_pegawai_id');
     }
 
     public function pembuat(): BelongsTo

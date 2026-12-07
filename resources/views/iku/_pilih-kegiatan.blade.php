@@ -83,6 +83,7 @@
                                 data-tgl-selesai="{{ ($s->tanggal_selesai ?? $s->tanggal_mulai)?->format('Y-m-d') }}"
                                 data-tgl-label="{{ $s->rentang_label }}"
                                 data-nomor="{{ $s->nomor }}" data-perihal="{{ $s->kegiatan }}"
+                                data-peserta="{{ $s->peserta->pluck('pegawai_id')->filter()->values()->toJson() }}"
                                 @selected($pilihSurat === (string) $s->id)>
                                 {{ $s->tanggal_mulai?->translatedFormat('d M Y') }} · {{ $s->nomor }} ·
                                 {{ \Illuminate\Support\Str::limit($s->kegiatan, 80) }}
@@ -279,6 +280,23 @@
                 el.dispatchEvent(new Event('change', { bubbles: true }));
             }
 
+            // Peserta agenda ikut dari peserta surat tugas (centang kotak pegawai yang sama).
+            // Mode buat: pilihan diganti sesuai surat tugas. Mode ubah: hanya menambah, supaya
+            // peserta yang sudah punya rincian biaya tidak terlepas tanpa sengaja.
+            function isiPeserta(o) {
+                var ids;
+                try { ids = JSON.parse(o.dataset.peserta || '[]').map(String); } catch (e) { return; }
+                if (!ids.length) return;
+                var modeBuat = root.dataset.autoIsi === '1';
+                document.querySelectorAll('.peserta-checkbox').forEach(function (cb) {
+                    var harus = ids.indexOf(String(cb.value)) !== -1;
+                    var ubah = false;
+                    if (harus && !cb.checked) { cb.checked = true; ubah = true; }
+                    else if (!harus && cb.checked && modeBuat && cb.dataset.hasBiaya !== '1') { cb.checked = false; ubah = true; }
+                    if (ubah) cb.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+            }
+
             function dariSurat() {
                 var o = opsi();
                 if (suratHidden && !kunci) suratHidden.value = (o && o.value) ? (o.dataset.disposisi || '') : '';
@@ -290,6 +308,7 @@
                     }
                     var peta = { nomor_st: o.dataset.nomor, uraian_kegiatan: o.dataset.perihal, tanggal_mulai: o.dataset.tgl, tanggal_selesai: o.dataset.tglSelesai || o.dataset.tgl };
                     prefill.forEach(function (n) { isi(n, peta[n]); });
+                    if (prefill.indexOf('peserta') !== -1) isiPeserta(o);
                 }
                 pratinjau();
                 segarkan();
