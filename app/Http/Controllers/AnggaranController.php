@@ -158,7 +158,7 @@ class AnggaranController extends Controller
     {
         $disk = Storage::disk('local');
         if (!$upload->file_path || !$disk->exists($upload->file_path)) {
-            return back()->with('error', 'File asli untuk upload ini tidak tersimpan.');
+            return back()->with('error', 'Maaf, file asli untuk upload ini nggak tersimpan.');
         }
 
         return $disk->download($upload->file_path, $upload->nama_file);
@@ -185,7 +185,7 @@ class AnggaranController extends Controller
             return back()->with('error', $e->getMessage());
         } catch (Throwable $e) {
             Log::error('Import anggaran gagal: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
-            return back()->with('error', 'Gagal memproses file. Pastikan file asli dari SAKTI dan belum diubah.');
+            return back()->with('error', 'Waduh, file-nya gagal diproses. Pastikan itu file asli dari SAKTI dan belum diutak-atik, ya.');
         }
 
         // Simpan file asli di storage privat (bukan public). Gagal simpan tidak membatalkan import.

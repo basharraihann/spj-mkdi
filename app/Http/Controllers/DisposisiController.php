@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\GoogleKalenderService;
 use App\Services\BebanAgenda;
 use App\Services\NotifikasiDisposisi;
+use App\Services\BacaUndangan;
 use App\Services\PdfTeks;
 use App\Services\RingkasAi;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -225,7 +226,44 @@ class DisposisiController extends Controller
         $g = $this->sinkronGoogle($baru);
 
         return redirect()->route('disposisi.show', $surat)
-            ->with('success', 'Surat dicatat dan diteruskan ke Eselon II untuk didisposisikan.' . $g);
+            ->with('success', 'Beres! Surat sudah dicatat dan diteruskan ke Eselon II untuk didisposisikan.' . $g);
+    }
+
+    /**
+     * Upload undangan / surat -> AI membaca dan mengembalikan isian form (JSON).
+     * Berkas tidak disimpan. Pengguna tetap mengecek & mengubah isian sebelum menyimpan.
+     */
+    public function bacaUndangan(Request $request)
+    {
+        abort_unless($this->bolehCatat($request->user()), 403);
+
+        $request->validate(
+            ['file' => ['required', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png']],
+            [
+                'file.required' => 'Pilih file undangannya dulu, ya.',
+                'file.max' => 'File-nya kegedean. Maksimal 10 MB, ya.',
+                'file.mimes' => 'Format ini belum bisa dibaca. Pakai PDF, JPG, atau PNG, ya.',
+                'file.uploaded' => 'Upload-nya gagal. Coba lagi, ya (maksimal 10 MB).',
+            ]
+        );
+
+        $f = $request->file('file');
+
+        try {
+            $isian = BacaUndangan::baca($f->getRealPath(), (string) $f->getMimeType());
+        } catch (\RuntimeException $e) {
+            return response()->json(['galat' => $e->getMessage()], 422);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json(['galat' => 'Ada kendala waktu membaca surat. Isi manual dulu, ya.'], 500);
+        }
+
+        if ($isian === []) {
+            return response()->json(['galat' => 'AI belum nemu data yang bisa diisi dari file ini. Isi manual aja, ya.'], 422);
+        }
+
+        return response()->json(['isian' => $isian]);
     }
 
     // ================================================================ ubah surat
@@ -529,7 +567,7 @@ class DisposisiController extends Controller
         $g = $baru ? $this->sinkronGoogle($baru) : '';
 
         return redirect()->route('disposisi.show', $disposisi->surat_id)
-            ->with('success', 'Disposisi diperbarui.' . $g);
+            ->with('success', 'Sip, disposisi sudah diperbarui.' . $g);
     }
 
     /**

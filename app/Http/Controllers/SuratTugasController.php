@@ -6,6 +6,7 @@ use App\Models\DisposisiSurat;
 use App\Models\Pegawai;
 use App\Models\SuratTugas;
 use App\Models\User;
+use App\Services\FontSuratTugas;
 use App\Services\SuratTugasDokumen;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -62,7 +63,7 @@ class SuratTugasController extends Controller
             return $st;
         });
 
-        return redirect()->route('surat-tugas.index')->with('success', 'Surat tugas disimpan.');
+        return redirect()->route('surat-tugas.index')->with('success', 'Sip, surat tugas sudah tersimpan!');
     }
 
     public function edit(Request $request, SuratTugas $suratTugas)
@@ -94,14 +95,14 @@ class SuratTugasController extends Controller
             $this->simpanPeserta($suratTugas, $data['peserta']);
         });
 
-        return redirect()->route('surat-tugas.index')->with('success', 'Perubahan surat tugas disimpan.');
+        return redirect()->route('surat-tugas.index')->with('success', 'Sip, perubahan surat tugas sudah tersimpan!');
     }
 
     public function destroy(SuratTugas $suratTugas)
     {
         $suratTugas->delete();
 
-        return redirect()->route('surat-tugas.index')->with('success', 'Surat tugas dihapus.');
+        return redirect()->route('surat-tugas.index')->with('success', 'Surat tugas sudah dihapus.');
     }
 
     /** PDF dari data tersimpan. */
@@ -113,6 +114,7 @@ class SuratTugasController extends Controller
     /** Pratinjau live: render template yang sama dengan PDF dari isian form (tidak disimpan). */
     public function pratinjau(Request $request)
     {
+        $this->siapkanFont();
         $d = SuratTugasDokumen::dariInput($request->all());
 
         return response()->view('pdf.surat-tugas', ['d' => $d, 'pratinjau' => true]);
@@ -120,14 +122,41 @@ class SuratTugasController extends Controller
 
     // ================================================================ helper
 
+    /** Salin font Bookman/Arial dari font sistem (lihat App\Services\FontSuratTugas). */
+    private function siapkanFont(): void
+    {
+        FontSuratTugas::siapkan();
+    }
+
     private function statusPegawai(?string $s): string
     {
         return $s === null || $s === '' ? '' : (str_contains(strtolower($s), 'non') ? 'Non PNS' : 'PNS');
     }
 
+    /**
+     * PDF Surat Tugas. Font Bookman/Arial didaftarkan manual ke DomPDF dengan pengaman; kalau ada masalah apa pun
+     * dengan font, PDF tetap dibuat memakai font cadangan (DejaVu), tidak pernah error 500 karena font.
+     */
     private function buatPdf(array $d)
     {
-        return Pdf::loadView('pdf.surat-tugas', ['d' => $d])->setPaper('a4', 'portrait');
+        $this->siapkanFont();
+
+        try {
+            $pdf = Pdf::setPaper('a4', 'portrait');
+            $fontPdf = FontSuratTugas::daftarkan($pdf->getDomPDF());
+            $pdf->loadView('pdf.surat-tugas', ['d' => $d, 'fontPdf' => $fontPdf]);
+            $pdf->render();
+
+            return $pdf;
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('PDF surat tugas: ulang dengan font cadangan. ' . $e->getMessage());
+
+            $pdf = Pdf::setPaper('a4', 'portrait')
+                ->loadView('pdf.surat-tugas', ['d' => $d, 'fontPdf' => []]);
+            $pdf->render();
+
+            return $pdf;
+        }
     }
 
     private function validasi(Request $request): array
@@ -243,6 +272,7 @@ class SuratTugasController extends Controller
 
     private function dataForm(SuratTugas $st, User $u, ?int $disposisiAwal, array $pesertaAwal, string $action, string $method, string $submit): array
     {
+        $this->siapkanFont(); // font pratinjau = font PDF
         $disposisi = DisposisiSurat::query()
             ->when(!$u->isAdmin(), fn($q) => $q->where('unit_id', $u->unit_id))
             ->where(fn($q) => $q->whereNotNull('tanggal_kegiatan')->orWhere('id', $disposisiAwal))

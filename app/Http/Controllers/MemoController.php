@@ -331,11 +331,11 @@ class MemoController extends Controller
 
             return redirect()
                 ->route($tujuan, ['memo' => $memo->id])
-                ->with('success', 'Nomor memo berhasil dibuat, lanjut isi nominatif.');
+                ->with('success', 'Sip, nomor memo berhasil dibuat! Lanjut isi nominatif, yuk.');
         }
 
         return redirect()->route('memo.index')
-            ->with('success', 'Nomor memo berhasil dibuat.');
+            ->with('success', 'Sip, nomor memo berhasil dibuat!');
     }
     /**
      * Form edit memo mandiri. Hanya berlaku buat memo_entries — nomor memo yang
@@ -422,11 +422,11 @@ class MemoController extends Controller
 
             return redirect()
                 ->route($tujuan, ['memo' => $memo->id])
-                ->with('success', 'Nomor memo berhasil diperbarui, lanjut isi nominatif.');
+                ->with('success', 'Sip, nomor memo sudah diperbarui. Lanjut isi nominatif, yuk!');
         }
 
         return redirect()->route('memo.index')
-            ->with('success', 'Nomor memo berhasil diperbarui.');
+            ->with('success', 'Sip, nomor memo sudah diperbarui.');
     }
 
     /**
@@ -458,7 +458,7 @@ class MemoController extends Controller
             foreach (['pns' => $agenda->nomor_memo_pns, 'non_pns' => $agenda->nomor_memo_non_pns] as $jenis => $nomor) {
                 if (filled($nomor) && !MemoTahapService::bisaDiedit("agenda-{$agenda->id}-{$jenis}")) {
                     return redirect()->route('memo.index')
-                        ->with('error', 'Agenda tidak bisa dihapus karena memonya sudah dikirim ke Keuangan. Ajukan pengembalian terlebih dahulu.');
+                        ->with('error', 'Memo agenda ini sudah sampai di Keuangan, jadi belum bisa dihapus. Ajukan pengembalian dulu, ya.');
                 }
             }
 
@@ -470,7 +470,7 @@ class MemoController extends Controller
             });
 
             return redirect()->route('memo.index')
-                ->with('success', 'Agenda beserta nomor memonya berhasil dihapus.');
+                ->with('success', 'Agenda beserta nomor memonya sudah dihapus.');
         }
 
         if (str_starts_with($id, 'entry-')) {
@@ -486,7 +486,7 @@ class MemoController extends Controller
 
             if (!MemoTahapService::bisaDiedit($id)) {
                 return redirect()->route('memo.index')
-                    ->with('error', 'Memo sudah dikirim ke Keuangan, tidak bisa dihapus. Ajukan pengembalian terlebih dahulu.');
+                    ->with('error', 'Memo sudah sampai di Keuangan, jadi belum bisa dihapus. Ajukan pengembalian dulu, ya.');
             }
 
             DB::transaction(function () use ($entry, $id) {
@@ -495,7 +495,7 @@ class MemoController extends Controller
             });
 
             return redirect()->route('memo.index')
-                ->with('success', 'Nomor memo berhasil dihapus.');
+                ->with('success', 'Nomor memo sudah dihapus.');
         }
 
         abort(404);

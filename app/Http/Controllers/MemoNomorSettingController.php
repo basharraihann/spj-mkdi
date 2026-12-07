@@ -46,6 +46,6 @@ class MemoNomorSettingController extends Controller
         $s->fill($data)->save();
 
         // Pakai redirect()->route('memo.index') kalau ingin kembali ke daftar memo setelah simpan.
-        return back()->with('success', 'Pengaturan nomor memo disimpan.');
+        return back()->with('success', 'Sip, pengaturan nomor memo sudah tersimpan!');
     }
 }

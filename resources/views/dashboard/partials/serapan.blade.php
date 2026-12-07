@@ -61,7 +61,7 @@
 
     @if (!$serapan['ada'])
         <div class="py-10 text-center text-sm text-gray-400">
-            Data anggaran untuk unit Anda belum tersedia atau unit akun belum dipetakan.
+            Data anggaran unit kamu belum tersedia, atau unit akunmu belum dipetakan.
         </div>
     @else
         <div class="flex flex-wrap items-center gap-6">
@@ -235,7 +235,7 @@
                     </table>
 
                     <p x-cloak x-show="q.trim() && Object.keys(cocok).length === 0"
-                        class="py-8 text-center text-sm text-gray-400">Tidak ada baris yang cocok dengan pencarian.</p>
+                        class="py-8 text-center text-sm text-gray-400">Nggak ada baris yang cocok sama pencarianmu.</p>
                 </div>
             </div>
         @endif

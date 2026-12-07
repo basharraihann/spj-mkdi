@@ -168,7 +168,7 @@
                                 <label class="flex min-h-[3.25rem] w-full cursor-pointer items-center justify-between gap-4 rounded-lg border border-slate-300 bg-white px-4 py-2.5 transition hover:border-blue-300 lg:mt-7">
                                     <span class="min-w-0">
                                         <span class="block text-sm font-semibold text-slate-900">Saya ikut hadir / menangani</span>
-                                        <span class="block truncate text-xs text-slate-500">Anda tetap tercatat bersama staf yang ditunjuk</span>
+                                        <span class="block truncate text-xs text-slate-500">Kamu tetap tercatat bareng staf yang ditunjuk</span>
                                     </span>
                                     <input type="checkbox" name="ikut" value="1" @checked($barusan ? old('ikut') : $m->ikut)
                                         class="h-5 w-5 flex-none rounded border-slate-300 text-blue-600 focus:ring-blue-500">
@@ -221,7 +221,7 @@
                                 value="{{ $formIni ? old('laporan_link') : '' }}"
                                 placeholder="https://drive.google.com/…"
                                 class="{{ $dasar }} {{ $formIni && $errors->has('laporan_link') ? $salah : $normal }}">
-                            <p class="mt-1 text-xs text-slate-500">Pastikan akses link diatur "Siapa saja yang memiliki link" atau dibagikan ke atasan.</p>
+                            <p class="mt-1 text-xs text-slate-500">Pastikan akses link-nya "Siapa saja yang memiliki link" atau sudah dibagikan ke atasan, ya.</p>
                             @if ($formIni)
                                 @error('laporan_link')
                                 <p class="{{ $galat }}">{{ $message }}</p> @enderror
@@ -243,7 +243,7 @@
                         </div>
                         @if ($m->status === 'diteruskan')
                             <p class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                                Disposisi ini sudah Anda teruskan. Menyelesaikan berarti Anda menutup bagian Anda.
+                                Disposisi ini sudah kamu teruskan. Kalau diselesaikan, berarti bagianmu ditutup.
                             </p>
                         @endif
                         <div class="flex justify-end">
@@ -325,45 +325,18 @@
                             </a>
                         @endif
 
-                        <a href="{{ route('disposisi.lembar', $surat) }}" target="_blank"
-                            class="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-200">
-                            <svg class="h-4 w-4 text-red-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round">
-                                <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-                                <path d="M14 3v5h5" />
-                            </svg>
-                            Lembar disposisi (PDF)
-                        </a>
+                        <x-tombol-aksi jenis="pdf" ukuran="md" :href="route('disposisi.lembar', $surat)" target="_blank" class="w-full">Lembar disposisi (PDF)</x-tombol-aksi>
 
                         @if (($bolehUbah ?? false) || $bolehHapus)
                             <div class="flex gap-2">
                                 @if ($bolehUbah ?? false)
-                                    <a href="{{ route('disposisi.edit', $surat) }}"
-                                        class="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-200">
-                                        <svg class="h-4 w-4 text-blue-600" xmlns="http://www.w3.org/2000/svg"
-                                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                            stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M12 20h9" />
-                                            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
-                                        </svg>
-                                        Ubah
-                                    </a>
+                                    <x-tombol-aksi jenis="ubah" ukuran="md" :href="route('disposisi.edit', $surat)" class="flex-1" />
                                 @endif
                                 @if ($bolehHapus)
                                     <form method="POST" action="{{ route('disposisi.destroy', $surat) }}" class="flex-1" id="hapus-surat-{{ $surat->id }}">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="button" onclick="confirmDelete('hapus-surat-{{ $surat->id }}', 'surat ini beserta seluruh disposisinya')"
-                                            class="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-red-100">
-                                            <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-                                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                                stroke-linejoin="round">
-                                                <path
-                                                    d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6" />
-                                            </svg>
-                                            Hapus
-                                        </button>
+                                        <x-tombol-aksi jenis="hapus" ukuran="md" class="w-full" onclick="confirmDelete('hapus-surat-{{ $surat->id }}', 'surat ini beserta seluruh disposisinya')">Hapus</x-tombol-aksi>
                                     </form>
                                 @endif
                             </div>
@@ -413,7 +386,7 @@
                                         d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.7 7.7a1 1 0 0 0-1.4-1.4L10.5 13.1l-1.8-1.8a1 1 0 1 0-1.4 1.4l2.5 2.5a1 1 0 0 0 1.4 0l5.5-5.5Z"
                                         clip-rule="evenodd" />
                                 </svg>
-                                Semua disposisi sudah ditindaklanjuti.
+                                Mantap, semua disposisi sudah ditindaklanjuti.
                             </li>
                         @endforelse
                     </ul>
@@ -446,7 +419,7 @@
                     <header class="flex items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
                         <div>
                             <h3 id="judul-feedback" class="text-base font-semibold text-slate-900">Feedback</h3>
-                            <p class="text-xs text-slate-500">Tanggapan dari penerima maupun pengirim disposisi.</p>
+                            <p class="text-xs text-slate-500">Obrolan antara penerima dan pengirim disposisi.</p>
                         </div>
                         @if ($surat->feedback->count())
                             <span
@@ -506,7 +479,7 @@
                 <section class="rounded-2xl border border-slate-200 bg-white" aria-labelledby="judul-alur">
                     <header class="border-b border-slate-100 px-6 py-4">
                         <h3 id="judul-alur" class="text-base font-semibold text-slate-900">Alur disposisi</h3>
-                        <p class="text-xs text-slate-500">Urutan dari pencatat surat sampai penerima terakhir.</p>
+                        <p class="text-xs text-slate-500">Jejak surat dari pencatat sampai penerima terakhir.</p>
                     </header>
                     <div class="p-6">
                         @if (count($pohon))

@@ -143,9 +143,26 @@
                                 </option>
                             @endforeach
                         </select>
-                        <p class="text-xs text-gray-400 mt-1">Dipakai untuk memisahkan PNS dan Non PNS saat memilih penerima
-                            disposisi.</p>
+                        <p class="text-xs text-gray-400 mt-1">Dipakai buat memisahkan PNS dan Non PNS saat memilih penerima disposisi.</p>
                         @error('status_kepegawaian')
+                            <p class="text-xs text-rose-500 mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <!-- Data Pegawai (sumber jabatan di sidebar) -->
+                    <div>
+                        <label for="pegawai_id" class="block text-sm font-medium text-gray-700 mb-1">
+                            Data Pegawai
+                        </label>
+                        <select name="pegawai_id" id="pegawai_id"
+                            class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition @error('pegawai_id') border-rose-500 @enderror">
+                            <option value="">-- Belum dihubungkan --</option>
+                            @foreach ($pegawaiOptions as $id => $label)
+                                <option value="{{ $id }}" @selected((string) old('pegawai_id', '') === (string) $id)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        <p class="text-xs text-gray-400 mt-1">Jabatan yang muncul di profil sidebar diambil dari sini. Kalau dikosongkan, sistem coba cari pegawai yang namanya sama persis.</p>
+                        @error('pegawai_id')
                             <p class="text-xs text-rose-500 mt-1">{{ $message }}</p>
                         @enderror
                     </div>
@@ -164,8 +181,7 @@
                                 </option>
                             @endforeach
                         </select>
-                        <p class="text-xs text-gray-400 mt-1">Wajib untuk Staf dan TU Unit, karena menentukan data yang
-                            bisa dilihat. Boleh kosong untuk role lainnya.</p>
+                        <p class="text-xs text-gray-400 mt-1">Wajib untuk Staf dan TU Unit, karena ini yang menentukan data apa saja yang bisa dilihat. Role lain boleh dikosongkan.</p>
                         @error('unit_id')
                             <p class="text-xs text-rose-500 mt-1">{{ $message }}</p>
                         @enderror

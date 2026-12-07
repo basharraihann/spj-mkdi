@@ -26,7 +26,7 @@ class MakOptionController extends Controller
         $validated = $this->validated($request);
         MakOption::create($validated);
 
-        return back()->with('success', 'Nomor MAK berhasil ditambahkan.');
+        return back()->with('success', 'Sip, nomor MAK sudah ditambahkan!');
     }
 
     public function update(Request $request, MakOption $makOption)
@@ -34,14 +34,14 @@ class MakOptionController extends Controller
         $validated = $this->validated($request);
         $makOption->update($validated);
 
-        return back()->with('success', 'Nomor MAK berhasil diperbarui.');
+        return back()->with('success', 'Sip, nomor MAK sudah diperbarui.');
     }
 
     public function destroy(MakOption $makOption)
     {
         $makOption->delete();
 
-        return back()->with('success', 'Nomor MAK berhasil dihapus.');
+        return back()->with('success', 'Nomor MAK sudah dihapus.');
     }
 
     private function validated(Request $request): array

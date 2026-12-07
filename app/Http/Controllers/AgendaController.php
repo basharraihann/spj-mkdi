@@ -195,7 +195,7 @@ class AgendaController extends Controller
         $this->selaraskanPesertaTujuan($agenda, $legBaru, $pegawaiIds);
 
         return redirect()->route('agendas.peserta', $agenda)
-            ->with('success', 'Agenda berhasil dibuat, lanjut pilih komponen & isi rincian biaya peserta.');
+            ->with('success', 'Agenda berhasil dibuat! Lanjut pilih komponen & isi rincian biaya peserta, yuk.');
     }
 
     public function edit(Agenda $agenda)
@@ -356,12 +356,12 @@ class AgendaController extends Controller
 
         if ($toAttach->isNotEmpty()) {
             return redirect()->route('agendas.peserta', $agenda)
-                ->with('success', 'Agenda berhasil diperbarui. Lengkapi rincian biaya untuk peserta baru.')
+                ->with('success', 'Sip, agenda sudah diperbarui! Tinggal lengkapi rincian biaya peserta barunya.')
                 ->with('warning', $peringatanTujuan);
         }
 
         return redirect()->route('agendas.show', $agenda)
-            ->with('success', 'Agenda berhasil diperbarui.')
+            ->with('success', 'Sip, agenda sudah diperbarui.')
             ->with('warning', $peringatanTujuan);
     }
 
@@ -715,12 +715,12 @@ class AgendaController extends Controller
         // Belum pilih anggaran -> lanjut ke step 3
         if (empty($agenda->mak)) {
             return redirect()->route('agendas.anggaran', $agenda)
-                ->with('success', 'Biaya tersimpan. Lanjut pilih anggaran & nomor memo.');
+                ->with('success', 'Biaya sudah tersimpan! Lanjut pilih anggaran & nomor memo, yuk.');
         }
 
         // Sudah punya MAK: biaya baru bisa melebihi sisa MAK -> peringatan saja (data tetap tersimpan)
         $redirect = redirect()->route('agendas.show', $agenda)
-            ->with('success', 'Peserta & biaya berhasil disimpan.');
+            ->with('success', 'Sip, peserta & biaya sudah tersimpan!');
 
         $peringatan = MakSisaService::cek($agenda->fresh(), $agenda->mak);
 
@@ -838,7 +838,7 @@ class AgendaController extends Controller
         $agenda->forceFill(array_merge($picData, $adminData, $snapshot))->save();
 
         return redirect()->route('agendas.show', $agenda)
-            ->with('success', 'Anggaran & nomor memo berhasil disimpan.');
+            ->with('success', 'Sip, anggaran & nomor memo sudah tersimpan!');
     }
 
     public function dokumenForm(Agenda $agenda)
@@ -875,7 +875,7 @@ class AgendaController extends Controller
         ]);
 
         return redirect()->back()
-            ->with('success', 'Dokumen berhasil diupload.');
+            ->with('success', 'Sip, dokumen berhasil diupload!');
     }
 
     /**
@@ -934,7 +934,7 @@ class AgendaController extends Controller
         $dokumen->delete();
 
         return redirect()->back()
-            ->with('success', 'Dokumen berhasil dihapus.');
+            ->with('success', 'Dokumen sudah dihapus.');
     }
 
     /**
@@ -1294,6 +1294,6 @@ class AgendaController extends Controller
         $agenda->delete();
 
         return redirect()->route('agendas.index')
-            ->with('success', 'Agenda berhasil dihapus.');
+            ->with('success', 'Agenda sudah dihapus.');
     }
 }

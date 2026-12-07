@@ -1,6 +1,6 @@
 <header>
     <h3 class="pf-title">Ubah Password</h3>
-    <p class="pf-desc">Gunakan password yang panjang dan sulit ditebak agar akun tetap aman.</p>
+    <p class="pf-desc">Pakai password yang panjang dan susah ditebak biar akunmu tetap aman.</p>
 </header>
 
 <form method="post" action="{{ route('password.update') }}" class="pf-body pf-form">

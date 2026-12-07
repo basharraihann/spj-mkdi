@@ -9,15 +9,15 @@
     @endphp
 
 
-    <div class="bg-gradient-to-b from-gray-50/70 to-white min-h-full">
+    <div class="min-h-full">
         <div class="py-6 sm:py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-5">
 
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <a href="{{ route('pk.index') }}" class="cursor-pointer font-medium text-blue-600 hover:underline text-sm">← Kembali ke Perjanjian Kinerja</a>
                 <form method="GET" class="flex gap-2">
-                    <input type="search" name="q" value="{{ $q }}" class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400" style="width: 16rem;"
+                    <input type="search" name="q" value="{{ $q }}" class="w-64 max-w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400"
                         placeholder="Cari nama / jabatan…">
-                    <button class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-gray-200 bg-white text-gray-700 hover:bg-gray-50 !rounded-lg !px-3 !py-1.5 !text-xs">Cari</button>
+                    <button class="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-4 text-sm font-medium no-underline transition-colors border-slate-300 bg-white text-slate-700 hover:bg-slate-50 !h-8 !px-3 !text-xs">Cari</button>
                 </form>
             </div>
 
@@ -53,21 +53,21 @@
                         <input type="text" name="jabatan" value="{{ old('jabatan') }}" required class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400"
                             placeholder="mis. Kepala Biro Manajemen Kinerja, Data dan Informasi">
                     </label>
-                    <button type="submit" class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-transparent bg-blue-600 text-white shadow-sm hover:bg-blue-700">Tambah</button>
+                    <button type="submit" class="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-4 text-sm font-medium no-underline transition-colors border-blue-700 bg-blue-700 text-white hover:bg-blue-800"><span class="inline-flex items-center justify-center gap-1.5"><svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span>Tambah</span></span></button>
                 </form>
             </section>
 
             {{-- Daftar --}}
-            <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5" style="padding: 0; overflow: hidden;">
-                <div style="overflow-x: auto;">
+            <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+                <div class="overflow-x-auto">
                     <table class="w-full border-separate border-spacing-0 text-[13px] [&_td]:border-b [&_td]:border-slate-100 [&_td]:px-3.5 [&_td]:py-2 [&_td]:align-middle [&_td]:text-gray-700 [&_th]:border-b [&_th]:border-gray-200 [&_th]:bg-slate-50 [&_th]:px-3.5 [&_th]:py-2.5 [&_th]:text-left [&_th]:text-[11px] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-slate-500 [&_tr:hover_td]:bg-[#fafcff]">
                         <thead>
                             <tr>
-                                <th style="width: 5.5rem;">Urutan</th>
+                                <th class="w-[5.5rem]">Urutan</th>
                                 <th>Nama</th>
                                 <th>Jabatan</th>
                                 <th>Unit</th>
-                                <th style="text-align: right;">Aksi</th>
+                                <th class="!text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -81,7 +81,7 @@
                                         <td>{{ $pj->urutan }}</td>
                                     </template>
                                     <template x-if="!ubah">
-                                        <td style="font-weight: 600; color: #111827;">{{ $pj->nama }}</td>
+                                        <td class="font-semibold !text-gray-900">{{ $pj->nama }}</td>
                                     </template>
                                     <template x-if="!ubah">
                                         <td>{{ $pj->jabatan }}</td>
@@ -101,11 +101,9 @@
                                     <template x-if="!ubah">
                                         <td>
                                             <div class="flex justify-end gap-1.5">
-                                                <button type="button" class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-gray-200 bg-white text-gray-700 hover:bg-gray-50 !rounded-lg !px-3 !py-1.5 !text-xs"
-                                                    @click="ubah = true">Ubah</button>
+                                                <x-tombol-aksi jenis="ubah" x-on:click="ubah = true" />
                                                 <x-delete-button :action="route('pk.pejabat.destroy', $pj)"
-                                                    :label="'pejabat ' . $pj->nama" :id="'pejabat-' . $pj->id"
-                                                    class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-gray-200 bg-white text-gray-700 hover:bg-gray-50 !rounded-lg !px-3 !py-1.5 !text-xs" style="color:#dc2626;" />
+                                                    :label="'pejabat ' . $pj->nama" :id="'pejabat-' . $pj->id" />
                                             </div>
                                         </td>
                                     </template>
@@ -124,10 +122,10 @@
                                                 <input type="text" name="jabatan" value="{{ $pj->jabatan }}" required
                                                     class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400" aria-label="Jabatan">
                                                 <div class="flex justify-end gap-1.5">
-                                                    <button type="button" class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-gray-200 bg-white text-gray-700 hover:bg-gray-50 !rounded-lg !px-3 !py-1.5 !text-xs"
+                                                    <button type="button" class="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-4 text-sm font-medium no-underline transition-colors border-slate-300 bg-white text-slate-700 hover:bg-slate-50 !h-8 !px-3 !text-xs"
                                                         @click="ubah = false">Batal</button>
                                                     <button type="submit"
-                                                        class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-transparent bg-blue-600 text-white shadow-sm hover:bg-blue-700 !rounded-lg !px-3 !py-1.5 !text-xs">Simpan</button>
+                                                        class="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-4 text-sm font-medium no-underline transition-colors border-blue-700 bg-blue-700 text-white hover:bg-blue-800 !h-8 !px-3 !text-xs">Simpan</button>
                                                 </div>
                                             </form>
                                         </td>
@@ -135,7 +133,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" style="text-align: center; padding: 2.5rem; color: #9ca3af;">
+                                    <td colspan="5" class="!p-10 text-center !text-gray-400">
                                         {{ $q !== '' ? 'Tidak ada pejabat yang cocok.' : 'Belum ada data pejabat.' }}
                                     </td>
                                 </tr>

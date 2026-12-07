@@ -374,7 +374,7 @@
     </style>
 
     <div class="pf-page">
-        <p class="pf-sub">Kelola data akun dan email Anda. Password hanya bisa diubah oleh admin melalui User Manajemen.
+        <p class="pf-sub">Atur data akun dan email kamu di sini. Password cuma bisa diubah admin lewat User Manajemen.
         </p>
 
         <div class="pf-grid">
@@ -391,8 +391,7 @@
                     };
                 @endphp
                 <div class="pf-who">
-                    <img src="{{ $user->avatar_url }}" alt="{{ $user->name }}" class="pf-avatar"
-                        style="object-fit:cover;background:transparent;">
+                    <x-avatar :user="$user" class="h-14 w-14 text-xl" />
                     <div style="min-width:0">
                         <div class="pf-name">{{ $user->name }}</div>
                         <div class="pf-mail">{{ $user->email }}</div>
@@ -406,6 +405,16 @@
                             <dd>{{ $user->username }}</dd>
                         </div>
                     @endif
+                    <div>
+                        <dt>Jabatan</dt>
+                        <dd>
+                            @if ($user->jabatanTampil())
+                                {{ $user->jabatanTampil() }}
+                            @else
+                                <span style="color:#9ca3af">Belum tersambung ke data pegawai. Minta admin hubungkan lewat User Manajemen, ya.</span>
+                            @endif
+                        </dd>
+                    </div>
                     <div>
                         <dt>Hak akses</dt>
                         <dd><span class="pf-badge {{ $badge }}">{{ $user->roleLabel() }}</span></dd>
@@ -429,6 +438,228 @@
                     @include('profile.partials.update-profile-information-form')
                 </section>
 
+                {{-- Foto profil: pilih -> atur (geser + zoom, bingkai bulat) -> Simpan foto.
+                     Yang diunggah hasil potongan 512x512 (PNG/JPG, maks. 2 MB), lalu divalidasi lagi di server. --}}
+                @php
+                    $errFoto = $errors->fotoProfil->first('foto');
+                    // Foto tercatat di database tapi file-nya tidak ada di storage/app/public (mis. terhapus / folder dipindah)
+                    $fotoHilang = $user->foto_profil && ! \Illuminate\Support\Facades\Storage::disk('public')->exists($user->foto_profil);
+                @endphp
+                <script>
+                    window.editorFotoProfil = function (cfg) {
+                        const V = 288;      // sisi area atur (px di layar)
+                        const OUT = 512;    // sisi foto hasil (px)
+                        return {
+                            galat: cfg.galat || '',
+                            fotoUrl: cfg.fotoUrl,
+                            fotoRusak: '',
+                            maksHasil: cfg.maks,
+                            mengunggah: false,
+                            // editor
+                            src: null, img: null, png: false, nama: '',
+                            zoom: 1, x: 0, y: 0, geser: null,
+                            V: V,
+
+                            // Cek apakah foto yang tersimpan benar-benar bisa dibuka browser. Kalau tidak, tampilkan alasannya.
+                            cekFoto() {
+                                if (!this.fotoUrl) return;
+                                fetch(this.fotoUrl, { credentials: 'same-origin', cache: 'no-store' })
+                                    .then(r => {
+                                        if (!r.ok) {
+                                            this.fotoRusak = r.status === 404
+                                                ? 'Foto tercatat, tapi file-nya nggak ketemu di server. Unggah ulang fotonya, ya.'
+                                                : 'Foto sudah tersimpan, tapi gagal dibuka (kode ' + r.status + ' dari ' + this.fotoUrl + '). Jalankan php artisan optimize:clear, lalu muat ulang halaman ini.';
+                                        } else if (!(r.headers.get('content-type') || '').startsWith('image/')) {
+                                            this.fotoRusak = 'Foto sudah tersimpan, tapi server mengirim ' + (r.headers.get('content-type') || 'data kosong') + ', bukan gambar. Coba unggah ulang.';
+                                        }
+                                    })
+                                    .catch(e => { this.fotoRusak = 'Foto sudah tersimpan, tapi gagal dibuka: ' + e.message; });
+                            },
+
+                            pilih(e) {
+                                const f = e.target.files[0];
+                                e.target.value = '';
+                                this.galat = '';
+                                if (!f) return;
+                                // Sebagian browser/Windows mengirim type kosong, jadi cek ekstensinya juga
+                                const cocok = ['image/png', 'image/jpeg'].includes(f.type) || /\.(png|jpe?g)$/i.test(f.name);
+                                if (!cocok) {
+                                    this.galat = 'Formatnya belum cocok. Pakai file PNG atau JPG, ya.';
+                                    return;
+                                }
+                                // File asli boleh besar (foto HP), karena nanti dipotong & dikecilkan dulu sebelum diunggah
+                                if (f.size > 20 * 1048576) {
+                                    this.galat = 'Fotonya kebesaran banget (' + (f.size / 1048576).toFixed(1) + ' MB). Pakai foto di bawah 20 MB, ya.';
+                                    return;
+                                }
+                                const url = URL.createObjectURL(f);
+                                const img = new Image();
+                                img.onload = () => {
+                                    this.img = img; this.src = url; this.nama = f.name;
+                                    this.png = f.type === 'image/png' || /\.png$/i.test(f.name);
+                                    this.zoom = 1; this.x = 0; this.y = 0;
+                                };
+                                img.onerror = () => { this.galat = 'Fotonya nggak bisa dibuka. Coba file PNG/JPG lain, ya.'; URL.revokeObjectURL(url); };
+                                img.src = url;
+                            },
+
+                            // Ukuran gambar di area atur: minimal menutupi kotak, dikali zoom
+                            get skala() { return this.img ? Math.max(V / this.img.naturalWidth, V / this.img.naturalHeight) * this.zoom : 1; },
+                            get lebar() { return this.img ? this.img.naturalWidth * this.skala : V; },
+                            get tinggi() { return this.img ? this.img.naturalHeight * this.skala : V; },
+                            batasi() {
+                                const bx = Math.max(0, (this.lebar - V) / 2), by = Math.max(0, (this.tinggi - V) / 2);
+                                this.x = Math.min(bx, Math.max(-bx, this.x));
+                                this.y = Math.min(by, Math.max(-by, this.y));
+                            },
+                            gayaGambar() {
+                                return `width:${this.lebar}px;height:${this.tinggi}px;max-width:none;left:${V / 2 + this.x - this.lebar / 2}px;top:${V / 2 + this.y - this.tinggi / 2}px;`;
+                            },
+                            mulaiGeser(e) {
+                                this.geser = { px: e.clientX, py: e.clientY, x: this.x, y: this.y };
+                                e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId);
+                            },
+                            gerak(e) {
+                                if (!this.geser) return;
+                                this.x = this.geser.x + (e.clientX - this.geser.px);
+                                this.y = this.geser.y + (e.clientY - this.geser.py);
+                                this.batasi();
+                            },
+                            ubahZoom(z) {
+                                this.zoom = Math.min(4, Math.max(1, Number(z)));
+                                this.batasi();
+                            },
+                            batal() {
+                                if (this.src) URL.revokeObjectURL(this.src);
+                                this.src = null; this.img = null; this.nama = '';
+                            },
+
+                            simpan() {
+                                if (!this.img || this.mengunggah) return;
+                                const r = OUT / V;
+                                const c = document.createElement('canvas');
+                                c.width = OUT; c.height = OUT;
+                                const ctx = c.getContext('2d');
+                                ctx.imageSmoothingQuality = 'high';
+                                if (!this.png) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, OUT, OUT); }
+                                ctx.drawImage(this.img,
+                                    (V / 2 + this.x - this.lebar / 2) * r, (V / 2 + this.y - this.tinggi / 2) * r,
+                                    this.lebar * r, this.tinggi * r);
+                                const tipe = this.png ? 'image/png' : 'image/jpeg';
+                                c.toBlob(blob => {
+                                    if (!blob) { this.galat = 'Fotonya gagal diproses di browser. Coba ulangi, ya.'; return; }
+                                    if (blob.size > this.maksHasil) {
+                                        this.galat = 'Hasil fotonya masih di atas 2 MB. Coba pakai foto JPG, ya.';
+                                        return;
+                                    }
+                                    const namaFile = (this.nama.replace(/\.[^.]+$/, '') || 'foto') + (this.png ? '.png' : '.jpg');
+                                    const dt = new DataTransfer();
+                                    dt.items.add(new File([blob], namaFile, { type: tipe }));
+                                    this.$refs.inputKirim.files = dt.files;
+                                    this.mengunggah = true;
+                                    this.$refs.formFoto.submit();
+                                }, tipe, 0.9);
+                            },
+                        };
+                    };
+                </script>
+                <section class="pf-card" x-init="cekFoto()" x-data="editorFotoProfil({
+                        galat: @js($errFoto ?: ''),
+                        fotoUrl: @js($fotoHilang ? null : $user->profile_photo_url),
+                        maks: {{ \App\Http\Controllers\ProfileController::FOTO_MAKS_KB * 1024 }},
+                    })">
+                    <header>
+                        <h3 class="pf-title">Foto Profil</h3>
+                        <p class="pf-desc">Pasang foto biar teman sekantor gampang ngenalin kamu. Fotonya muncul di sidebar dan di disposisi.</p>
+                    </header>
+
+                    {{-- Form kirim: diisi otomatis dengan hasil potongan saat klik Simpan foto --}}
+                    <form x-ref="formFoto" method="POST" action="{{ route('profile.foto') }}" enctype="multipart/form-data" class="hidden">
+                        @csrf
+                        <input type="file" name="foto" x-ref="inputKirim">
+                    </form>
+
+                    {{-- Tampilan biasa --}}
+                    <div x-show="!src" class="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center">
+                        <x-avatar :user="$user" class="h-24 w-24 text-2xl ring-4 ring-slate-50" />
+
+                        <div class="min-w-0 flex-1 space-y-3">
+                            <label class="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50">
+                                <svg class="h-4 w-4 text-sky-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0 0 22.5 18.75V5.25A2.25 2.25 0 0 0 20.25 3H3.75A2.25 2.25 0 0 0 1.5 5.25v13.5A2.25 2.25 0 0 0 3.75 21Zm10.5-11.25h.008v.008h-.008V9.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+                                </svg>
+                                <span>{{ $user->foto_profil ? 'Ganti foto' : 'Pilih foto' }}</span>
+                                <input type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" class="sr-only" @change="pilih($event)">
+                            </label>
+
+                            <p class="text-xs text-slate-500">PNG atau JPG. Habis dipilih, kamu bisa geser dan zoom dulu sebelum disimpan. Hasilnya maksimal 2 MB.</p>
+                            @if ($fotoHilang)
+                                <p class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">
+                                    Foto kamu tercatat, tapi file-nya nggak ketemu di folder storage/app/public/{{ $user->foto_profil }}. Coba unggah ulang, ya.
+                                </p>
+                            @endif
+                            <p x-show="fotoRusak" x-cloak x-text="fotoRusak" class="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-600"></p>
+                            <p x-show="galat" x-cloak x-text="galat" class="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-600"></p>
+
+                            @if ($user->foto_profil)
+                                <form id="hapus-foto-profil" method="POST" action="{{ route('profile.foto.hapus') }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="button" onclick="confirmDelete('hapus-foto-profil', 'foto profil kamu')"
+                                        class="text-xs font-medium text-red-600 hover:underline">Hapus foto, balik ke avatar</button>
+                                </form>
+                            @endif
+                        </div>
+                    </div>
+
+                    {{-- Editor: geser + zoom di dalam bingkai bulat --}}
+                    <div x-show="src" x-cloak class="mt-5 flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+                        <div class="relative flex-none select-none overflow-hidden rounded-2xl bg-slate-900"
+                            :style="`width:${V}px;height:${V}px;touch-action:none;cursor:${geser ? 'grabbing' : 'grab'}`"
+                            @pointerdown.prevent="mulaiGeser($event)" @pointermove="gerak($event)"
+                            @pointerup="geser = null" @pointercancel="geser = null"
+                            @wheel.prevent="ubahZoom(zoom - $event.deltaY * 0.002)">
+                            <img :src="src" alt="Foto yang sedang diatur" draggable="false" class="pointer-events-none absolute" :style="gayaGambar()">
+                            {{-- Bingkai bulat: bagian luar lingkaran digelapkan --}}
+                            <div class="pointer-events-none absolute inset-0 rounded-full border-2 border-white"
+                                style="box-shadow: 0 0 0 9999px rgba(15, 23, 42, .55);"></div>
+                        </div>
+
+                        <div class="w-full min-w-0 flex-1 space-y-4 sm:w-auto">
+                            <div>
+                                <p class="text-sm font-medium text-slate-800">Atur fotonya dulu, yuk</p>
+                                <p class="text-xs text-slate-500">Geser fotonya biar wajahmu pas di tengah lingkaran, lalu atur zoom-nya.</p>
+                            </div>
+
+                            <label class="block">
+                                <span class="mb-1 flex items-center justify-between text-xs text-slate-500">
+                                    <span>Zoom</span>
+                                    <span x-text="Math.round(zoom * 100) + '%'"></span>
+                                </span>
+                                <input type="range" min="1" max="4" step="0.01" :value="zoom" @input="ubahZoom($event.target.value)"
+                                    class="w-full" style="accent-color:#1d4ed8">
+                            </label>
+
+                            <p x-show="galat" x-cloak x-text="galat" class="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-600"></p>
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" @click="simpan()" :disabled="mengunggah"
+                                    class="inline-flex items-center rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-800 disabled:opacity-60">
+                                    <span x-text="mengunggah ? 'Lagi disimpan...' : 'Simpan foto'">Simpan foto</span>
+                                </button>
+                                <button type="button" @click="batal()" :disabled="mengunggah"
+                                    class="inline-flex items-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50">
+                                    Batal
+                                </button>
+                                <label class="cursor-pointer text-xs font-medium text-blue-700 hover:underline">
+                                    Pilih foto lain
+                                    <input type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" class="sr-only" @change="pilih($event)">
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
                 {{-- Pilih avatar (DiceBear) --}}
                 <section class="pf-card" x-data="{
                         style: @js($user->avatar_style ?: 'initials'),
@@ -448,7 +679,11 @@
                     }">
                     <header>
                         <h3 class="pf-title">Avatar</h3>
-                        <p class="pf-desc">Pilih gaya avatar yang Anda suka. Tombol Acak mengganti karakternya.</p>
+                        <p class="pf-desc">Pilih gaya avatar favoritmu. Tombol Acak bakal ganti karakternya.
+                            @if ($user->foto_profil)
+                                Selama foto profil masih terpasang, yang tampil tetap fotonya.
+                            @endif
+                        </p>
                     </header>
 
                     <form method="POST" action="{{ route('profile.avatar') }}" class="pf-body pf-form">

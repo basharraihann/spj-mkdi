@@ -47,7 +47,7 @@ class NominatifCustomController extends Controller
         });
 
         return redirect()->route($memo ? 'memo.index' : 'nominatif.index')
-            ->with('success', 'Nominatif berhasil dibuat.');
+            ->with('success', 'Sip, nominatif berhasil dibuat!');
     }
 
     public function edit(NominatifEntry $nominatif)
@@ -76,7 +76,7 @@ class NominatifCustomController extends Controller
             $this->simpanItems($nominatif, $data['items']);
         });
 
-        return redirect()->route('nominatif.index')->with('success', 'Nominatif berhasil diperbarui.');
+        return redirect()->route('nominatif.index')->with('success', 'Sip, nominatif sudah diperbarui.');
     }
 
     public function pdf(NominatifEntry $nominatif)

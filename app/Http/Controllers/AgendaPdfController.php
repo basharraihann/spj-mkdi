@@ -376,7 +376,7 @@ class AgendaPdfController extends Controller
 
         if ($jumlahHalaman === 0) {
             return redirect()->route('agendas.show', $agenda)
-                ->with('warning', 'Belum ada dokumen yang siap dikompilasi. Lengkapi nomor ST, rincian biaya, atau memo dulu.');
+                ->with('warning', 'Belum ada dokumen yang siap dikompilasi nih. Lengkapi nomor ST, rincian biaya, atau memo dulu, ya.');
         }
 
         // Catatan di halaman terakhir: dokumen yang tidak ikut masuk, supaya tidak dikira hilang.

@@ -86,7 +86,7 @@ class UnduhMassalController extends Controller
         $terpilih = collect($data['keys'])->unique()->filter(fn($k) => $peta->has($k))->values();
 
         if ($terpilih->isEmpty()) {
-            return back()->with('error', 'Dokumen yang dipilih tidak ditemukan atau tidak bisa diakses.');
+            return back()->with('error', 'Dokumen yang kamu pilih nggak ketemu atau nggak bisa diakses.');
         }
 
         $tmp = tempnam(sys_get_temp_dir(), 'unduh');

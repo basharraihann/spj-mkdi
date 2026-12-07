@@ -113,9 +113,7 @@
                 <div class="flex items-start justify-between gap-4 flex-wrap">
                     <div class="min-w-0">
                         <h3 class="text-lg font-bold text-gray-800">Agenda</h3>
-                        <p class="text-sm text-gray-400">Kelola seluruh agenda perjalanan dinas beserta rincian biaya
-                            dan
-                            kelengkapan dokumennya.</p>
+                        <p class="text-sm text-gray-400">Semua agenda perjalanan dinas ada di sini, lengkap dengan rincian biaya dan dokumennya.</p>
                     </div>
                     <span
                         class="text-xs font-semibold text-gray-400 bg-gray-50 border border-gray-100 rounded-full px-3 py-1.5">
@@ -174,12 +172,8 @@
                     <div class="hidden sm:block flex-1"></div>
 
                     <a href="{{ route('agendas.create') }}"
-                        class="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-lg text-sm shadow-md shadow-blue-600/20 transition">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
-                            stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                        </svg>
-                        Agenda Baru
+                        class="inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-blue-700 bg-blue-700 px-4 text-sm font-medium text-white no-underline transition-colors hover:border-blue-800 hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-1 sm:w-auto">
+                        <span class="inline-flex items-center justify-center gap-1.5"><svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span>Agenda Baru</span></span>
                     </a>
                 </div>
 
@@ -299,14 +293,8 @@
                                     {{-- js-no-toggle: klik di dalam sel ini TIDAK memicu buka/tutup baris --}}
                                     <td class="px-2 py-3 js-no-toggle">
                                         <div class="flex flex-col items-center justify-center gap-1.5">
-                                            <a href="{{ route('agendas.show', $agenda) }}" title="Lihat"
-                                                class="inline-flex items-center justify-center w-full px-2 py-2 lg:py-1 rounded-md text-[11px] font-semibold border border-blue-500 text-blue-600 bg-white hover:bg-blue-50 transition">
-                                                Lihat
-                                            </a>
-                                            <x-delete-button :action="route('agendas.destroy', $agenda)" :label="'agenda ini'" :id="'agenda-' . $agenda->id"
-                                                class="inline-flex items-center justify-center w-full px-2 py-2 lg:py-1 rounded-md text-[11px] font-semibold border border-red-400 text-red-500 bg-white hover:bg-red-50 transition">
-                                                Hapus
-                                            </x-delete-button>
+                                            <x-tombol-aksi jenis="lihat" :href="route('agendas.show', $agenda)" class="w-full" />
+                                            <x-delete-button :action="route('agendas.destroy', $agenda)" :label="'agenda ini'" :id="'agenda-' . $agenda->id" class="w-full" />
                                         </div>
                                     </td>
                                 </tr>
@@ -405,7 +393,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round"
                                     d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                             </svg>
-                            <span>Belum ada agenda yang cocok.</span>
+                            <span>Belum ada agenda yang cocok. Coba ubah filternya, ya.</span>
                         </div>
                     </div>
                 </div>

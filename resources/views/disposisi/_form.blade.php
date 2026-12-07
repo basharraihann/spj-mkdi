@@ -1,7 +1,6 @@
 {{-- Form bersama untuk input & ubah surat. Mode ubah aktif kalau $surat terisi. --}}
 
-{{-- Pemilih tanggal berbahasa Indonesia (flatpickr). Kalau CDN gagal dimuat, input tanggal bawaan browser tetap jalan. --}}
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+{{-- Pemilih tanggal: otomatis dari resources/js/tanggal.js (berlaku untuk semua input type="date"). --}}
 
 @php
     $surat = $surat ?? null;
@@ -21,9 +20,6 @@
     $bantu = 'mt-1.5 text-xs text-slate-500';
     $galat = 'mt-1.5 text-xs text-red-600';
     $wajib = '<span class="text-red-500" aria-hidden="true">*</span>';
-
-    // Ikon kalender di kanan input tanggal (muncul setelah pemilih tanggal aktif)
-    $ikonKalender = '<svg class="ikon-tgl hidden pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
 
     // Jenis dokumen: "undangan masuk" disembunyikan (cukup 3 pilihan).
     // Lebih bersih kalau dihapus langsung dari konstanta JENIS di controller, lalu baris reject() ini dibuang.
@@ -69,7 +65,7 @@
             <div class="flex items-start gap-3">
                 <svg class="mt-0.5 h-5 w-5 flex-none text-red-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
                 <div class="text-sm">
-                    <p class="font-medium text-red-800">Surat belum bisa disimpan. Perbaiki isian berikut:</p>
+                    <p class="font-medium text-red-800">Suratnya belum bisa disimpan. Cek lagi isian ini, ya:</p>
                     <ul class="mt-1.5 list-disc space-y-0.5 pl-5 text-red-700">
                         @foreach (collect($errors->all())->unique()->take(6) as $pesan)
                             <li>{{ $pesan }}</li>
@@ -79,6 +75,10 @@
             </div>
         </div>
     @endif
+
+    @unless ($edit)
+        @include('disposisi._baca-undangan')
+    @endunless
 
     <form method="POST" action="{{ $edit ? route('disposisi.update', $surat) : route('disposisi.store') }}" novalidate
         x-data="{ jenis: @js($jenisAwal), sifat: @js($sifatAwal), kirim: false }"
@@ -147,8 +147,7 @@
                                 <label for="tanggal_surat" class="{{ $lbl }}">Tanggal surat</label>
                                 <div class="relative">
                                     <input id="tanggal_surat" type="date" name="tanggal_surat" value="{{ $tgl('tanggal_surat') }}"
-                                        class="{{ $kelas('tanggal_surat') }} tgl-id pr-10">
-                                    {!! $ikonKalender !!}
+                                        class="{{ $kelas('tanggal_surat') }}">
                                 </div>
                                 @error('tanggal_surat') <p class="{{ $galat }}">{{ $message }}</p> @enderror
                             </div>
@@ -157,8 +156,7 @@
                                 <div class="relative">
                                     <input id="tanggal_terima" type="date" name="tanggal_terima" required
                                         value="{{ $tgl('tanggal_terima', now()->toDateString()) }}"
-                                        class="{{ $kelas('tanggal_terima') }} tgl-id pr-10">
-                                    {!! $ikonKalender !!}
+                                        class="{{ $kelas('tanggal_terima') }}">
                                 </div>
                                 @error('tanggal_terima') <p class="{{ $galat }}">{{ $message }}</p> @enderror
                             </div>
@@ -178,7 +176,7 @@
                                 @endforeach
                             </select>
                             <p x-show="sifat === 'rahasia'" x-cloak class="{{ $bantu }}">
-                                Surat rahasia tidak dikirim ke Google Calendar staf unit.
+                                Surat rahasia nggak dikirim ke Google Calendar staf unit.
                             </p>
                             @error('sifat') <p class="{{ $galat }}">{{ $message }}</p> @enderror
                         </div>
@@ -201,21 +199,20 @@
                             <label for="isi_ringkas" class="{{ $lbl }}">Isi surat atau agenda</label>
                             <textarea id="isi_ringkas" name="isi_ringkas" rows="4"
                                 class="{{ $kelas('isi_ringkas') }}">{{ $nilai('isi_ringkas') }}</textarea>
-                            <p class="{{ $bantu }}">Ringkasan ini tampil di email undangan.</p>
+                            <p class="{{ $bantu }}">Ringkasan ini nanti tampil di email undangan.</p>
                             @error('isi_ringkas') <p class="{{ $galat }}">{{ $message }}</p> @enderror
                         </div>
 
                         <div>
                             <label for="link_berkas" class="{{ $lbl }}">Link PDF surat</label>
                             @if ($edit && $surat->file_path)
-                                <p class="mb-2 text-xs text-slate-500">Surat ini masih punya file hasil upload lama:
-                                    <a href="{{ route('disposisi.berkas', $surat) }}" target="_blank" class="text-blue-600 hover:underline">{{ $surat->file_name ?: 'Lihat berkas' }}</a>.
-                                    Isi link di bawah kalau ingin menggantinya dengan link PDF.
+                                <p class="mb-2 text-xs text-slate-500">Surat ini masih pakai file upload lama:
+                                    <a href="{{ route('disposisi.berkas', $surat) }}" target="_blank" class="text-blue-600 hover:underline">{{ $surat->file_name ?: 'Lihat berkas' }}</a>. Mau ganti ke link PDF? Isi link di bawah aja.
                                 </p>
                             @endif
                             <input id="link_berkas" type="url" name="link_berkas" value="{{ $nilai('link_berkas') }}"
                                 class="{{ $kelas('link_berkas') }}" placeholder="https://drive.google.com/file/d/...">
-                            <p class="{{ $bantu }}">Dari Google Drive atau OneDrive, tampil di event kalender. Pastikan akses file sudah dibagikan ke penerima disposisi dan staf unit.</p>
+                            <p class="{{ $bantu }}">Link dari Google Drive atau OneDrive, nanti tampil di event kalender. Jangan lupa bagikan aksesnya ke penerima disposisi dan staf unit, ya.</p>
                             @error('link_berkas') <p class="{{ $galat }}">{{ $message }}</p> @enderror
                         </div>
                     </div>
@@ -227,7 +224,7 @@
                         <span class="grid h-7 w-7 place-items-center rounded-full bg-blue-600 text-xs font-semibold text-white">2</span>
                         <div class="flex-1">
                             <h3 id="judul-jadwal" class="text-base font-semibold text-slate-900">Jadwal kegiatan</h3>
-                            <p class="text-xs text-slate-500">Isi kalau surat berisi undangan atau acara.</p>
+                            <p class="text-xs text-slate-500">Isi kalau suratnya berupa undangan atau acara.</p>
                         </div>
                         <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">Opsional</span>
                     </header>
@@ -237,12 +234,10 @@
                         <div class="flex gap-3 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900">
                             <svg class="h-5 w-5 flex-none text-blue-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
                             <p x-show="jenis === 'surat_masuk'">
-                                Surat masuk yang punya jadwal otomatis masuk ke Google Calendar semua staf di unit Anda, kecuali sifat rahasia.
-                                Disposisi juga tampil di Kalender Disposisi pada tanggal kegiatan.
+                                Surat masuk yang ada jadwalnya otomatis masuk ke Google Calendar semua staf di unit kamu (kecuali yang rahasia). Disposisinya juga muncul di Kalender Disposisi pada tanggal kegiatan.
                             </p>
                             <p x-show="jenis !== 'surat_masuk'" x-cloak>
-                                Jenis dokumen ini hanya didisposisikan ke Eselon II. Disposisi tampil di Kalender Disposisi pada tanggal kegiatan.
-                                Kalau tanggal kosong, kalender memakai batas waktu.
+                                Jenis dokumen ini cuma didisposisikan ke Eselon II. Disposisinya muncul di Kalender Disposisi pada tanggal kegiatan. Kalau tanggalnya kosong, kalender pakai batas waktu.
                             </p>
                         </div>
 
@@ -251,8 +246,7 @@
                                 <label for="tanggal_kegiatan" class="{{ $lbl }}">Tanggal kegiatan (mulai)</label>
                                 <div class="relative">
                                     <input id="tanggal_kegiatan" type="date" name="tanggal_kegiatan" value="{{ $tgl('tanggal_kegiatan') }}"
-                                        class="{{ $kelas('tanggal_kegiatan') }} tgl-id pr-10">
-                                    {!! $ikonKalender !!}
+                                        class="{{ $kelas('tanggal_kegiatan') }}">
                                 </div>
                                 @error('tanggal_kegiatan') <p class="{{ $galat }}">{{ $message }}</p> @enderror
                             </div>
@@ -261,10 +255,9 @@
                                 <div class="relative">
                                     <input id="tanggal_selesai" type="date" name="tanggal_selesai" value="{{ $tgl('tanggal_selesai') }}"
                                         min="{{ $tgl('tanggal_kegiatan') }}"
-                                        class="{{ $kelas('tanggal_selesai') }} tgl-id pr-10">
-                                    {!! $ikonKalender !!}
+                                        class="{{ $kelas('tanggal_selesai') }}">
                                 </div>
-                                <p class="{{ $bantu }}">Kosongkan kalau kegiatan hanya satu hari. Jam di bawah berlaku untuk setiap harinya.</p>
+                                <p class="{{ $bantu }}">Kegiatannya cuma sehari? Kosongkan aja. Jam di bawah berlaku untuk tiap harinya.</p>
                                 @error('tanggal_selesai') <p class="{{ $galat }}">{{ $message }}</p> @enderror
                             </div>
                             <div class="sm:col-span-2">
@@ -298,7 +291,7 @@
                                     </select>
                                 </div>
                             </div>
-                            <p class="{{ $bantu }}">Jam selesai terisi otomatis satu jam setelah jam mulai.</p>
+                            <p class="{{ $bantu }}">Jam selesai otomatis terisi sejam setelah jam mulai.</p>
                             @error('waktu_mulai') <p class="{{ $galat }}">{{ $message }}</p> @enderror
                             @error('waktu_selesai') <p class="{{ $galat }}">{{ $message }}</p> @enderror
                         </div>
@@ -307,7 +300,7 @@
                             <label for="link_daring" class="{{ $lbl }}">Link daring</label>
                             <input id="link_daring" type="url" name="link_daring" value="{{ $nilai('link_daring') }}"
                                 class="{{ $kelas('link_daring') }}" placeholder="https://zoom.us/j/... atau https://meet.google.com/...">
-                            <p class="{{ $bantu }}">Isi kalau kegiatan diadakan lewat Zoom atau Meet.</p>
+                            <p class="{{ $bantu }}">Isi kalau kegiatannya lewat Zoom atau Meet.</p>
                             @error('link_daring') <p class="{{ $galat }}">{{ $message }}</p> @enderror
                         </div>
                     </div>
@@ -332,9 +325,7 @@
                     <div class="space-y-5 p-6">
                         @if ($edit)
                             <div class="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900">
-                                Kalau jadwal, tempat, atau link diubah, event Google Calendar penerima dan staf unit diperbarui otomatis.
-                                Kalau tanggal kegiatan dikosongkan, jenis diganti bukan Surat Masuk, atau sifat jadi Rahasia,
-                                event unit dibatalkan dan staf menerima email pembatalan dari Google.
+                                Kalau jadwal, tempat, atau link kamu ubah, event Google Calendar penerima dan staf unit ikut diperbarui otomatis. Kalau tanggal kegiatan dikosongkan, jenisnya bukan Surat Masuk lagi, atau sifatnya jadi Rahasia, event unit dibatalkan dan staf dapat email pembatalan dari Google.
                             </div>
                         @else
                             {{-- Pilih penerima lewat kartu berfoto profil bulat. Klik untuk memilih, klik lagi untuk membatalkan. --}}
@@ -343,7 +334,7 @@
 
                                 @if ($es2->isEmpty())
                                     <p class="rounded-lg border border-dashed border-slate-300 px-4 py-3 text-sm text-slate-500">
-                                        Belum ada user berperan Eselon II.
+                                        Belum ada user dengan peran Eselon II nih.
                                     </p>
                                 @else
                                     <div class="-m-1 max-h-80 space-y-2 overflow-y-auto p-1">
@@ -368,7 +359,7 @@
                                             </label>
                                         @endforeach
                                     </div>
-                                    <p class="{{ $bantu }}">Klik kartu untuk memilih, klik lagi untuk membatalkan.</p>
+                                    <p class="{{ $bantu }}">Klik kartu buat memilih, klik lagi buat batal.</p>
                                 @endif
 
                                 @error('kepada') <p class="{{ $galat }}">{{ $message }}</p> @enderror
@@ -379,10 +370,9 @@
                                 <label for="batas_waktu" class="{{ $lbl }}">Batas waktu</label>
                                 <div class="relative">
                                     <input id="batas_waktu" type="date" name="batas_waktu" value="{{ old('batas_waktu') }}"
-                                        class="{{ $kelas('batas_waktu') }} tgl-id pr-10">
-                                    {!! $ikonKalender !!}
+                                        class="{{ $kelas('batas_waktu') }}">
                                 </div>
-                                <p class="{{ $bantu }}">Isi kalau surat menyebut batas waktu.</p>
+                                <p class="{{ $bantu }}">Isi kalau suratnya menyebut batas waktu.</p>
                                 @error('batas_waktu') <p class="{{ $galat }}">{{ $message }}</p> @enderror
                             </div>
 
@@ -413,27 +403,8 @@
     </form>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/id.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        // Tanggal tampil "Kamis, 26 November 2026", nilai yang dikirim ke server tetap Y-m-d
-        if (window.flatpickr && flatpickr.l10ns && flatpickr.l10ns.id) {
-            document.querySelectorAll('input.tgl-id').forEach(function (el) {
-                flatpickr(el, {
-                    locale: flatpickr.l10ns.id,
-                    dateFormat: 'Y-m-d',
-                    altInput: true,
-                    altFormat: 'l, j F Y',
-                    altInputClass: el.className + ' bg-white cursor-pointer',
-                    disableMobile: true
-                });
-            });
-            document.querySelectorAll('.ikon-tgl').forEach(function (ikon) {
-                ikon.classList.remove('hidden');
-            });
-        }
-
         // Pilih jam mulai -> jam selesai otomatis +1 jam (kalau belum diisi / lebih awal dari jam mulai)
         var mulai = document.getElementById('waktu_mulai');
         var selesai = document.getElementById('waktu_selesai');

@@ -109,7 +109,7 @@ Mau ubah form memo? Cukup ubah file ini.
                 </div>
                 <div>
                     <h3 class="text-sm font-semibold text-gray-800">Informasi Memo</h3>
-                    <p class="text-xs text-gray-400">Nomor, jenis, tanggal, dan uraian kegiatan</p>
+                    <p class="text-xs text-gray-400">Nomor, jenis, tanggal, dan uraian kegiatannya</p>
                 </div>
             </div>
 
@@ -258,8 +258,7 @@ Mau ubah form memo? Cukup ubah file ini.
                         <span>
                             <span class="block text-sm font-medium text-gray-700">Memo ini perlu nominatif</span>
                             <span class="block text-xs text-gray-400 mt-0.5">
-                                Kalau dicentang, memo baru bisa dikirim ke Keuangan setelah minimal satu nominatif
-                                dibuat.
+                                Kalau dicentang, memo baru bisa dikirim ke Keuangan setelah ada minimal satu nominatif.
                             </span>
                             @if ($kunciCentang)
                                 <span class="block text-xs text-amber-600 mt-1">
@@ -309,7 +308,7 @@ Mau ubah form memo? Cukup ubah file ini.
                                 </label>
                             </div>
                             <p class="text-xs text-gray-400 mt-2">
-                                Belum yakin? Biarkan kosong, nanti ditanya lagi setelah memo disimpan.
+                                Belum yakin? Kosongkan aja, nanti kami tanya lagi setelah memo disimpan.
                             </p>
                             @error('jenis_nominatif')
                                 <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
@@ -333,7 +332,7 @@ Mau ubah form memo? Cukup ubah file ini.
                 </div>
                 <div>
                     <h3 class="text-sm font-semibold text-gray-800">PIC &amp; Penanggung Jawab</h3>
-                    <p class="text-xs text-gray-400">Pegawai yang bertanggung jawab atas memo ini</p>
+                    <p class="text-xs text-gray-400">Siapa yang bertanggung jawab atas memo ini</p>
                 </div>
             </div>
 
@@ -481,7 +480,7 @@ Mau ubah form memo? Cukup ubah file ini.
                 </div>
                 <div>
                     <h3 class="text-sm font-semibold text-gray-800">Anggaran</h3>
-                    <p class="text-xs text-gray-400">MAK dan nominal yang diajukan</p>
+                    <p class="text-xs text-gray-400">MAK dan nominal yang mau diajukan</p>
                 </div>
             </div>
 
@@ -641,7 +640,7 @@ Mau ubah form memo? Cukup ubah file ini.
                         </div>
                     @else
                         <p class="text-xs text-amber-600 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2 mb-2">
-                            Belum ada master MAK — isi manual di bawah.
+                            Master MAK masih kosong, isi manual di bawah, ya.
                         </p>
                     @endif
 

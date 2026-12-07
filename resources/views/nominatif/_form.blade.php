@@ -130,8 +130,7 @@ Preview: @include('nominatif._preview-honor') dipasang di kolom kanan, di dalam 
                         &mdash; {{ $memo->uraian_kegiatan }}
                     @endif
                     @unless ($isEdit)
-                        <span class="block text-blue-600/80 mt-0.5">Isian di bawah terisi otomatis dari memo, boleh
-                            diubah.</span>
+                        <span class="block text-blue-600/80 mt-0.5">Isian di bawah otomatis terisi dari memo. Boleh kamu ubah kok.</span>
                     @endunless
                 </p>
             </div>
@@ -165,8 +164,7 @@ Preview: @include('nominatif._preview-honor') dipasang di kolom kanan, di dalam 
                             </div>
                             <div>
                                 <h3 class="text-sm font-semibold text-gray-800">Informasi Kegiatan</h3>
-                                <p class="text-xs text-gray-400">Uraian kegiatan, tanggal, dan lokasi yang tampil di
-                                    dokumen</p>
+                                <p class="text-xs text-gray-400">Uraian kegiatan, tanggal, dan lokasi yang bakal tampil di dokumen</p>
                             </div>
                         </div>
 
@@ -239,7 +237,7 @@ Preview: @include('nominatif._preview-honor') dipasang di kolom kanan, di dalam 
                             </div>
                             <div>
                                 <h3 class="text-sm font-semibold text-gray-800">Penandatangan</h3>
-                                <p class="text-xs text-gray-400">Pegawai yang menandatangani dokumen</p>
+                                <p class="text-xs text-gray-400">Siapa yang menandatangani dokumen</p>
                             </div>
                         </div>
 
@@ -339,8 +337,7 @@ Preview: @include('nominatif._preview-honor') dipasang di kolom kanan, di dalam 
                                             <span class="text-sm font-semibold text-gray-800 truncate"
                                                 x-text="row.nama || ('Narasumber ' + (i + 1))"></span>
                                         </div>
-                                        <button type="button" @click="removeRow(i)" x-show="rows.length > 1"
-                                            class="text-xs text-rose-500 hover:text-rose-700 font-medium px-2 py-1 rounded-lg hover:bg-rose-50 transition flex-shrink-0">Hapus</button>
+                                        <x-tombol-aksi jenis="hapus" x-on:click="removeRow(i)" x-show="rows.length > 1" />
                                     </div>
 
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -409,9 +406,7 @@ Preview: @include('nominatif._preview-honor') dipasang di kolom kanan, di dalam 
                                                 {{-- Saran tarif: klik untuk mengisi, atau tetap ketik sendiri --}}
                                                 <div x-show="open" x-cloak
                                                     class="absolute z-20 top-full left-0 mt-1 w-full sm:w-96 bg-white border border-gray-200 rounded-xl shadow-lg py-1 text-sm">
-                                                    <p class="px-3.5 pt-1.5 pb-1 text-[11px] text-gray-400">Tarif
-                                                        honorarium
-                                                        narasumber, atau ketik nominal sendiri</p>
+                                                    <p class="px-3.5 pt-1.5 pb-1 text-[11px] text-gray-400">Pilih tarif honorarium narasumber, atau ketik nominal sendiri</p>
                                                     <template x-for="t in tarif" :key="t.honor">
                                                         <button type="button" @mousedown.prevent
                                                             @click="row.honor = String(t.honor); open = false"

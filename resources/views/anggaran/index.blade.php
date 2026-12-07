@@ -114,45 +114,49 @@
 
     <div class="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
 
-        {{-- ===== Subjudul & aksi (judul sekarang ada di slot header) ===== --}}
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="min-w-0">
-                <p id="ang-meta" class="text-sm font-medium text-slate-600">Memuat data...</p>
-                <p id="ang-updated" class="mt-1 hidden text-xs text-slate-400">
-                    <span id="ang-updated-text"></span>
-                </p>
+        {{-- ===== Identitas laporan + kartu sumber data ===== --}}
+        <div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(380px,440px)]">
+            <div class="card relative overflow-hidden p-5 sm:p-6">
+                <div class="relative flex items-start gap-4">
+                    <div class="min-w-0">
+                        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Laporan Realisasi Anggaran</p>
+                        <h3 id="ang-meta" class="mt-1 text-lg font-bold leading-snug text-slate-900 sm:text-xl">Memuat data...</h3>
+                        <div id="ang-chips" class="mt-3 hidden flex-wrap items-center gap-2">
+                            <span class="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700">
+                                Periode <span id="ang-periode" class="font-semibold"></span>
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600">
+                                Di luar anggaran yang diblokir
+                            </span>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <div class="shrink-0">
-                <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" id="btn-source"
-                        class="inline-flex justify-center items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition shadow-sm">
-                        <svg class="w-4 h-4 text-slate-500" xmlns="http://www.w3.org/2000/svg" fill="none"
-                            viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" />
-                        </svg>
-                        Sumber data
-                    </button>
-
-                    <a id="btn-export" href="{{ route('anggaran.export') }}"
-                        class="inline-flex justify-center items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition shadow-sm">
-                        <svg class="w-4 h-4 text-slate-500" xmlns="http://www.w3.org/2000/svg" fill="none"
-                            viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                        </svg>
-                        Export Excel
-                    </a>
-
+            {{-- Kartu sumber data: asal data, waktu pembaruan, export dan upload --}}
+            <div class="card flex flex-col justify-between gap-4 p-5">
+                <div>
+                    <div class="min-w-0">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-sm font-semibold text-slate-800">Sumber Data</p>
+                            <button type="button" id="btn-source" class="rounded-md px-2 py-1 text-xs font-medium text-blue-700 transition-colors hover:bg-slate-100">
+                                Penjelasan
+                            </button>
+                        </div>
+                        <p class="text-xs text-slate-500">Laporan Ketersediaan Dana (FA Detail) dari aplikasi SAKTI</p>
+                        <dl id="ang-updated" class="mt-2.5 hidden grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+                            <dt class="text-slate-400">Diperbarui</dt>
+                            <dd class="flex items-center gap-1.5 font-semibold text-slate-700 tabular-nums"><span id="ang-updated-text"></span></dd>
+                            <dt class="text-slate-400">Nama file</dt>
+                            <dd id="ang-file" class="truncate text-slate-600"></dd>
+                        </dl>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+                    <x-tombol-aksi jenis="unduh" ukuran="md" id="btn-export" :href="route('anggaran.export')" class="flex-1">Export Excel</x-tombol-aksi>
                     @if ($canUpload)
                         <a href="{{ route('anggaran.upload') }}"
-                            class="inline-flex justify-center items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 shrink-0 transition shadow-sm">
-                            <svg class="w-4 h-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none"
-                                viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
-                            </svg>
+                            class="inline-flex h-9 flex-1 items-center justify-center whitespace-nowrap rounded-md border border-blue-700 bg-blue-700 px-4 text-sm font-medium text-white no-underline transition-colors hover:border-blue-800 hover:bg-blue-800">
                             Upload / Perbarui Data
                         </a>
                     @endif
@@ -166,144 +170,170 @@
 
         <div id="ang-body" class="hidden space-y-6">
 
-            {{-- ===== Ringkasan ===== --}}
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="card flex items-center gap-4 p-5">
-                    <span
-                        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-100"><svg
-                            class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                            stroke-width="1.5" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75m16.5 0c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" />
-                        </svg></span>
-                    <div class="min-w-0">
-                        <p class="text-xs text-slate-500">Total Anggaran (Pagu)</p>
-                        <p id="s-pagu" class="mt-1 break-words font-bold text-slate-900 tabular-nums"
-                            style="font-size:clamp(15px,1.3vw,18px)">-</p>
-                    </div>
-                </div>
-                <div class="card flex items-center gap-4 p-5">
-                    <span
-                        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-100"><svg
-                            class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                            stroke-width="1.5" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M2.25 18 9 11.25l4.306 4.306a11.95 11.95 0 0 1 5.814-5.518l2.74-1.22m0 0-5.94-2.281m5.94 2.28-2.28 5.941" />
-                        </svg></span>
-                    <div class="min-w-0">
-                        <p class="text-xs text-slate-500">Sudah Terpakai (Realisasi)</p>
-                        <p id="s-real" class="mt-1 break-words font-bold text-slate-900 tabular-nums"
-                            style="font-size:clamp(15px,1.3vw,18px)">-</p>
-                    </div>
-                </div>
-                <div class="card flex items-center gap-4 p-5">
-                    <span
-                        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-100"><svg
-                            class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                            stroke-width="1.5" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M21 12a2.25 2.25 0 0 0-2.25-2.25H15a3 3 0 1 1-6 0H5.25A2.25 2.25 0 0 0 3 12m18 0v6a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 9m18 0V6a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 6v3" />
-                        </svg></span>
-                    <div class="min-w-0">
-                        <p class="text-xs text-slate-500">Sisa Anggaran</p>
-                        <p id="s-sisa" class="mt-1 break-words font-bold text-slate-900 tabular-nums"
-                            style="font-size:clamp(15px,1.3vw,18px)">-</p>
-                    </div>
-                </div>
-                <div class="card flex items-center gap-4 p-5">
-                    <span
-                        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-100"><svg
-                            class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                            stroke-width="1.5" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M9 14.25l6-6m4.5-3.493V21.75l-3.75-1.5-3.75 1.5-3.75-1.5-3.75 1.5V4.757c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0c1.1.128 1.907 1.077 1.907 2.185ZM9.75 9h.008v.008H9.75V9Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm4.125 4.5h.008v.008h-.008V13.5Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
-                        </svg></span>
-                    <div class="min-w-0 flex-1">
-                        <p class="text-xs text-slate-500">Penyerapan (% Terpakai)</p>
-                        <p id="s-pct" class="mt-1 text-lg font-bold text-slate-900 tabular-nums">-</p>
-                        <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                            <div id="s-bar" class="h-full rounded-full bg-blue-600 transition-all" style="width:0%">
-                            </div>
+            {{-- ===== Filter Unit Kerja (sebelum grafik: semua angka di bawahnya mengikuti pilihan ini) ===== --}}
+            <div class="card p-5">
+                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <div>
+                            <p class="text-sm font-semibold text-slate-800">Unit Kerja <span id="unit-count" class="font-normal text-slate-400"></span></p>
+                            <p class="text-xs text-slate-400">Ringkasan, grafik, dan tabel di bawah mengikuti unit yang dipilih. Kosong = semua unit.</p>
                         </div>
+                    </div>
+                    <div class="inline-flex items-center rounded-md border border-slate-200 bg-white p-0.5">
+                        <button type="button" id="btn-unit-all"
+                            class="rounded px-3 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900">Pilih semua</button>
+                        <button type="button" id="btn-unit-none"
+                            class="rounded px-3 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900">Kosongkan</button>
+                    </div>
+                </div>
+                <div id="unit-checks" class="space-y-2"></div>
+            </div>
+
+            {{-- ===== Ringkasan ===== --}}
+            @php
+                $kpiKartu = 'card p-5';
+                $kpiAngka = 'mt-1 break-words text-[clamp(16px,1.4vw,20px)] font-semibold tabular-nums text-slate-900';
+            @endphp
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div class="{{ $kpiKartu }}">
+                    <div class="min-w-0">
+                        <p class="flex items-center gap-1.5 text-xs text-slate-500"><span class="h-2 w-2 rounded-full bg-slate-400"></span>Total Anggaran (Pagu)</p>
+                        <p id="s-pagu" class="{{ $kpiAngka }}">-</p>
+                        <p id="s-scope" class="mt-0.5 truncate text-[11px] text-slate-400">Semua unit</p>
+                    </div>
+                </div>
+                <div class="{{ $kpiKartu }}">
+                    <div class="min-w-0">
+                        <p class="flex items-center gap-1.5 text-xs text-slate-500"><span class="h-2 w-2 rounded-full bg-indigo-500"></span>Sudah Terpakai (Realisasi)</p>
+                        <p id="s-real" class="{{ $kpiAngka }}">-</p>
+                        <div class="mt-1.5 flex items-center gap-2">
+                            <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                                <div id="s-bar" class="h-full w-0 rounded-full bg-indigo-500 transition-all duration-500"></div>
+                            </div>
+                            <span id="s-pct" class="text-[11px] font-semibold tabular-nums text-slate-700">-</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="{{ $kpiKartu }}">
+                    <div class="min-w-0">
+                        <p class="flex items-center gap-1.5 text-xs text-slate-500"><span class="h-2 w-2 rounded-full bg-slate-300"></span>Sisa Anggaran</p>
+                        <p id="s-sisa" class="{{ $kpiAngka }}">-</p>
+                        <p class="mt-0.5 text-[11px] text-slate-400">Outstanding memo <span id="s-out" class="font-semibold text-slate-700 tabular-nums">-</span></p>
+                    </div>
+                </div>
+                <div class="{{ $kpiKartu }}">
+                    <div class="min-w-0">
+                        <p class="flex items-center gap-1.5 text-xs text-slate-500"><span class="h-2 w-2 rounded-full bg-teal-500"></span>Sisa Efektif</p>
+                        <p id="s-ef" class="{{ $kpiAngka }} !text-teal-700">-</p>
+                        <p class="mt-0.5 text-[11px] text-slate-400">Masih bisa kamu pakai untuk memo baru</p>
                     </div>
                 </div>
             </div>
 
-            {{-- ===== Grafik ===== --}}
-            <div class="card p-5 space-y-6">
-                <div>
-                    <h3 class="text-base font-semibold text-slate-800">Grafik Anggaran</h3>
-                    <p class="text-xs text-slate-400">Mengikuti filter Kegiatan sampai Akun dan kolom pencarian. Grafik
-                        per unit selalu menampilkan semua unit supaya bisa dibandingkan. Klik batang unit untuk memilih
-                        unit (klik lagi untuk melepas), klik batang akun untuk memfilter akun. M = miliar, jt = juta.
-                    </p>
-                </div>
+            {{-- ===== Grafik: 4 kartu, 2 x 2 ===== --}}
+            @php
+                $chKartu = 'card relative flex flex-col overflow-hidden p-5';
+                $chKepala = 'mb-3 flex flex-wrap items-start justify-between gap-3';
+                $chJudul = 'text-[15px] font-semibold text-slate-800';
+                $chSub = 'text-xs text-slate-400';
+                $chToggle = 'rounded px-3 py-1 text-xs font-medium transition-colors';
+            @endphp
+            <div id="ch-scope-bar" class="hidden flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-700">
+                <span>Grafik menampilkan <b id="ch-scope-text" class="font-semibold"></b></span>
+                <button type="button" id="ch-scope-clear" class="ml-auto rounded-md border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-700 transition-colors hover:bg-slate-100">Tampilkan semua</button>
+            </div>
+            <div class="grid grid-cols-1 gap-5 xl:grid-cols-2">
 
-                <div>
-                    <p class="mb-2 text-sm font-medium text-slate-700">Realisasi Seluruh Unit</p>
-                    <div class="relative h-24"><canvas id="ch-total"></canvas></div>
-                </div>
-
-                <div class="grid grid-cols-1 gap-10">
-                    <div>
-                        <div class="mb-2 flex flex-wrap items-center gap-3">
-                            <div class="inline-flex items-center rounded-xl bg-slate-100 p-0.5"
-                                title="Biro dan Inspektorat">
-                                <button type="button" data-chgroup="1"
-                                    class="rounded-[10px] px-3 py-1 text-xs font-medium transition">Gabung</button>
-                                <button type="button" data-chgroup="0"
-                                    class="rounded-[10px] px-3 py-1 text-xs font-medium transition">Pisah</button>
-                            </div>
-                            <p class="text-sm font-medium text-slate-700">Pagu dan Realisasi per Unit Kerja</p>
-                        </div>
-                        <div id="ch-unit-wrap" class="relative h-72"><canvas id="ch-unit"></canvas></div>
-                    </div>
-                    <div>
-                        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-                            <p class="text-sm font-medium text-slate-700">Komposisi Pagu per Unit Kerja <span
-                                    class="font-normal text-slate-400">· batang atas = pagu</span></p>
-                            <div class="inline-flex items-center rounded-xl bg-slate-100 p-0.5">
-                                <button type="button" data-chmode="rp"
-                                    class="rounded-[10px] px-3 py-1 text-xs font-medium transition">Nominal</button>
-                                <button type="button" data-chmode="pct"
-                                    class="rounded-[10px] px-3 py-1 text-xs font-medium transition">Persen</button>
+                {{-- 1) Realisasi: mengikuti unit yang dipilih --}}
+                <div class="{{ $chKartu }}">
+                                        <div class="{{ $chKepala }} relative">
+                        <div class="flex items-center gap-3">
+                            <div>
+                                <p id="ch-total-title" class="{{ $chJudul }}">Realisasi Seluruh Unit</p>
+                                <p class="{{ $chSub }}">Seberapa banyak pagu yang sudah terpakai. Klik nama unit buat lihat unit itu aja.</p>
                             </div>
                         </div>
-                        <div id="ch-stack-wrap" class="relative h-72"><canvas id="ch-stack"></canvas></div>
+                    </div>
+                    <div id="ch-total-units" class="relative mb-2 flex flex-wrap gap-1.5"></div>
+                    <div class="relative grid flex-1 grid-cols-1 items-center gap-5 md:grid-cols-[minmax(0,260px)_minmax(0,1fr)]">
+                        <div class="relative mx-auto h-40 w-full max-w-[260px]"><canvas id="ch-total"></canvas></div>
+                        <div class="space-y-3">
+                            <div class="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                                <div id="t-seg-real" class="h-full w-0 bg-indigo-500 transition-all duration-700"></div>
+                                <div id="t-seg-out" class="h-full w-0 border-l-2 border-white bg-amber-400 transition-all duration-700"></div>
+                                <div id="t-seg-ef" class="h-full w-0 border-l-2 border-white bg-teal-400 transition-all duration-700"></div>
+                            </div>
+                            <ul class="space-y-1.5 text-xs">
+                                @foreach ([['t-real', 'Realisasi', 'bg-indigo-500'], ['t-out', 'Outstanding memo', 'bg-amber-400'], ['t-ef', 'Sisa efektif', 'bg-teal-400']] as [$tid, $tlbl, $tdot])
+                                    <li class="flex items-center justify-between gap-3">
+                                        <span class="flex items-center gap-2 text-slate-500"><span class="h-2.5 w-2.5 rounded-sm {{ $tdot }}"></span>{{ $tlbl }}</span>
+                                        <span class="tabular-nums"><b id="{{ $tid }}" class="font-semibold text-slate-800">-</b> <span id="{{ $tid }}-pct" class="text-slate-400"></span></span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
                     </div>
                 </div>
 
-                <div>
-                    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <p class="text-sm font-medium text-slate-700">10 Akun Teratas</p>
-                            <p class="text-xs text-slate-400">Bagian ini juga mengikuti filter Unit Kerja.</p>
+                {{-- 2) Pagu dan realisasi per unit: klik unit = semua grafik ikut unit itu --}}
+                <div class="{{ $chKartu }}">
+                    <div class="{{ $chKepala }}">
+                        <div class="flex items-center gap-3">
+                            <div>
+                                <p class="{{ $chJudul }}">Pagu dan Realisasi per Unit Kerja</p>
+                                <p class="{{ $chSub }}">Klik batang unit buat fokus ke unit itu, klik lagi buat balik</p>
+                            </div>
+                        </div>
+                        <div class="inline-flex items-center rounded-md border border-slate-200 bg-white p-0.5" title="Biro dan Inspektorat">
+                            <button type="button" data-chgroup="1" class="{{ $chToggle }}">Gabung</button>
+                            <button type="button" data-chgroup="0" class="{{ $chToggle }}">Pisah</button>
+                        </div>
+                    </div>
+                    <div id="ch-unit-wrap" class="relative h-72"><canvas id="ch-unit"></canvas></div>
+                </div>
+
+                {{-- 3) BARU: komposisi pagu per jenis belanja + penyerapannya --}}
+                <div class="{{ $chKartu }}">
+                    <div class="{{ $chKepala }}">
+                        <div class="flex items-center gap-3">
+                            <div>
+                                <p class="{{ $chJudul }}">Jenis Belanja</p>
+                                <p class="{{ $chSub }}">Porsi pagu dan penyerapan per jenis belanja (dari kode akun). Klik untuk menyaring tabel.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid flex-1 grid-cols-1 items-center gap-4 sm:grid-cols-[minmax(0,200px)_minmax(0,1fr)]">
+                        <div class="relative mx-auto h-48 w-full max-w-[200px]"><canvas id="ch-jenis"></canvas></div>
+                        <ul id="ch-jenis-list" class="space-y-1"></ul>
+                    </div>
+                </div>
+
+                {{-- 4) 10 akun teratas --}}
+                <div class="{{ $chKartu }}">
+                    <div class="{{ $chKepala }}">
+                        <div class="flex items-center gap-3">
+                            <div>
+                                <p class="{{ $chJudul }}">10 Akun Teratas</p>
+                                <p class="{{ $chSub }}">Klik batang akun buat menyaring tabel</p>
+                            </div>
                         </div>
                         <select id="ch-akun-metric"
-                            class="rounded-lg border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-xs text-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none">
+                            class="rounded-lg border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-xs text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
                             <option value="efektif">Sisa Efektif terbesar</option>
                             <option value="out">Outstanding terbesar</option>
                         </select>
                     </div>
-                    <div class="relative h-[360px]"><canvas id="ch-akun"></canvas></div>
+                    <div class="relative h-72"><canvas id="ch-akun"></canvas></div>
                 </div>
             </div>
 
-            {{-- ===== Filter ===== --}}
+            {{-- ===== Filter rincian (untuk tabel; grafik juga ikut) ===== --}}
             <div class="card p-5 space-y-4">
-                <div class="border-b border-slate-100 pb-4">
-                    <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                        <label class="text-sm font-semibold text-slate-800">Unit Kerja <span id="unit-count"
-                                class="font-normal text-slate-400"></span></label>
-                        <div class="inline-flex items-center rounded-xl bg-slate-100 p-0.5">
-                            <button type="button" id="btn-unit-all" style="background:#2563eb;color:#fff"
-                                class="rounded-[10px] px-3.5 py-1.5 text-xs font-medium shadow-sm transition hover:opacity-90">Pilih
-                                semua</button>
-                            <button type="button" id="btn-unit-none"
-                                class="rounded-[10px] px-3.5 py-1.5 text-xs font-medium text-slate-600 transition hover:text-slate-900">Kosongkan</button>
-                        </div>
+                <div class="flex items-center gap-2.5">
+                    <div>
+                        <p class="text-sm font-semibold text-slate-800">Cari dan Saring Rincian</p>
+                        <p class="text-xs text-slate-400">Saring tabel di bawah sesukamu, grafik di atas ikut menyesuaikan.</p>
                     </div>
-                    <div id="unit-checks" class="space-y-2"></div>
                 </div>
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
                     <div class="lg:col-span-3">
@@ -317,38 +347,28 @@
                             </svg>
                             <input type="text" id="ang-q" placeholder="mis. 524, CL.7458, ABB.001 atau konsumsi"
                                 autocomplete="off"
-                                class="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm text-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none bg-white">
+                                class="w-full rounded-md border border-slate-300 py-2.5 pl-9 pr-3 text-sm text-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none bg-white">
                         </div>
                     </div>
                     <div class="lg:col-span-3">
                         <label class="block text-xs text-slate-500 mb-1 font-medium">Akun</label>
                         <select id="f-akun"
-                            class="w-full truncate rounded-xl border border-slate-200 py-2.5 px-3 text-sm text-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none bg-white"></select>
+                            class="w-full truncate rounded-md border border-slate-300 py-2.5 px-3 text-sm text-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none bg-white"></select>
                     </div>
                     <div class="lg:col-span-3">
                         <label class="block text-xs text-slate-500 mb-1 font-medium">Kegiatan</label>
                         <select id="f-keg"
-                            class="w-full truncate rounded-xl border border-slate-200 py-2.5 px-3 text-sm text-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none bg-white"></select>
+                            class="w-full truncate rounded-md border border-slate-300 py-2.5 px-3 text-sm text-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none bg-white"></select>
                     </div>
                     <div class="lg:col-span-3 flex min-w-0 flex-wrap items-center gap-2">
                         <button type="button" id="btn-adv" aria-expanded="false"
-                            class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 transition">
-                            <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                                stroke-width="1.8" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 0 1-.659 1.591l-5.432 5.432a2.25 2.25 0 0 0-.659 1.591v2.927a2.25 2.25 0 0 1-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 0 0-.659-1.591L3.659 7.409A2.25 2.25 0 0 1 3 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0 1 12 3Z" />
-                            </svg>
+                            class="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50">
                             Filter lanjutan
                             <span id="adv-badge"
-                                class="hidden rounded-full bg-blue-600 px-1.5 text-[10px] font-semibold leading-4 text-white"></span>
+                                class="hidden rounded-full bg-blue-700 px-1.5 text-[10px] font-semibold leading-4 text-white"></span>
                         </button>
                         <button type="button" id="btn-reset"
-                            class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 transition"><svg
-                                class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                                stroke-width="1.8" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
-                            </svg>Reset</button>
+                            class="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-md border border-transparent px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900">Reset</button>
                     </div>
                 </div>
 
@@ -356,17 +376,17 @@
                     <div>
                         <label class="block text-xs text-slate-500 mb-1 font-medium">RO / SubOutput</label>
                         <select id="f-ro"
-                            class="w-full truncate rounded-xl border border-slate-200 py-2.5 px-3 text-sm text-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none bg-white"></select>
+                            class="w-full truncate rounded-md border border-slate-300 py-2.5 px-3 text-sm text-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none bg-white"></select>
                     </div>
                     <div>
                         <label class="block text-xs text-slate-500 mb-1 font-medium">Komponen</label>
                         <select id="f-komp"
-                            class="w-full truncate rounded-xl border border-slate-200 py-2.5 px-3 text-sm text-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none bg-white"></select>
+                            class="w-full truncate rounded-md border border-slate-300 py-2.5 px-3 text-sm text-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none bg-white"></select>
                     </div>
                     <div>
                         <label class="block text-xs text-slate-500 mb-1 font-medium">SubKomponen</label>
                         <select id="f-sub"
-                            class="w-full truncate rounded-xl border border-slate-200 py-2.5 px-3 text-sm text-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none bg-white"></select>
+                            class="w-full truncate rounded-md border border-slate-300 py-2.5 px-3 text-sm text-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none bg-white"></select>
                     </div>
                 </div>
 
@@ -376,8 +396,7 @@
             <div id="section-unit" class="hidden space-y-3">
                 <div>
                     <h3 class="text-base font-semibold text-slate-800">Anggaran per Unit Kerja</h3>
-                    <p id="unit-sub" class="text-xs text-slate-400">Kartu muncul untuk unit yang dicentang pada filter
-                        Unit Kerja di atas.</p>
+                    <p id="unit-sub" class="text-xs text-slate-400">Centang unit di filter Unit Kerja di atas, kartunya bakal muncul di sini.</p>
                 </div>
                 <div id="unit-cards"></div>
             </div>
@@ -390,21 +409,11 @@
                     </div>
                     <div class="flex flex-wrap items-center gap-2 shrink-0">
                         <button type="button" id="btn-expand"
-                            class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm hover:bg-slate-50 transition">
-                            <svg class="w-3.5 h-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                                stroke-width="2" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
-                            </svg>
+                            class="inline-flex h-8 items-center rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50">
                             Buka semua
                         </button>
                         <button type="button" id="btn-collapse"
-                            class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm hover:bg-slate-50 transition">
-                            <svg class="w-3.5 h-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                                stroke-width="2" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M9 9V4.5M9 9H4.5M9 9 3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5 5.25 5.25" />
-                            </svg>
+                            class="inline-flex h-8 items-center rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50">
                             Tutup semua
                         </button>
                         <label class="inline-flex items-center gap-2 text-xs text-slate-500">Level
@@ -432,7 +441,7 @@
                 Uraian mengambil sisa lebar dan satu-satunya kolom yang boleh membungkus. --}}
                 <div class="ang-scroll">
                     <table class="w-full text-[11.5px] leading-snug tabular-nums">
-                        <thead style="background:#2563eb" class="text-[11px] text-white sticky top-0 z-10">
+                        <thead class="sticky top-0 z-10 bg-blue-600 text-[11px] text-white">
                             <tr>
                                 <th class="text-left px-2 py-2 font-semibold">Kode</th>
                                 <th class="text-left px-2 py-2 font-semibold">Uraian</th>
@@ -449,8 +458,7 @@
                         </thead>
                         <tbody id="ang-tb"></tbody>
                     </table>
-                    <p id="ang-norow" class="hidden py-14 text-center text-sm text-slate-400">Tidak ada baris yang
-                        cocok. Ubah kata kunci atau reset filter.</p>
+                    <p id="ang-norow" class="hidden py-14 text-center text-sm text-slate-400">Nggak ada baris yang cocok. Coba kata kunci lain atau reset filternya, ya.</p>
                 </div>
 
                 <div
@@ -486,7 +494,7 @@
         <div class="relative w-full max-w-md rounded-2xl bg-white p-7 shadow-xl">
             <div class="flex justify-center">
                 <span
-                    class="flex h-16 w-16 items-center justify-center rounded-full border-2 border-sky-400 text-sky-500">
+                    class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-600">
                     <svg class="h-8 w-8" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
                         stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round"
@@ -507,7 +515,7 @@
             </ul>
             <div class="mt-6 flex justify-center">
                 <button type="button" id="btn-source-close"
-                    class="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700 transition">Mengerti</button>
+                    class="rounded-md bg-blue-700 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-800">Mengerti</button>
             </div>
         </div>
     </div>
@@ -530,8 +538,10 @@
             const pctTxt = (x) => x.toFixed(2).replace('.', ',') + '%';
             // Angka kartu ditampilkan penuh, tanpa pembulatan
             const short = (n) => 'Rp ' + rp(n);
-            // Satu warna biru yang sama (blue-600) untuk semua progress
-            const tone = () => '#2563eb';
+            // Palet grafik anggaran: lembut tapi tetap jelas (sudah dicek aman untuk buta warna).
+            //   Realisasi = indigo, Outstanding = amber, Sisa Efektif = teal, Pagu/Sisa = abu-abu.
+            const PALET = { real: '#6366f1', out: '#f59e0b', efektif: '#14b8a6', pagu: '#94a3b8', sisa: '#cbd5e1', jalur: '#e2e8f0' };
+            const tone = () => PALET.real;
 
             let items = [];
             let currentPage = 1;
@@ -770,7 +780,7 @@
                     const row = (val, kode, ur, semua) => {
                         const on = val === cur;
                         return `<li class="border-b border-slate-100 last:border-0"><button type="button" data-val="${esc(val)}" role="option" aria-selected="${on}"
-                style="display:grid;grid-template-columns:5rem minmax(0,1fr) 1rem;gap:.75rem;align-items:center;${on ? 'box-shadow:inset 3px 0 0 #2563eb' : ''}"
+                style="display:grid;grid-template-columns:5rem minmax(0,1fr) 1rem;gap:.75rem;align-items:center;${on ? 'box-shadow:inset 3px 0 0 #1d4ed8' : ''}"
                 class="w-full px-3 py-1.5 text-left text-xs leading-snug transition ${on ? 'bg-blue-50' : 'hover:bg-slate-50'}">
                 <span class="tabular-nums font-semibold ${on ? 'text-blue-700' : 'text-slate-900'}">${esc(kode)}</span>
                 <span class="break-words ${semua ? 'text-slate-500' : (on ? 'font-medium text-blue-800' : 'text-slate-700')}">${esc(ur)}</span>
@@ -780,7 +790,7 @@
                     box.querySelector('.cb-list').innerHTML =
                         (t ? '' : row('', 'Semua', 'Tampilkan semua, tanpa filter', true)) +
                         (shown.length ? shown.map((o) => row(o.kode, o.tampil, o.ur)).join('')
-                            : '<li class="px-3 py-4 text-center text-xs text-slate-400">Tidak ada yang cocok.</li>');
+                            : '<li class="px-3 py-4 text-center text-xs text-slate-400">Nggak ada yang cocok.</li>');
                     box.querySelector('.cb-count').textContent = t
                         ? shown.length + ' dari ' + list.length + ' item'
                         : list.length + ' item';
@@ -837,7 +847,7 @@
                 const units = orderUnits(new Set(items.map((i) => i.unit)));
                 const chip = (u) => {
                     const on = U.units.has(u);
-                    return `<label class="inline-flex cursor-pointer select-none items-center gap-2 rounded-lg border px-3 py-1 text-xs transition ${on ? 'border-blue-400 bg-blue-50 text-blue-700 font-medium' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'} ${u === BELUM && !on ? 'border-amber-200 text-amber-800' : ''}">
+                    return `<label class="inline-flex cursor-pointer select-none items-center gap-2 rounded-md border px-3 py-1 text-xs transition ${on ? 'border-blue-700 bg-blue-50 text-blue-800 font-medium' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'} ${u === BELUM && !on ? 'border-amber-200 text-amber-800' : ''}">
                         <input type="checkbox" value="${esc(u)}" ${on ? 'checked' : ''} class="h-3.5 w-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500">${esc(u)}</label>`;
                 };
                 const d = units.filter(isD), o = units.filter((u) => !isD(u));
@@ -907,20 +917,15 @@
                 return out;
             };
             const CHARTS = {};
-            let chMode = 'rp';   // 'rp' = nominal, 'pct' = persen terhadap pagu
             let chGroup = true;  // true = Biro + Inspektorat digabung jadi Sekretariat Kementerian
             const SEKRE = 'SETMENKO';
             const isBiro = (u) => /biro|inspektorat/i.test(u);
             const groupKey = (u) => isBiro(u) ? SEKRE : u;
 
-            // Warna per unit pada grafik "Pagu dan Realisasi per Unit Kerja". Unit yang belum terdaftar di sini abu-abu muda.
-            const UNIT_CLR = {
-                D1: '#ea580c', D2: '#ca8a04', D3: '#16a34a', D4: '#2563eb',
-                SETMENKO: '#7c3aed',
-                INSPEKTORAT: '#dc2626', 'BIRO HKS': '#0d9488', 'BIRO KBMN': '#db2777',
-                'BIRO MKDI': '#4f46e5', 'BIRO SDMO': '#78716c', 'BIRO UHM': '#9333ea',
-            };
-            const unitClr = (u) => UNIT_CLR[String(u).trim().toUpperCase()] || '#64748b';
+            // Warna batang pada grafik "Pagu dan Realisasi per Unit Kerja".
+            // Pagu = indigo muda, Realisasi = indigo. Unit "Belum dipetakan" abu-abu.
+            const WARNA_UTAMA = PALET.real;
+            const unitClr = (u) => u === BELUM ? '#94a3b8' : WARNA_UTAMA;
             // Urutan grafik: D1..D4, lalu kelompok Sekretariat (Inspektorat paling atas, lalu Biro), "Belum dipetakan" terakhir
             const chartRank = (u) => u === BELUM ? 9 : isD(u) ? 0 : /inspektorat/i.test(u) ? 2 : u === SEKRE ? 2 : isBiro(u) ? 3 : 4;
             const chartOrder = (arr) => [...arr].sort((a, b) => (chartRank(a) - chartRank(b)) || a.localeCompare(b, 'id', { numeric: true }));
@@ -958,14 +963,14 @@
                                 }
                                 const w = Math.abs(bar.x - bar.base);
                                 if (horiz && opt.stacked && ds.spill) {
-                                    (spill[i] = spill[i] || []).push({ txt: ds.label + ' ' + txt, color: ds.backgroundColor });
+                                    (spill[i] = spill[i] || []).push({ txt: ds.label + ' ' + txt, color: ds.labelColor || ds.backgroundColor });
                                     return;
                                 }
                                 if (horiz && w >= tw + 8) {
                                     ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
                                     ctx.fillText(txt, (bar.x + bar.base) / 2, bar.y);
                                 } else if (horiz && opt.stacked) {
-                                    (spill[i] = spill[i] || []).push({ txt: ds.label + ' ' + txt, color: ds.backgroundColor });
+                                    (spill[i] = spill[i] || []).push({ txt: ds.label + ' ' + txt, color: ds.labelColor || ds.backgroundColor });
                                 } else if (horiz) {
                                     ctx.fillStyle = '#334155'; ctx.textAlign = 'left';
                                     ctx.fillText(txt, bar.x + 6, bar.y);
@@ -1042,31 +1047,105 @@
                 },
             };
 
+            // Campur warna hex dengan putih (t = 0..1), untuk ujung gradasi yang lebih muda
+            const lighten = (hex, t) => {
+                const n = parseInt(hex.slice(1, 7), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+                const m = (x) => Math.round(x + (255 - x) * t).toString(16).padStart(2, '0');
+                return '#' + m(r) + m(g) + m(b);
+            };
+            // Teks di tengah grafik donat (gauge realisasi)
+            const centerText = {
+                id: 'centerText',
+                afterDraw(chart, args, opt) {
+                    if (!opt || !opt.text) return;
+                    const m = chart.getDatasetMeta(0), arc = m.data[0];
+                    if (!arc) return;
+                    const ctx = chart.ctx, fam = Chart.defaults.font.family || 'sans-serif';
+                    ctx.save();
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'alphabetic';
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = '700 ' + (opt.size || 26) + 'px ' + fam;
+                    ctx.fillText(opt.text, arc.x, arc.y - 20);
+                    if (opt.sub) {
+                        ctx.fillStyle = '#94a3b8';
+                        ctx.font = '600 11px ' + fam;
+                        ctx.fillText(opt.sub.toUpperCase(), arc.x, arc.y - 2);
+                    }
+                    ctx.restore();
+                },
+            };
+            // Teks di tengah donat penuh (grafik jenis belanja)
+            const centerDonut = {
+                id: 'centerDonut',
+                afterDraw(chart, args, opt) {
+                    if (!opt || !opt.text) return;
+                    const arc = chart.getDatasetMeta(0).data[0];
+                    if (!arc) return;
+                    const ctx = chart.ctx, fam = Chart.defaults.font.family || 'sans-serif';
+                    ctx.save();
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = '700 15px ' + fam;
+                    ctx.fillText(opt.text, arc.x, arc.y - 7);
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.font = '500 10px ' + fam;
+                    ctx.fillText(opt.sub || '', arc.x, arc.y + 11);
+                    ctx.restore();
+                },
+            };
+            const CH_SEEN = {};   // animasi hanya saat grafik pertama kali digambar
+
             function mkChart(id, cfg) {
                 if (CHARTS[id]) { CHARTS[id].destroy(); delete CHARTS[id]; }
                 const el = $(id);
                 if (!el) return;
-                cfg.options = Object.assign({ responsive: true, maintainAspectRatio: false, animation: false }, cfg.options);
+                const anim = CH_SEEN[id] ? false : { duration: 700, easing: 'easeOutQuart' };
+                CH_SEEN[id] = true;
+                cfg.options = Object.assign({ responsive: true, maintainAspectRatio: false, animation: anim }, cfg.options);
                 if (cfg.options.onClick && !cfg.options.onHover) {
                     cfg.options.onHover = (e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; };
                 }
-                cfg.plugins = [dimBars, valueLabels];
+                cfg.plugins = [dimBars, valueLabels, ...(cfg.plugins || [])];
                 CHARTS[id] = new Chart(el, cfg);
             }
 
             function syncChMode() {
-                document.querySelectorAll('[data-chmode]').forEach((b) => {
-                    const on = b.dataset.chmode === chMode;
-                    b.style.background = on ? '#2563eb' : '';
-                    b.style.color = on ? '#fff' : '';
-                    b.classList.toggle('text-slate-600', !on);
-                });
                 document.querySelectorAll('[data-chgroup]').forEach((b) => {
                     const on = (b.dataset.chgroup === '1') === chGroup;
-                    b.style.background = on ? '#2563eb' : '';
-                    b.style.color = on ? '#fff' : '';
+                    b.classList.toggle('bg-blue-700', on);
+                    b.classList.toggle('text-white', on);
+                    
                     b.classList.toggle('text-slate-600', !on);
                 });
+            }
+
+            // Jenis belanja dari kode akun (Bagan Akun Standar): 51 pegawai, 521..524 barang/jasa/pemeliharaan/perjadin, 53 modal
+            const JENIS = [
+                // Warna-warni lembut dengan urutan tetap (tiap jenis selalu warna yang sama), sudah dicek
+                // tetap bisa dibedakan oleh pembaca buta warna. "Lainnya" abu-abu.
+                { kode: '51', label: 'Belanja Pegawai', c: '#4f46e5', from: '#4f46e5' },
+                { kode: '521', label: 'Barang Operasional', c: '#14b8a6', from: '#14b8a6' },
+                { kode: '522', label: 'Belanja Jasa', c: '#f59e0b', from: '#f59e0b' },
+                { kode: '523', label: 'Pemeliharaan', c: '#0ea5e9', from: '#0ea5e9' },
+                { kode: '524', label: 'Perjalanan Dinas', c: '#f43f5e', from: '#f43f5e' },
+                { kode: '52', label: 'Belanja Barang Lainnya', c: '#a855f7', from: '#a855f7' },
+                { kode: '53', label: 'Belanja Modal', c: '#65a30d', from: '#65a30d' },
+            ];
+            const jenisOf = (akun) => {
+                const a = String(akun || '');
+                return JENIS.find((j) => j.kode.length === 3 && a.startsWith(j.kode))
+                    || JENIS.find((j) => j.kode.length === 2 && a.startsWith(j.kode))
+                    || { kode: '', label: 'Lainnya', c: '#cbd5e1', from: '#cbd5e1' };
+            };
+
+            // Teks cakupan unit yang sedang ditampilkan (dipakai judul grafik dan kartu ringkasan)
+            function scopeText() {
+                if (!U.units.size) return '';
+                const us = orderUnits([...U.units]);
+                const t = us.length > 3 ? us.slice(0, 3).join(', ') + ' +' + (us.length - 3) : us.join(', ');
+                return U.sub ? U.sub : t;
             }
 
             function renderCharts(terms) {
@@ -1075,26 +1154,32 @@
                 Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
                 Chart.defaults.font.size = 11;
                 Chart.defaults.color = '#64748b';
+                // Tooltip gelap & membulat, garis grid tipis tanpa garis sumbu
+                Object.assign(Chart.defaults.plugins.tooltip, {
+                    backgroundColor: 'rgba(15,23,42,.92)', padding: 10, cornerRadius: 10, boxPadding: 4,
+                    usePointStyle: true, titleColor: '#fff', bodyColor: '#e2e8f0', displayColors: true,
+                });
+                Chart.defaults.plugins.tooltip.titleFont = { weight: '600', size: 12 };
+                try { Chart.defaults.scale.border.display = false; } catch (e) {}
 
                 const by = aggregate(terms, null, chGroup ? groupKey : null);
                 const units = chartOrder([...by.keys()]);
                 const A = (u) => by.get(u);
                 const pctOf = (a) => a.pagu ? a.sd / a.pagu * 100 : 0;
-                const efektif = (a) => a.pagu - a.sd - a.out;
-                const hh = Math.max(320, units.length * 68 + 90);   // tiap unit punya dua batang (atas-bawah)
-                $('ch-unit-wrap').style.height = '380px';   // kolom tegak: tinggi tetap
-                $('ch-stack-wrap').style.height = hh + 'px';
 
-                // Klik batang unit -> centang / lepas unit itu di filter Unit Kerja (kartu & tabel ikut berubah).
-                // Batang "Sekretariat" (mode Gabung) mewakili semua Biro + Inspektorat.
+                // Klik unit (batang grafik atau tombol unit di kartu Realisasi) -> fokus ke unit itu saja.
+                // Klik lagi unit yang sama -> kembali ke semua unit. Batang "SETMENKO" (mode Gabung) = semua Biro + Inspektorat.
                 const unitsOfKey = (k) => (chGroup && k === SEKRE)
                     ? [...new Set(items.filter((i) => isBiro(i.unit)).map((i) => i.unit))]
                     : [k];
                 const isSel = (k) => U.units.size > 0 && unitsOfKey(k).every((u) => U.units.has(u));
+                const isOnly = (k) => { const us = unitsOfKey(k); return U.units.size === us.length && isSel(k); };
                 const pickUnit = (k) => {
                     const us = unitsOfKey(k);
                     if (!us.length) return;
-                    if (isSel(k)) us.forEach((u) => U.units.delete(u)); else us.forEach((u) => U.units.add(u));
+                    const only = isOnly(k);
+                    U.units.clear();
+                    if (!only) us.forEach((u) => U.units.add(u));
                     afterUnitsChange();
                 };
                 // Klik batang akun -> isi filter Akun lalu gulung ke tabel
@@ -1108,25 +1193,71 @@
                     if (on) { const t = $('ang-tb').closest('.card'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
                 };
 
-                // 1) Realisasi seluruh unit (batang tunggal 0-100%)
-                let P = 0, R = 0;
-                by.forEach((a) => { P += a.pagu; R += a.sd; });
+                // Cakupan: grafik 1, 3, 4 mengikuti unit yang dipilih. Grafik 2 tetap menampilkan semua unit (yang lain dipudarkan).
+                const sc = scopeText();
+                $('ch-scope-bar').classList.toggle('hidden', !sc);
+                $('ch-scope-bar').classList.toggle('flex', !!sc);
+                $('ch-scope-text').textContent = sc ? 'unit ' + sc : '';
+                $('ch-total-title').textContent = sc ? 'Realisasi ' + sc : 'Realisasi Seluruh Unit';
+
+                // Tombol unit di kartu Realisasi
+                $('ch-total-units').innerHTML = [['', 'Semua unit']].concat(units.map((u) => [u, unitName(u)])).map(([k, t]) => {
+                    const on = k ? isOnly(k) : !U.units.size;
+                    const dot = '';
+                    return `<button type="button" data-unit-pick="${esc(k)}" class="inline-flex items-center rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${on ? 'border-blue-700 bg-blue-700 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'}">${dot}${esc(t)}</button>`;
+                }).join('');
+                $('ch-total-units').onclick = (e) => {
+                    const b = e.target.closest('[data-unit-pick]');
+                    if (!b) return;
+                    const k = b.dataset.unitPick;
+                    if (!k) { if (U.units.size) { U.units.clear(); afterUnitsChange(); } return; }
+                    pickUnit(k);
+                };
+
+                // 1) Realisasi (unit terpilih, atau semua unit)
+                const inScope = aggregate(terms, (u) => !U.units.size || U.units.has(u));
+                let P = 0, R = 0, O = 0;
+                inScope.forEach((a, u) => {
+                    const x = U.sub ? (a.subs.get(U.sub) || { pagu: 0, sd: 0, out: 0 }) : a;
+                    P += x.pagu; R += x.sd; O += x.out;
+                });
                 const tot = P ? R / P * 100 : 0;
+                const EF = Math.max(0, P - R - O);
+                const pctP = (v) => P ? '(' + pct2(v / P * 100) + ')' : '';
+                $('t-real').textContent = 'Rp ' + compact(R);
+                $('t-real-pct').textContent = pctP(R);
+                $('t-out').textContent = 'Rp ' + compact(O);
+                $('t-out-pct').textContent = pctP(O);
+                $('t-ef').textContent = 'Rp ' + compact(EF);
+                $('t-ef-pct').textContent = pctP(EF);
+                const seg = (v) => (P ? Math.min(100, Math.max(0, v / P * 100)) : 0) + '%';
+                $('t-seg-real').style.width = seg(R);
+                $('t-seg-out').style.width = seg(O);
+                $('t-seg-ef').style.width = seg(EF);
+
                 mkChart('ch-total', {
-                    type: 'bar',
-                    data: { labels: ['Seluruh unit'], datasets: [{ data: [tot], backgroundColor: '#2563eb', borderRadius: 4, barThickness: 24 }] },
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Realisasi', 'Belum terealisasi'],
+                        datasets: [{
+                            data: [Math.min(100, tot), Math.max(0, 100 - tot)],
+                            backgroundColor: (c) => {
+                                return c.dataIndex === 0 ? PALET.real : PALET.jalur;
+                            },
+                            borderWidth: 0, borderRadius: [6, 0], hoverOffset: 0,
+                        }],
+                    },
                     options: {
-                        indexAxis: 'y',
-                        scales: {
-                            x: { min: 0, max: 100, ticks: { stepSize: 10, callback: (v) => v + '%' }, grid: { color: '#e2e8f0' } },
-                            y: { display: false },
-                        },
+                        rotation: -90, circumference: 180, cutout: '78%',
+                        animation: { duration: 600, easing: 'easeOutQuart' },
+                        layout: { padding: { bottom: 4 } },
                         plugins: {
                             legend: { display: false },
-                            tooltip: { callbacks: { label: () => 'Realisasi Rp ' + rp(R) + ' dari pagu Rp ' + rp(P) } },
-                            valueLabels: { mode: 'center', fmt: (v) => pct2(v) },
+                            tooltip: { callbacks: { label: (c) => c.dataIndex === 0 ? 'Realisasi Rp ' + rp(R) + ' dari pagu Rp ' + rp(P) : 'Belum terealisasi Rp ' + rp(Math.max(0, P - R)) } },
+                            centerText: { text: pct2(tot), sub: 'terealisasi', size: 26 },
                         },
                     },
+                    plugins: [centerText],
                 });
 
                 // 2) Pagu dan Realisasi per unit: kolom tegak, dua kolom per unit
@@ -1134,28 +1265,28 @@
                 mkChart('ch-unit', {
                     type: 'bar',
                     data: {
-                        labels: units.map((u) => [...wrapLbl(unitName(u), 22), pct2(pctOf(A(u)))]),
+                        labels: units.map((u) => [...wrapLbl(unitName(u), 14), pct2(pctOf(A(u)))]),
                         datasets: [
-                            { label: 'Pagu', data: units.map((u) => A(u).pagu), backgroundColor: units.map((u) => unitClr(u) + '55'), borderColor: units.map(unitClr), borderWidth: 2, borderRadius: 4, maxBarThickness: 56 },
-                            { label: 'Realisasi', data: units.map((u) => A(u).sd), backgroundColor: units.map(unitClr), borderWidth: 0, borderRadius: 4, maxBarThickness: 56 },
+                            { label: 'Pagu', data: units.map((u) => A(u).pagu), backgroundColor: (c) => lighten(unitClr(units[c.dataIndex] ?? ''), .78), borderWidth: 0, borderRadius: 4, borderSkipped: false, maxBarThickness: 44 },
+                            { label: 'Realisasi', data: units.map((u) => A(u).sd), backgroundColor: (c) => unitClr(units[c.dataIndex] ?? ''), borderWidth: 0, borderRadius: 4, borderSkipped: false, maxBarThickness: 44 },
                         ],
                     },
                     options: {
-                        layout: { padding: { top: 24 } },
+                        layout: { padding: { top: 20 } },
                         interaction: { mode: 'index', axis: 'x', intersect: false },
                         onClick: (e, els) => { if (els.length) { const k = units[els[0].index]; setTimeout(() => pickUnit(k), 0); } },
                         scales: {
-                            y: { min: 0, grid: { color: '#e2e8f0' }, ticks: { callback: (v) => compact(v) } },
-                            x: { grid: { display: false } },
+                            y: { min: 0, grid: { color: '#eef2f7' }, ticks: { callback: (v) => compact(v), maxTicksLimit: 6 } },
+                            x: { grid: { display: false }, ticks: { font: { size: 10 } } },
                         },
                         plugins: {
                             legend: {
-                                position: 'top',
+                                position: 'top', align: 'end',
                                 labels: {
                                     usePointStyle: true, boxWidth: 8,
                                     generateLabels: (ch) => [
-                                        { text: 'Pagu (arsiran muda)', fillStyle: '#cbd5e1', strokeStyle: '#64748b', lineWidth: 2, hidden: !ch.isDatasetVisible(0), datasetIndex: 0, pointStyle: 'rectRounded' },
-                                        { text: 'Realisasi (pekat)', fillStyle: '#64748b', strokeStyle: '#64748b', lineWidth: 2, hidden: !ch.isDatasetVisible(1), datasetIndex: 1, pointStyle: 'rectRounded' },
+                                        { text: 'Pagu', fillStyle: lighten(WARNA_UTAMA, .78), strokeStyle: lighten(WARNA_UTAMA, .78), lineWidth: 0, hidden: !ch.isDatasetVisible(0), datasetIndex: 0, pointStyle: 'rectRounded' },
+                                        { text: 'Realisasi', fillStyle: WARNA_UTAMA, strokeStyle: WARNA_UTAMA, lineWidth: 0, hidden: !ch.isDatasetVisible(1), datasetIndex: 1, pointStyle: 'rectRounded' },
                                     ],
                                 },
                             },
@@ -1168,73 +1299,78 @@
                                             ? 'Pagu: Rp ' + rp(a.pagu)
                                             : 'Realisasi: Rp ' + rp(a.sd) + ' (' + pct2(pctOf(a)) + ')';
                                     },
+                                    afterBody: (it) => {
+                                        const a = A(units[it[0].dataIndex]);
+                                        return ['Outstanding: Rp ' + rp(a.out), 'Sisa efektif: Rp ' + rp(a.pagu - a.sd - a.out)];
+                                    },
+                                    footer: (it) => isOnly(units[it[0].dataIndex]) ? 'Klik untuk kembali ke semua unit' : 'Klik untuk fokus ke unit ini',
                                 },
                             },
                             dimBars: { dim: (i) => U.units.size > 0 && !isSel(units[i]) },
-                            valueLabels: { fmt: (v) => compact(v) },
+                            valueLabels: { fmt: (v) => compact(v), size: 10 },
                         },
                     },
                 });
 
-                // 3) Komposisi pagu per unit: batang mendatar, dua batang per unit.
-                //    Batang atas = Pagu. Batang bawah = Realisasi + Outstanding + Sisa Efektif (bertumpuk).
-                //    Mode Nominal: panjang batang mengikuti pagu masing-masing unit. Mode Persen: semua batang 100%.
-                const pc = chMode === 'pct';
-                const su = units;   // urutan sama dengan grafik atas: D1..D4, Inspektorat, lalu Biro
-                const SER = [
-                    { label: 'Pagu', key: 'pagu', color: '#3b82f6', raw: (a) => a.pagu, stack: 'pagu' },
-                    { label: 'Realisasi', key: 'sd', color: '#0d9488', raw: (a) => a.sd, stack: 'komposisi' },
-                    { label: 'Outstanding', key: 'out', color: '#7c3aed', raw: (a) => a.out, stack: 'komposisi' },
-                    { label: 'Sisa Efektif', key: 'ef', color: '#16a34a', raw: (a) => efektif(a), stack: 'komposisi' },
-                ];
-                mkChart('ch-stack', {
-                    type: 'bar',
+                // 3) Jenis belanja (unit terpilih). Outstanding tidak dipakai di sini: cukup pagu dan realisasi.
+                const jb = new Map();
+                const qNow = $('ang-q').value.trim();
+                // Bila pencarian = kode jenis belanja (hasil klik grafik ini), grafik tetap menampilkan semua jenis
+                const jTerms = JENIS.some((j) => j.kode === qNow) ? [] : terms;
+                items.filter((it) => inUnit(it) && match(it, 5) && matchQ(it, jTerms)).forEach((it) => {
+                    const j = jenisOf(it.akun_kode), v = vals(it);
+                    let x = jb.get(j.label);
+                    if (!x) { x = { ...j, pagu: 0, sd: 0 }; jb.set(j.label, x); }
+                    x.pagu += v.pagu; x.sd += v.sd;
+                });
+                const jl = [...jb.values()].filter((x) => x.pagu > 0).sort((a, b) => b.pagu - a.pagu);
+                const jTot = jl.reduce((s, x) => s + x.pagu, 0);
+                const jOn = (x) => !!x.kode && qNow === x.kode;
+                const pickJenis = (x) => {
+                    if (!x.kode) return;
+                    $('ang-q').value = jOn(x) ? '' : x.kode;
+                    currentPage = 1; forceClosed = new Set();
+                    render();
+                };
+                mkChart('ch-jenis', {
+                    type: 'doughnut',
                     data: {
-                        labels: su.map((u) => wrapLbl(unitName(u), 26)),
-                        datasets: SER.map((x) => ({
-                            label: x.label, backgroundColor: x.color, borderWidth: 0, maxBarThickness: 24,
-                            stack: x.stack,
-                            endLabel: x.key === 'pagu',    // angka pagu ditulis di ujung batang pagu
-                            spill: x.key !== 'pagu',       // angka rincian ditulis di kanan batang, ditumpuk atas-bawah
-                            data: su.map((u) => { const a = A(u), v = Math.max(0, x.raw(a)); return pc ? (a.pagu ? v / a.pagu * 100 : 0) : v; }),
-                        })),
+                        labels: jl.map((x) => x.label),
+                        datasets: [{
+                            data: jl.map((x) => x.pagu),
+                            backgroundColor: jl.map((x) => (qNow && /^\d+$/.test(qNow) && !jOn(x)) ? lighten(x.c, .75) : x.c),
+                            borderColor: '#fff', borderWidth: 2, hoverOffset: 6, borderRadius: 4,
+                        }],
                     },
                     options: {
-                        indexAxis: 'y',
-                        layout: { padding: { right: 128 } },
-                        interaction: { mode: 'index', axis: 'y', intersect: false },
-                        onClick: (e, els) => { if (els.length) { const k = su[els[0].index]; setTimeout(() => pickUnit(k), 0); } },
-                        scales: {
-                            x: { stacked: true, max: pc ? 100 : undefined, grid: { color: '#e2e8f0' }, ticks: { callback: (v) => pc ? v + '%' : compact(v) } },
-                            y: { stacked: true, grid: { display: false } },
-                        },
+                        cutout: '66%',
+                        animation: { duration: 600, easing: 'easeOutQuart' },
+                        onClick: (e, els) => { if (els.length) { const x = jl[els[0].index]; setTimeout(() => pickJenis(x), 0); } },
                         plugins: {
-                            legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8 } },
-                            tooltip: {
-                                callbacks: {
-                                    title: (it) => unitName(su[it[0].dataIndex]),
-                                    label: (c) => {
-                                        const a = A(su[c.dataIndex]), r = SER[c.datasetIndex].raw(a);
-                                        return c.dataset.label + ': Rp ' + rp(r) + (a.pagu && c.datasetIndex > 0 ? ' (' + pct2(r / a.pagu * 100) + ')' : '');
-                                    },
-                                },
-                            },
-                            dimBars: { dim: (i) => U.units.size > 0 && !isSel(su[i]) },
-                            valueLabels: {
-                                mode: 'center', stacked: true,
-                                fmt: (v, di, i) => {
-                                    const a = A(su[i]), r = SER[di].raw(a);
-                                    if (di === 0) return 'Pagu ' + compact(r);
-                                    if (!r) return SER[di].key === 'out' ? '' : (pc ? '0,00%' : '0');   // Outstanding hanya tampil bila ada
-                                    if (!pc) return compact(r);
-                                    const q = a.pagu ? r / a.pagu * 100 : 0;
-                                    return (q > 0 && q < 0.005) ? '<0,01%' : pctTxt(q);
-                                },
-                            },
+                            legend: { display: false },
+                            tooltip: { callbacks: { label: (c) => { const x = jl[c.dataIndex]; return ['Pagu Rp ' + rp(x.pagu) + ' (' + pct2(jTot ? x.pagu / jTot * 100 : 0) + ')', 'Realisasi Rp ' + rp(x.sd) + ' (' + pct2(x.pagu ? x.sd / x.pagu * 100 : 0) + ')']; } } },
+                            centerDonut: { text: 'Rp ' + compact(jTot), sub: jl.length + ' jenis belanja' },
                         },
                     },
+                    plugins: [centerDonut],
                 });
-
+                $('ch-jenis-list').innerHTML = jl.length ? jl.map((x, i) => {
+                    const pp = x.pagu ? x.sd / x.pagu * 100 : 0, sh = jTot ? x.pagu / jTot * 100 : 0;
+                    return `<li><button type="button" data-jenis="${i}" ${x.kode ? '' : 'disabled'} class="w-full rounded-lg px-2 py-1.5 text-left transition ${jOn(x) ? 'bg-slate-100 ring-1 ring-slate-300' : 'hover:bg-slate-50'}">
+                        <span class="flex items-center justify-between gap-2 text-xs">
+                            <span class="flex min-w-0 items-center gap-2"><span class="h-2.5 w-2.5 shrink-0 rounded-sm" style="background:${x.c}"></span><span class="truncate font-medium text-slate-700">${esc(x.label)}</span><span class="text-[10px] text-slate-400">${pct2(sh)}</span></span>
+                            <span class="shrink-0 tabular-nums text-slate-500">Rp ${compact(x.pagu)}</span>
+                        </span>
+                        <span class="mt-1 flex items-center gap-2">
+                            <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100"><span class="block h-full rounded-full" style="width:${Math.min(100, pp)}%;background:${x.c}"></span></span>
+                            <span class="w-12 shrink-0 text-right text-[10px] font-semibold tabular-nums text-slate-600">${pct2(pp)}</span>
+                        </span>
+                    </button></li>`;
+                }).join('') : '<li class="py-8 text-center text-xs text-slate-400">Tidak ada data</li>';
+                $('ch-jenis-list').onclick = (e) => {
+                    const b = e.target.closest('[data-jenis]');
+                    if (b) pickJenis(jl[+b.dataset.jenis]);
+                };
                 // 4) 10 akun teratas (mengikuti filter unit juga). Outstanding dihitung sekali per MAK.
                 const mk = new Map();
                 items.filter((it) => inUnit(it) && match(it, 4) && matchQ(it, terms)).forEach((it) => {
@@ -1255,7 +1391,7 @@
                     type: 'bar',
                     data: {
                         labels: top.map((a) => clip(a.kode + ' ' + a.ur, 38)),
-                        datasets: [{ data: top.map((a) => a[metric]), backgroundColor: metric === 'out' ? '#7c3aed' : '#16a34a', borderRadius: 4, maxBarThickness: 22 }],
+                        datasets: [{ data: top.map((a) => a[metric]), backgroundColor: metric === 'out' ? PALET.out : PALET.efektif, borderRadius: 4, borderSkipped: false, maxBarThickness: 22 }],
                     },
                     options: {
                         indexAxis: 'y',
@@ -1263,7 +1399,7 @@
                         interaction: { mode: 'index', axis: 'y', intersect: false },
                         onClick: (e, els) => { if (els.length) { const a = top[els[0].index]; setTimeout(() => pickAkun(a.kode), 0); } },
                         scales: {
-                            x: { grid: { color: '#e2e8f0' }, ticks: { callback: (v) => compact(v) } },
+                            x: { grid: { color: '#eef2f7' }, ticks: { callback: (v) => compact(v) } },
                             y: { grid: { display: false } },
                         },
                         plugins: {
@@ -1314,8 +1450,8 @@
                 const sortedSubs = (a) => [...a.subs.entries()].sort((x, y) => cmpUnit(x[0], y[0]));
 
                 // Baris berlabel (kiri: label, kanan: angka) supaya angka penuh tidak saling menimpa
-                // Pagu = biru, Realisasi = teal, Sisa = amber; semua versi tua/redup supaya tetap profesional
-                const CLR = { pagu: ['#2563eb', '#1e3a8a'], real: ['#0d9488', '#115e59'], sisa: ['#d97706', '#92400e'], out: ['#7c3aed', '#5b21b6'], efektif: ['#16a34a', '#166534'] };
+                // [warna titik, warna angka]: titik pakai PALET, angka versi tua dari warna yang sama supaya mudah dibaca
+                const CLR = { pagu: [PALET.pagu, '#334155'], real: [PALET.real, '#4338ca'], sisa: [PALET.sisa, '#334155'], out: [PALET.out, '#b45309'], efektif: [PALET.efektif, '#0f766e'] };
                 const dRow = (label, v, key, strong) => `<div class="flex items-center justify-between gap-3 py-2">
                     <dt class="flex items-center gap-2 text-xs text-slate-500"><span class="h-2 w-2 rounded-full" style="background:${CLR[key][0]}"></span>${label}</dt>
                     <dd class="tabular-nums text-[13px] ${strong ? 'font-semibold' : 'font-medium'}" style="color:${CLR[key][1]}">${short(v)}</dd></div>`;
@@ -1324,7 +1460,7 @@
                 const wideCard = (a) => {
                     if (empty(a)) return `<div class="card p-5">
                         <h4 class="text-lg font-semibold text-slate-900">${esc(a.unit)}</h4>
-                        <p class="mt-2 text-sm text-slate-400">Tidak ada kode yang cocok dengan pencarian di unit ini.</p></div>`;
+                        <p class="mt-2 text-sm text-slate-400">Di unit ini nggak ada kode yang cocok sama pencarianmu.</p></div>`;
                     const p = a.pagu ? a.sd / a.pagu * 100 : 0;
                     const warn = a.unit === BELUM;
                     const subs = sortedSubs(a);
@@ -1356,7 +1492,7 @@
                             </dl>
                         </div>
                         ${subs.length ? `<div class="mt-5 border-t border-slate-100 pt-4">
-                            <p class="mb-2.5 text-xs text-slate-400">Rincian Asdep / Sesdep. Klik untuk mempersempit tabel, klik lagi untuk membatalkan.</p>
+                            <p class="mb-2.5 text-xs text-slate-400">Rincian Asdep / Sesdep. Klik buat mempersempit tabel, klik lagi buat batal.</p>
                             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">${subs.map(subCard).join('')}</div>
                         </div>` : ''}
                     </div>`;
@@ -1366,7 +1502,7 @@
                 const compactCard = (a) => {
                     if (empty(a)) return `<div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 p-5">
                         <h4 class="truncate text-sm font-semibold text-slate-400">${esc(a.unit)}</h4>
-                        <p class="mt-3 text-xs text-slate-400">Tidak ada kode yang cocok.</p></div>`;
+                        <p class="mt-3 text-xs text-slate-400">Nggak ada kode yang cocok.</p></div>`;
                     const p = a.pagu ? a.sd / a.pagu * 100 : 0;
                     const warn = a.unit === BELUM;
                     const subs = sortedSubs(a);
@@ -1439,7 +1575,7 @@
                 const chain = [...ancestorsOf(sel), sel];
                 const crumbs = chain.map((n, i) => {
                     const last = i === chain.length - 1;
-                    return `<button type="button" data-pick="${esc(n.id)}" class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 ${last ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 hover:bg-slate-100'} transition">
+                    return `<button type="button" data-pick="${esc(n.id)}" class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 ${last ? 'bg-blue-700 text-white' : 'bg-white border border-slate-200 hover:bg-slate-100'} transition">
                         <span class="opacity-70">${esc(n.lv.label)}</span><span class="font-mono">${esc(n.kode || '—')}</span></button>`;
                 }).join('<svg class="w-3 h-3 text-slate-300" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>');
                 const childInfo = sel.children.length ? `<span class="text-slate-500">· ${sel.children.length} ${esc(sel.children[0].lv.label.toLowerCase())} di bawahnya</span>` : '';
@@ -1501,12 +1637,17 @@
                 let P = 0, R = 0;
                 leaves.forEach((n) => { P += n.v.pagu; R += n.v.sd; });
                 const pctAll = P ? R / P * 100 : 0;
+                // Outstanding melekat di level Akun (MAK)
+                let O = 0;
+                all.forEach((n) => { if (n.lv.key === 'akun' && (!qActive || n.under || n.self)) O += n.out || 0; });
                 $('s-pagu').textContent = 'Rp ' + rp(P);
                 $('s-real').textContent = 'Rp ' + rp(R);
                 $('s-sisa').textContent = 'Rp ' + rp(P - R);
+                $('s-out').textContent = 'Rp ' + rp(O);
+                $('s-ef').textContent = 'Rp ' + rp(P - R - O);
+                $('s-scope').textContent = scopeText() ? 'Unit ' + scopeText() : 'Semua unit';
                 $('s-pct').textContent = P ? pctAll.toFixed(2).replace('.', ',') + '%' : '-';
                 $('s-bar').style.width = Math.min(100, pctAll) + '%';
-                $('s-bar').style.background = tone(pctAll);
                 updateExportLink();
 
                 // 4) petunjuk di atas tabel
@@ -1553,7 +1694,7 @@
                     if (qActive && r.rel === 'match') { bg = 'bg-yellow-50'; }
                     if (qActive && r.rel === 'parent') { relChip = '<span class="rounded px-1.5 py-0.5 text-[10px] font-medium bg-slate-200 text-slate-600">Induk</span>'; }
                     if (sel) {
-                        if (r.id === sel.id) { bg = 'bg-blue-50'; ring = 'ring-1 ring-inset ring-blue-300'; relChip = '<span class="rounded px-1.5 py-0.5 text-[10px] font-medium bg-blue-600 text-white">Dipilih</span>'; }
+                        if (r.id === sel.id) { bg = 'bg-blue-50'; ring = 'ring-1 ring-inset ring-blue-300'; relChip = '<span class="rounded px-1.5 py-0.5 text-[10px] font-medium bg-blue-700 text-white">Dipilih</span>'; }
                         else if (selAnc.has(r.id)) { bg = 'bg-slate-100'; relChip = '<span class="rounded px-1.5 py-0.5 text-[10px] font-medium bg-slate-200 text-slate-700">Induk</span>'; }
                         else if (r.id.startsWith(sel.id + '|')) { bg = 'bg-slate-50'; }
                     }
@@ -1635,7 +1776,7 @@
                 }
                 $('page-nums').innerHTML = nums.map((n) => n === '…'
                     ? '<span class="px-1 text-xs text-slate-400">…</span>'
-                    : `<button type="button" data-page="${n}" class="h-8 min-w-[2rem] rounded-lg px-2 text-xs font-medium transition ${n === currentPage ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'}">${n}</button>`).join('');
+                    : `<button type="button" data-page="${n}" class="h-8 min-w-[2rem] rounded-md px-2 text-xs font-medium transition ${n === currentPage ? 'bg-blue-700 text-white' : 'text-slate-600 hover:bg-slate-100'}">${n}</button>`).join('');
             }
 
             // Jadikan node sebagai filter (isi dropdown Kegiatan..Akun sesuai jalur induknya)
@@ -1671,10 +1812,6 @@
             });
 
             // ---- kontrol grafik ----
-            document.querySelectorAll('[data-chmode]').forEach((b) => b.addEventListener('click', () => {
-                chMode = b.dataset.chmode;
-                renderCharts(getTerms());
-            }));
             document.querySelectorAll('[data-chgroup]').forEach((b) => b.addEventListener('click', () => {
                 chGroup = b.dataset.chgroup === '1';
                 renderCharts(getTerms());
@@ -1700,6 +1837,7 @@
             });
             $('btn-unit-all').addEventListener('click', () => { items.forEach((i) => U.units.add(i.unit)); afterUnitsChange(); });
             $('btn-unit-none').addEventListener('click', () => { U.units.clear(); afterUnitsChange(); });
+            $('ch-scope-clear').addEventListener('click', () => { U.units.clear(); afterUnitsChange(); });
             $('unit-cards').addEventListener('click', (e) => {
                 const t = e.target.closest('[data-toggle]');
                 if (t) {                        // panah (mode beberapa unit): buka/tutup rincian
@@ -1791,10 +1929,15 @@
                         return { ...it, unit: induk, sub_unit: sub };
                     });
                     const titleCase = (t) => { t = String(t || ''); return t && t === t.toUpperCase() ? t.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()) : t; };
-                    $('ang-meta').textContent = [titleCase(d.upload.satker), d.upload.periode].filter(Boolean).join(' – ');
+                    $('ang-meta').textContent = titleCase(d.upload.satker) || 'Satuan Kerja';
+                    const periode = titleCase(String(d.upload.periode || '').replace(/^\s*periode\s*/i, ''));
+                    $('ang-periode').textContent = periode || '-';
+                    $('ang-chips').classList.replace('hidden', 'flex');
                     if (d.upload.at) {
-                        $('ang-updated-text').innerHTML = 'Data yang diupload: <span class="font-medium text-slate-500">Excel FA Detail dari SAKTI</span> · per ' + esc(d.upload.at);
-                        $('ang-updated').classList.remove('hidden');
+                        $('ang-updated-text').textContent = d.upload.at + ' WIB';
+                        $('ang-file').textContent = d.upload.file || '-';
+                        $('ang-file').title = d.upload.file || '';
+                        $('ang-updated').classList.replace('hidden', 'grid');
                     }
                     $('ang-body').classList.remove('hidden');
                     fillSel();

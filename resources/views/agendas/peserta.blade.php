@@ -106,8 +106,8 @@
                 $dateInput = 'w-full min-w-0 bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-700 transition hover:border-slate-300 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/25 [&::-webkit-calendar-picker-indicator]:opacity-40 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator:hover]:opacity-100';
 
                 // Tombol & input di baris "Isi semua"
-                $isiBtn = 'inline-flex items-center justify-center gap-1 w-full mt-1.5 px-2 py-1.5 rounded-lg border text-[11px] font-semibold leading-tight cursor-pointer transition-colors';
-                $isiBtnWarna = 'bg-white border-blue-200 text-blue-700 hover:bg-blue-50';
+                $isiBtn = 'inline-flex items-center justify-center gap-1 w-full mt-1.5 px-2 py-1.5 rounded-md border text-[11px] font-medium leading-tight cursor-pointer transition-colors';
+                $isiBtnWarna = 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50';
                 $isiBtnGhostWarna = 'bg-transparent border-transparent text-slate-500 hover:bg-slate-100';
                 $isiInput = 'w-full min-w-0 border border-blue-200 rounded-lg px-2 py-1.5 text-center text-xs bg-white focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/25';
                 // Class dinamis `bg-{{ $accent }}-50` tidak dikenali Tailwind di production. Pakai class utuh.
@@ -134,6 +134,28 @@
 
                 $inputBase = 'border border-slate-200 bg-white rounded-lg text-center outline-none transition hover:border-slate-300 focus:ring-2';
             @endphp
+
+            {{-- Ringkasan agenda --}}
+            <div>
+                <div class="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <p class="relative text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-600">Agenda</p>
+                    <h3 class="relative mt-1 line-clamp-2 text-base font-bold leading-snug text-slate-900">{{ $agenda->uraian_kegiatan }}</h3>
+                    <dl class="relative mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
+                        <div class="rounded-xl bg-slate-50 px-3 py-2 ring-1 ring-inset ring-slate-100">
+                            <dt class="text-slate-400">Tujuan</dt>
+                            <dd class="mt-0.5 truncate font-semibold text-slate-800" title="{{ $agenda->tujuan }}">{{ $agenda->tujuan ?: '-' }}</dd>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 px-3 py-2 ring-1 ring-inset ring-slate-100">
+                            <dt class="text-slate-400">Tanggal</dt>
+                            <dd class="mt-0.5 font-semibold text-slate-800">{{ $agenda->tanggal_mulai->translatedFormat('d M') }} – {{ $agenda->tanggal_selesai->translatedFormat('d M Y') }}</dd>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 px-3 py-2 ring-1 ring-inset ring-slate-100">
+                            <dt class="text-slate-400">Peserta</dt>
+                            <dd class="mt-0.5 font-semibold text-slate-800">{{ $pnsList->count() }} PNS<span class="font-normal text-slate-400"> · </span>{{ $nonPnsList->count() }} Non PNS</dd>
+                        </div>
+                    </dl>
+                </div>
+            </div>
 
             @if ($errors->any())
                 <div class="flex gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
@@ -189,8 +211,23 @@
 
                 {{-- Komponen biaya untuk agenda ini — kolom di tabel bawah menyesuaikan
                 secara langsung (tanpa reload) sesuai chip yang dicentang di sini --}}
-                <div class="mb-6">
+                <div class="mb-3 flex items-start gap-3">
+                    <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-blue-700 text-xs font-semibold text-white">1</span>
+                    <div>
+                        <h3 class="text-[15px] font-semibold leading-tight text-slate-900">Pilih komponen biaya</h3>
+                        <p class="mt-0.5 text-xs text-slate-500">Cuma komponen yang dicentang yang jadi kolom di tabel peserta.</p>
+                    </div>
+                </div>
+                <div class="mb-8">
                     @include('agendas.partials.komponen-biaya-selector', ['agenda' => $agenda])
+                </div>
+
+                <div class="mb-3 flex items-start gap-3">
+                    <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-blue-700 text-xs font-semibold text-white">2</span>
+                    <div>
+                        <h3 class="text-[15px] font-semibold leading-tight text-slate-900">Isi tanggal dan biaya tiap peserta</h3>
+                        <p class="mt-0.5 text-xs text-slate-500">Tulis nominal rupiah tanpa titik, ya. Subtotal per kelompok kami hitungkan otomatis.</p>
+                    </div>
                 </div>
 
                 {{-- Info rentang surat tugas --}}
@@ -625,8 +662,7 @@
                                         @empty
                                             <tr>
                                                 <td colspan="100%" class="cell-empty px-4 py-6 text-center text-slate-400">
-                                                    Belum ada peserta di kategori ini. Kembali ke halaman "Buat Agenda" untuk
-                                                    menambahkan.
+                                                    Belum ada peserta di kategori ini. Tambahkan dulu lewat halaman "Buat Agenda", ya.
                                                 </td>
                                             </tr>
                                         @endforelse
@@ -649,7 +685,7 @@
                             </div>
                             @if ($group['list']->count() > 1)
                                 <div class="px-4 sm:px-5 py-2.5 border-t border-slate-100 bg-slate-50/60 text-xs text-slate-500">
-                                    Tips: salin satu kolom dari Excel, lalu tempel di baris pertama. Isinya otomatis turun ke baris di bawahnya.
+                                    Tips: salin satu kolom dari Excel, tempel di baris pertama, dan isinya langsung turun ke baris-baris di bawahnya. Praktis!
                                 </div>
                             @endif
                         </div>
@@ -657,12 +693,16 @@
 
                 <div class="sticky bottom-4 z-10">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-slate-200 bg-white/90 backdrop-blur px-4 py-3 shadow-lg shadow-slate-900/5">
-                        <p class="hidden sm:block text-sm text-slate-500">Periksa kembali rincian biaya sebelum menyimpan.</p>
+                        <div class="flex items-center gap-3">
+                            <span class="hidden h-7 w-7 shrink-0 place-items-center rounded-full bg-blue-700 text-xs font-semibold text-white sm:grid">3</span>
+                            <div>
+                                <p class="text-[11px] font-medium uppercase tracking-wide text-slate-400">Total biaya agenda</p>
+                                <p class="flex flex-wrap items-baseline gap-x-2 text-lg font-bold tabular-nums text-slate-900"><span id="grand-total">Rp 0</span>
+                                    <span class="text-xs font-medium text-slate-500">PNS <span id="grand-pns" class="text-slate-700">Rp 0</span> · Non PNS <span id="grand-nonpns" class="text-slate-700">Rp 0</span></span></p>
+                            </div>
+                        </div>
                         <button type="submit"
-                            class="w-full sm:w-auto justify-center inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium px-5 py-2.5 rounded-xl shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                            </svg>
+                            class="inline-flex h-10 w-full items-center justify-center rounded-md bg-blue-700 px-5 text-sm font-medium text-white transition-colors hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-2 sm:w-auto">
                             {{ empty($agenda->mak) ? 'Simpan & Lanjut ke Anggaran' : 'Simpan Peserta' }}
                         </button>
                     </div>
@@ -686,7 +726,7 @@
 
                         <button type="button" id="peng-riil-modal-add"
                             class="w-full text-xs font-medium text-blue-600 hover:text-blue-700 border border-dashed border-blue-300 hover:border-blue-400 rounded-lg py-2.5 sm:py-2 transition">
-                            + Tambah
+                            <span class="inline-flex items-center justify-center gap-1.5"><svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span>Tambah</span></span>
                         </button>
 
                         <div class="text-xs text-slate-600 text-right pt-1 border-t border-slate-100">
@@ -695,9 +735,9 @@
 
                         <div class="flex justify-end gap-2 pt-2">
                             <button type="button" id="peng-riil-modal-cancel"
-                                class="px-4 py-2 text-sm rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition">Batal</button>
+                                class="h-9 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50">Batal</button>
                             <button type="button" id="peng-riil-modal-save"
-                                class="px-4 py-2 text-sm font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">Simpan</button>
+                                class="h-9 rounded-md bg-blue-700 px-4 text-sm font-medium text-white transition-colors hover:bg-blue-800">Simpan</button>
                         </div>
                     </div>
 
@@ -1494,5 +1534,27 @@
                 input.value = onlyDigits(input.value);
             });
         });
+    </script>
+    <script>
+        // Total keseluruhan di bar simpan: dijumlah dari sel Subtotal yang tampil (tfoot), diperbarui saat subtotal berubah.
+        (function () {
+            const angka = (t) => parseInt(String(t || '').replace(/[^\d]/g, ''), 10) || 0;
+            const rp = (n) => 'Rp ' + new Intl.NumberFormat('id-ID').format(n);
+            const sel = 'tfoot td[data-group][data-col]:not(.hidden)';
+            function hitung() {
+                const t = { pns: 0, nonpns: 0 };
+                document.querySelectorAll(sel).forEach((td) => { if (td.dataset.group in t) t[td.dataset.group] += angka(td.textContent); });
+                document.getElementById('grand-pns').textContent = rp(t.pns);
+                document.getElementById('grand-nonpns').textContent = rp(t.nonpns);
+                document.getElementById('grand-total').textContent = rp(t.pns + t.nonpns);
+            }
+            let antre = null;
+            const jadwal = () => { clearTimeout(antre); antre = setTimeout(hitung, 60); };
+            document.querySelectorAll('tfoot').forEach((tf) => new MutationObserver(jadwal).observe(tf, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] }));
+            document.getElementById('peserta-form').addEventListener('input', jadwal);
+            document.getElementById('peserta-form').addEventListener('change', jadwal);
+            window.addEventListener('load', hitung);
+            hitung();
+        })();
     </script>
 </x-app-layout>

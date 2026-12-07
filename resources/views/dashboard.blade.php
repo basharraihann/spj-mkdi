@@ -16,17 +16,13 @@
                             Halo, {{ auth()->user()->name ?? 'Pengguna' }} 👋
                         </h3>
                         <p class="text-sm text-gray-400 mt-1">
-                            Selamat datang kembali. Berikut ringkasan aktivitas perjalanan dinas Biro Anda.
+                            Halo, selamat datang lagi! Ini ringkasan perjalanan dinas Biro kamu.
                         </p>
                     </div>
 
                     <a href="{{ route('agendas.create') }}"
-                        class="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2.5 rounded-lg text-sm shadow-sm transition">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
-                            stroke="currentColor" stroke-width="2.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                        </svg>
-                        Agenda Baru
+                        class="inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-blue-700 bg-blue-700 px-4 text-sm font-medium text-white no-underline transition-colors hover:border-blue-800 hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-1 sm:w-auto">
+                        <span class="inline-flex items-center justify-center gap-1.5"><svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span>Agenda Baru</span></span>
                     </a>
                 </div>
             </div>
@@ -119,7 +115,7 @@
                                 class="h-9 w-9 sm:h-7 sm:w-7 flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 transition">›</button>
                         </div>
                     </div>
-                    <p class="text-sm text-gray-400 mb-4">Tanggal bertanda ada agenda SPJ.</p>
+                    <p class="text-sm text-gray-400 mb-4">Tanggal yang bertanda berarti ada agenda SPJ.</p>
 
                     <div class="grid grid-cols-7 gap-1 text-center text-xs text-gray-400 mb-1.5">
                         <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span
@@ -128,7 +124,7 @@
 
                     <div id="kal-grid" class="grid grid-cols-7 gap-1 transition-opacity"></div>
 
-                    <p id="kal-error" class="hidden mt-3 text-xs text-red-500">Gagal memuat kalender. Coba lagi.</p>
+                    <p id="kal-error" class="hidden mt-3 text-xs text-red-500">Kalendernya gagal dimuat. Coba lagi, ya.</p>
 
                     <div id="kalender-detail" class="hidden mt-4 pt-4 border-t border-gray-100 space-y-2.5"></div>
                 </div>

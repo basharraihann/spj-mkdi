@@ -84,7 +84,7 @@ class PerjanjianKinerjaController extends Controller
 
         $pk = PerjanjianKinerja::create($data);
 
-        return redirect()->route('pk.edit', $pk)->with('success', 'Perjanjian Kinerja berhasil disimpan.');
+        return redirect()->route('pk.edit', $pk)->with('success', 'Sip, Perjanjian Kinerja sudah tersimpan!');
     }
 
     public function edit(PerjanjianKinerja $pk)
@@ -96,14 +96,14 @@ class PerjanjianKinerjaController extends Controller
     {
         $pk->update($this->validasi($request));
 
-        return redirect()->route('pk.edit', $pk)->with('success', 'Perjanjian Kinerja berhasil diperbarui.');
+        return redirect()->route('pk.edit', $pk)->with('success', 'Sip, Perjanjian Kinerja sudah diperbarui.');
     }
 
     public function destroy(PerjanjianKinerja $pk)
     {
         $pk->delete();
 
-        return redirect()->route('pk.index')->with('success', 'Perjanjian Kinerja berhasil dihapus.');
+        return redirect()->route('pk.index')->with('success', 'Perjanjian Kinerja sudah dihapus.');
     }
 
     /** Salin PK (isi tabel ikut tersalin), lalu buka form edit salinannya. */
@@ -114,7 +114,7 @@ class PerjanjianKinerjaController extends Controller
         $baru->save();
 
         return redirect()->route('pk.edit', $baru)
-            ->with('success', 'PK berhasil diduplikat. Silakan ubah nama, jabatan, dan isian tabelnya.');
+            ->with('success', 'PK sudah diduplikat! Tinggal ubah nama, jabatan, dan isian tabelnya.');
     }
 
     /** Lihat PDF di browser. */

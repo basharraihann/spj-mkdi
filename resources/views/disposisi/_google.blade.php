@@ -44,10 +44,9 @@
                 @endif
             @else
                 @if ($aktif)
-                    <p class="text-xs text-gray-500 break-words">Disposisi untuk Anda dikirim sebagai undangan Google Calendar
-                        ke <b class="text-gray-700">{{ auth()->user()->email }}</b>. Tidak perlu menghubungkan apa pun.</p>
+                    <p class="text-xs text-gray-500 break-words">Disposisi untukmu dikirim sebagai undangan Google Calendar ke <b class="text-gray-700">{{ auth()->user()->email }}</b>. Nggak perlu menghubungkan apa-apa lagi.</p>
                 @else
-                    <p class="text-xs text-gray-500">Belum diaktifkan admin. Kalender di aplikasi tetap bisa dipakai.</p>
+                    <p class="text-xs text-gray-500">Belum diaktifkan admin, tapi kalender di aplikasi tetap bisa kamu pakai.</p>
                 @endif
             @endif
         </div>

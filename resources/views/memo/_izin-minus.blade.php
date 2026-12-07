@@ -46,7 +46,7 @@ JS membaca #mak-input dan #nominal-input yang sudah ada di form.
                 <p class="mt-0.5">Catatan: {{ $izinMinus->catatan_putusan }}</p>
             @endif
             @if ($izinMinus->status === 'disetujui')
-                <p class="mt-0.5 opacity-80">Izin tetap berlaku selama MAK sama dan nominal tidak dinaikkan.</p>
+                <p class="mt-0.5 opacity-80">Izinnya tetap berlaku selama MAK-nya sama dan nominalnya nggak dinaikkan.</p>
             @endif
         </div>
     @endif

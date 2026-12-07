@@ -1,6 +1,6 @@
 <header>
     <h3 class="pf-title">Informasi Profil</h3>
-    <p class="pf-desc">Perbarui nama dan alamat email akun Anda.</p>
+    <p class="pf-desc">Perbarui nama dan email akunmu di sini.</p>
 </header>
 
 <form id="send-verification" method="post" action="{{ route('verification.send') }}">
@@ -33,11 +33,11 @@
 
     @if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
         <div class="pf-warn">
-            Alamat email Anda belum diverifikasi.
+            Email kamu belum diverifikasi nih.
             <button form="send-verification" class="pf-link">Kirim ulang email verifikasi</button>
 
             @if (session('status') === 'verification-link-sent')
-                <p class="pf-ok">Link verifikasi baru sudah dikirim ke email Anda.</p>
+                <p class="pf-ok">Link verifikasi baru sudah meluncur ke email kamu.</p>
             @endif
         </div>
     @endif

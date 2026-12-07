@@ -106,7 +106,7 @@
             </div>
 
             <p class="text-xs text-gray-400 text-center mt-5">
-                Pastikan NIP dan nama sesuai dokumen resmi sebelum menyimpan.
+                Sebelum simpan, pastikan NIP dan nama sudah sesuai dokumen resmi, ya.
             </p>
         </div>
     </div>

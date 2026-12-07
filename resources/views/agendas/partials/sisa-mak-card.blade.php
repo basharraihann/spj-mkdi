@@ -20,7 +20,7 @@ Sumber data: atribut data-* pada <select id="mak-select"> (pagu, realisasi,
 
         {{-- Kondisi awal / MAK manual: tidak ada data anggaran --}}
         <div id="sisa-mak-empty" class="px-4 py-3 text-xs text-gray-400">
-            Pilih MAK dari daftar untuk melihat pagu dan sisa anggaran.
+            Pilih MAK dulu, nanti pagu dan sisa anggarannya muncul di sini.
         </div>
 
         <div id="sisa-mak-body" class="hidden">

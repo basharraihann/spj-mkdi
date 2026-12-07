@@ -61,9 +61,9 @@
         // ---------- Gaya (selaras dengan halaman Perjanjian Kinerja) ----------
         $field = 'block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 transition focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100';
         $lb = 'mb-1.5 block text-xs font-semibold text-slate-600';
-        $btnPrimary = 'inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition hover:bg-blue-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200';
-        $btnOutline = 'inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-100';
-        $btnSm = 'inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50';
+        $btnPrimary = 'inline-flex items-center justify-center gap-2 rounded-md bg-blue-700 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40';
+        $btnOutline = 'inline-flex items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40';
+        $btnSm = 'inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50';
         $thead = 'text-[11px] font-semibold uppercase tracking-wider text-slate-400';
         $kolom = 'sm:grid sm:grid-cols-[2.25rem_minmax(0,1fr)_8rem_3.5rem_4rem] sm:items-start sm:gap-4';
     @endphp
@@ -191,7 +191,7 @@
                     <svg class="h-6 w-6" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zm0 6a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1v-2zm1 5a1 1 0 100 2h12a1 1 0 100-2H4z"/></svg>
                 </div>
                 <p class="mt-4 text-sm font-medium text-slate-800">Belum ada sasaran kegiatan untuk tahun {{ $tahun }}.</p>
-                <p class="mt-1 text-sm text-slate-500">Salin dari tahun sebelumnya atau tambahkan sasaran baru.</p>
+                <p class="mt-1 text-sm text-slate-500">Salin dari tahun lalu atau tambah sasaran baru, mana yang lebih cepat.</p>
                 <form method="POST" action="{{ route('iku.salin') }}" class="mt-5">
                     @csrf
                     <input type="hidden" name="tahun" value="{{ $tahun }}">
@@ -200,7 +200,7 @@
             </div>
         @elseif ($tampil->isEmpty())
             <div class="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center shadow-sm">
-                <p class="text-sm font-medium text-slate-800">Tidak ada hasil untuk pencarian atau unit yang dipilih.</p>
+                <p class="text-sm font-medium text-slate-800">Nggak ada hasil untuk pencarian atau unit yang kamu pilih.</p>
                 <a href="{{ route('iku.index', ['tahun' => $tahun]) }}" class="mt-2 inline-block text-sm font-medium text-blue-700 hover:underline">Tampilkan semua</a>
             </div>
         @endif
@@ -352,8 +352,8 @@
                                                     <h4 class="mt-1.5 text-sm font-semibold leading-snug text-slate-900">{{ $s->nama }}</h4>
                                                 </div>
                                                 <div class="flex shrink-0 gap-2">
-                                                    <button type="button" @click="editSk = !editSk" class="{{ $btnSm }}">Ubah</button>
-                                                    <button type="button" @click="tambah = !tambah" class="{{ $btnSm }}">+ IKU</button>
+                                                    <x-tombol-aksi jenis="ubah" x-on:click="editSk = !editSk" />
+                                                    <button type="button" @click="tambah = !tambah" class="{{ $btnSm }}"><span class="inline-flex items-center justify-center gap-1.5"><svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span>IKU</span></span></button>
                                                 </div>
                                             </div>
 
@@ -372,7 +372,7 @@
                                                 </form>
                                                 <form method="POST" action="{{ route('iku.sasaran.destroy', $s) }}" id="hapus-sasaran-{{ $s->id }}" class="mt-2 text-right">
                                                     @csrf @method('DELETE')
-                                                    <button type="button" onclick="confirmDelete('hapus-sasaran-{{ $s->id }}', @js('sasaran ' . $s->kode))" class="text-xs font-medium text-red-600 hover:underline">Hapus sasaran ini</button>
+                                                    <x-tombol-aksi jenis="hapus" :onclick="'confirmDelete(\'hapus-sasaran-' . $s->id . '\', ' . \Illuminate\Support\Js::from('sasaran ' . $s->kode) . ')'">Hapus sasaran ini</x-tombol-aksi>
                                                 </form>
                                             </div>
 
@@ -384,7 +384,7 @@
                                                 <div><label class="{{ $lb }}">No. IKU</label><input type="number" name="nomor" min="1" max="99" required class="{{ $field }}"></div>
                                                 <div class="sm:col-span-4"><label class="{{ $lb }}">Indikator kinerja</label><textarea name="nama" rows="2" required class="{{ $field }}"></textarea></div>
                                                 <div><label class="{{ $lb }}">Target</label><input name="target" maxlength="50" placeholder="100%, B, 80%" class="{{ $field }}"></div>
-                                                <div class="sm:col-span-6"><button class="{{ $btnPrimary }} !px-4 !py-2">Tambah IKU</button></div>
+                                                <div class="sm:col-span-6"><button class="{{ $btnPrimary }} !px-4 !py-2"><span class="inline-flex items-center justify-center gap-1.5"><svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span>Tambah IKU</span></span></button></div>
                                             </form>
 
                                             {{-- Tabel IKU --}}
@@ -413,7 +413,7 @@
                                                             <span class="sm:text-center" title="Surat bertag IKU ini">
                                                                 <span class="inline-grid h-7 min-w-7 place-items-center rounded-full px-2 text-xs font-semibold {{ $jml ? 'bg-blue-50 text-blue-700' : 'bg-slate-50 text-slate-400' }}">{{ $jml }}</span>
                                                             </span>
-                                                            <span class="sm:text-right"><button type="button" @click="edit = !edit" class="{{ $btnSm }}">Ubah</button></span>
+                                                            <span class="sm:text-right"><x-tombol-aksi jenis="ubah" x-on:click="edit = !edit" /></span>
                                                         </div>
 
                                                         <div x-show="edit" x-cloak class="mt-3 rounded-xl border border-slate-100 bg-slate-50 p-4">
@@ -431,7 +431,7 @@
                                                             </form>
                                                             <form method="POST" action="{{ route('iku.destroy', $i) }}" id="hapus-iku-{{ $i->id }}" class="mt-2 text-right">
                                                                 @csrf @method('DELETE')
-                                                                <button type="button" onclick="confirmDelete('hapus-iku-{{ $i->id }}', @js('IKU ' . $i->nomor))" class="text-xs font-medium text-red-600 hover:underline">Hapus IKU ini</button>
+                                                                <x-tombol-aksi jenis="hapus" :onclick="'confirmDelete(\'hapus-iku-' . $i->id . '\', ' . \Illuminate\Support\Js::from('IKU ' . $i->nomor) . ')'">Hapus IKU ini</x-tombol-aksi>
                                                             </form>
                                                         </div>
                                                     </div>

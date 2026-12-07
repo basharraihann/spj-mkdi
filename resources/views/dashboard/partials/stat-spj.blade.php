@@ -22,7 +22,7 @@
     <div class="bg-white shadow-sm rounded-2xl border border-gray-100 p-5">
         <p class="text-sm text-gray-500">Rincian dana per tipe pembayaran</p>
         @if ($tipeBayar->isEmpty())
-            <p class="mt-2 text-sm text-gray-400">Belum ada pengajuan bulan ini.</p>
+            <p class="mt-2 text-sm text-gray-400">Bulan ini belum ada pengajuan.</p>
         @else
             <ul class="mt-2 space-y-1.5 text-sm">
                 @foreach ($tipeBayar as $it)

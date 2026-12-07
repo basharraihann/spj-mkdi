@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Pegawai;
 use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
 use Illuminate\View\View;
@@ -54,6 +56,7 @@ class UserController extends Controller
             'role.in' => 'Role yang dipilih tidak valid.',
             'status_kepegawaian.required' => 'Status kepegawaian wajib dipilih.',
             'status_kepegawaian.in' => 'Status kepegawaian yang dipilih tidak valid.',
+            'pegawai_id.exists' => 'Data pegawai yang dipilih nggak ketemu. Coba pilih ulang, ya.',
         ];
     }
 
@@ -104,8 +107,9 @@ class UserController extends Controller
     {
         $units = Unit::orderBy('id')->get();
         $statusOptions = $this->statusKepegawaian();
+        $pegawaiOptions = $this->pegawaiOptions();
 
-        return view('users.create', compact('units', 'statusOptions'));
+        return view('users.create', compact('units', 'statusOptions', 'pegawaiOptions'));
     }
 
     /**
@@ -120,6 +124,7 @@ class UserController extends Controller
             'unit_id' => ['required_if:role,' . $this->unitRequiredRoles(), 'nullable', 'exists:units,id'],
             'role' => ['required', 'string', Rule::in($this->roles())],
             'status_kepegawaian' => ['required', Rule::in($this->statusKepegawaian())],
+            'pegawai_id' => ['nullable', 'integer', 'exists:pegawai,id'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ], $this->messages());
 
@@ -130,10 +135,11 @@ class UserController extends Controller
             'unit_id' => $validated['unit_id'] ?? null,
             'role' => $validated['role'],
             'status_kepegawaian' => $validated['status_kepegawaian'],
+            'pegawai_id' => $validated['pegawai_id'] ?? null,
             'password' => Hash::make($validated['password']),
         ]);
 
-        return redirect()->route('users.index')->with('success', 'User berhasil ditambahkan.');
+        return redirect()->route('users.index')->with('success', 'Sip, user baru sudah ditambahkan!');
     }
 
     /**
@@ -143,8 +149,9 @@ class UserController extends Controller
     {
         $units = Unit::orderBy('id')->get();
         $statusOptions = $this->statusKepegawaian();
+        $pegawaiOptions = $this->pegawaiOptions();
 
-        return view('users.edit', compact('user', 'units', 'statusOptions'));
+        return view('users.edit', compact('user', 'units', 'statusOptions', 'pegawaiOptions'));
     }
 
     /**
@@ -159,6 +166,7 @@ class UserController extends Controller
             'unit_id' => ['required_if:role,' . $this->unitRequiredRoles(), 'nullable', 'exists:units,id'],
             'role' => ['required', 'string', Rule::in($this->roles())],
             'status_kepegawaian' => ['required', Rule::in($this->statusKepegawaian())],
+            'pegawai_id' => ['nullable', 'integer', 'exists:pegawai,id'],
             'password' => ['nullable', 'confirmed', Rules\Password::defaults()],
         ], $this->messages());
 
@@ -175,6 +183,7 @@ class UserController extends Controller
         $user->unit_id = $validated['unit_id'] ?? null;
         $user->role = $validated['role'];
         $user->status_kepegawaian = $validated['status_kepegawaian'];
+        $user->pegawai_id = $validated['pegawai_id'] ?? null;
 
         if (!empty($validated['password'])) {
             $user->password = Hash::make($validated['password']);
@@ -182,7 +191,17 @@ class UserController extends Controller
 
         $user->save();
 
-        return redirect()->route('users.index')->with('success', 'Data user berhasil diperbarui.');
+        return redirect()->route('users.index')->with('success', 'Sip, data user sudah diperbarui.');
+    }
+
+    /**
+     * Pilihan "Data pegawai" di form user: id => "Nama (Jabatan)". Jabatan di sidebar diambil dari sini.
+     */
+    private function pegawaiOptions(): array
+    {
+        return Pegawai::orderBy('nama')->get(['id', 'nama', 'jabatan'])
+            ->mapWithKeys(fn ($p) => [$p->id => $p->nama . ($p->jabatan ? ' (' . $p->jabatan . ')' : '')])
+            ->all();
     }
 
     /**
@@ -191,11 +210,15 @@ class UserController extends Controller
     public function destroy(User $user): RedirectResponse
     {
         if (auth()->id() === $user->id) {
-            return redirect()->route('users.index')->with('error', 'Anda tidak dapat menghapus akun Anda sendiri yang sedang digunakan.');
+            return redirect()->route('users.index')->with('error', 'Akun yang lagi kamu pakai nggak bisa dihapus sendiri, ya.');
+        }
+
+        if ($user->foto_profil) {
+            Storage::disk('public')->delete($user->foto_profil);
         }
 
         $user->delete();
 
-        return redirect()->route('users.index')->with('success', 'User berhasil dihapus.');
+        return redirect()->route('users.index')->with('success', 'User sudah dihapus.');
     }
 }

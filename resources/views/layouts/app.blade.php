@@ -46,7 +46,7 @@
         <div x-cloak class="flex-1 flex flex-col min-w-0 transition-all duration-200"
             :class="sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-60'">
 
-            <!-- Top bar: logo + (pasang aplikasi) + menu pengguna. Di HP, navigasi ada di bottom bar. -->
+            <!-- Top bar: logo + (pasang aplikasi) + lonceng notifikasi. Profil ada di sidebar. -->
             <div class="spj-topbar">
                 <x-application-logo class="spj-logo" />
 
@@ -61,38 +61,7 @@
                     </button>
 
                     <x-lonceng />
-                    <x-dropdown align="right" width="48">
-                        <x-slot name="trigger">
-                            <button type="button" class="spj-user" aria-label="Menu pengguna">
-                                <img src="{{ Auth::user()->avatar_url }}" alt="{{ Auth::user()->name }}"
-                                    class="spj-avatar" style="object-fit:cover;background:transparent;">
-                                <span class="spj-user-name">{{ Auth::user()->name }}</span>
-                                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"
-                                    style="width:16px;height:16px">
-                                    <path fill-rule="evenodd"
-                                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                                        clip-rule="evenodd" />
-                                </svg>
-                            </button>
-                        </x-slot>
-                        <x-slot name="content">
-                            <div class="px-4 py-2 text-xs text-gray-400 truncate">{{ Auth::user()->name }}</div>
-                            <x-dropdown-link :href="route('profile.edit')">{{ __('Profile') }}</x-dropdown-link>
-                            {{-- Tombol Web Push --}}
-                            <button type="button" data-push-toggle hidden data-url-key="{{ route('push.key') }}"
-                                data-url-simpan="{{ route('push.simpan') }}" data-url-hapus="{{ route('push.hapus') }}"
-                                class="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-700 hover:bg-gray-100">
-                                Aktifkan notifikasi HP
-                            </button>
-                            <form method="POST" action="{{ route('logout') }}">
-                                @csrf
-                                <x-dropdown-link :href="route('logout')"
-                                    onclick="event.preventDefault(); this.closest('form').submit();">
-                                    {{ __('Log Out') }}
-                                </x-dropdown-link>
-                            </form>
-                        </x-slot>
-                    </x-dropdown>
+                    {{-- Profil (avatar + nama, Profile, Log Out) sekarang ada di sidebar, jadi tidak ditampilkan lagi di sini. --}}
                 </div>
             </div>
 
@@ -387,7 +356,7 @@
                         html: `
                     <div class="swal-delete-icon-wrap">${trashIconSvg}</div>
                     <div class="swal-delete-title">Hapus ${itemLabel}?</div>
-                    <div class="swal-delete-text">Data yang sudah dihapus tidak bisa dikembalikan.</div>
+                    <div class="swal-delete-text">Data yang sudah dihapus nggak bisa dikembalikan, lho.</div>
                 `,
                         showCancelButton: true,
                         confirmButtonText: 'Hapus',

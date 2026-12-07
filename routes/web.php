@@ -63,6 +63,9 @@ Route::middleware('auth')->group(function () {
             Route::delete('/', 'destroy')->name('destroy');
         });
     Route::patch('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');
+    Route::post('/profile/foto', [ProfileController::class, 'updateFoto'])->name('profile.foto');
+    Route::delete('/profile/foto', [ProfileController::class, 'destroyFoto'])->name('profile.foto.hapus');
+    Route::get('/profile/foto/{user}', [ProfileController::class, 'lihatFoto'])->whereNumber('user')->name('profile.foto.lihat');
 
     /*
     |--------------------------------------------------------------------------
@@ -373,6 +376,7 @@ Route::middleware('auth')->group(function () {
 
             Route::middleware('role:tu_unit,eselon2,admin,super_admin')->group(function () {
                 Route::get('surat/create', 'create')->name('create');
+                Route::post('surat/baca-undangan', 'bacaUndangan')->middleware('throttle:10,1')->name('baca-undangan');
                 Route::post('surat', 'store')->name('store');
                 Route::get('surat/{surat}/edit', 'edit')->whereNumber('surat')->name('edit');
                 Route::put('surat/{surat}', 'update')->whereNumber('surat')->name('update');

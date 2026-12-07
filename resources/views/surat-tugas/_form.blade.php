@@ -90,7 +90,7 @@ Variabel: $st, $disposisi, $disposisiAwal, $pegawai, $penandatangan, $pesertaAwa
                     <span class="{{ $langkah }}">1</span>
                     <div>
                         <h3 class="text-[15px] font-semibold leading-tight text-gray-800">Kegiatan dari Disposisi</h3>
-                        <p class="mt-0.5 text-xs text-gray-400">Pilih surat disposisi: kegiatan, tanggal, tempat, dan dasar surat terisi otomatis.</p>
+                        <p class="mt-0.5 text-xs text-gray-400">Pilih surat disposisinya, nanti kegiatan, tanggal, tempat, dan dasar surat terisi sendiri.</p>
                     </div>
                 </div>
                 <label class="block">
@@ -102,7 +102,7 @@ Variabel: $st, $disposisi, $disposisiAwal, $pegawai, $penandatangan, $pesertaAwa
                             <option value="{{ $d['id'] }}" @selected((string) $awal['disposisi'] === (string) $d['id'])>{{ $d['label'] }}</option>
                         @endforeach
                     </select>
-                    <small class="mt-1 block text-[11px] text-gray-400">Hanya disposisi unit Anda. Boleh dikosongkan lalu diisi manual.</small>
+                    <small class="mt-1 block text-[11px] text-gray-400">Cuma disposisi unit kamu. Boleh dikosongkan lalu diisi manual.</small>
                 </label>
             </section>
 
@@ -126,7 +126,7 @@ Variabel: $st, $disposisi, $disposisiAwal, $pegawai, $penandatangan, $pesertaAwa
                         <input type="date" name="tanggal_mulai" x-model="f.mulai" required class="{{ $inp }}"></label>
                     <label class="block min-w-0"><span class="{{ $lbl }}">Sampai tanggal (opsional)</span>
                         <input type="date" name="tanggal_selesai" x-model="f.selesai" :min="f.mulai" class="{{ $inp }}">
-                        <small class="mt-1 block text-[11px] text-gray-400">Kosong = kegiatan satu hari.</small></label>
+                        <small class="mt-1 block text-[11px] text-gray-400">Kegiatannya cuma sehari? Kosongkan aja.</small></label>
                 </div>
             </section>
 
@@ -136,7 +136,7 @@ Variabel: $st, $disposisi, $disposisiAwal, $pegawai, $penandatangan, $pesertaAwa
                     <span class="{{ $langkah }}">3</span>
                     <div>
                         <h3 class="text-[15px] font-semibold leading-tight text-gray-800">Dasar</h3>
-                        <p class="mt-0.5 text-xs text-gray-400">Tampil sebagai butir "Dasar" pada surat. Bisa diubah atau ditambah.</p>
+                        <p class="mt-0.5 text-xs text-gray-400">Bakal tampil sebagai butir "Dasar" di surat. Bisa diubah atau ditambah.</p>
                     </div>
                 </div>
                 <div class="space-y-2">
@@ -149,7 +149,7 @@ Variabel: $st, $disposisi, $disposisiAwal, $pegawai, $penandatangan, $pesertaAwa
                     </template>
                 </div>
                 <button type="button" @click="f.dasar.push('')"
-                    class="mt-3 w-full rounded-xl border-[1.5px] border-dashed border-slate-300 bg-white py-2 text-xs font-semibold text-blue-600 hover:border-blue-300 hover:bg-blue-50">+ Tambah dasar</button>
+                    class="mt-3 w-full rounded-xl border-[1.5px] border-dashed border-slate-300 bg-white py-2 text-xs font-semibold text-blue-600 hover:border-blue-300 hover:bg-blue-50"><span class="inline-flex items-center justify-center gap-1.5"><svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span>Tambah dasar</span></span></button>
             </section>
 
             {{-- 4. Peserta --}}
@@ -196,11 +196,11 @@ Variabel: $st, $disposisi, $disposisiAwal, $pegawai, $penandatangan, $pesertaAwa
                                     </template>
                                 </div>
                             </template>
-                            <div x-show="kelompok().length === 0" class="px-3 py-5 text-center text-xs text-gray-400">Tidak ada pegawai cocok.</div>
+                            <div x-show="kelompok().length === 0" class="px-3 py-5 text-center text-xs text-gray-400">Nggak ada pegawai yang cocok.</div>
                         </div>
                         <div class="flex items-center justify-between border-t border-gray-100 bg-gray-50 px-3 py-1.5 text-[11px] text-gray-400">
                             <span>Klik lagi untuk melepas pilihan</span>
-                            <button type="button" class="font-semibold text-blue-600 hover:underline" @click="buka = false">Selesai</button>
+                            <button type="button" class="rounded-lg bg-blue-600 px-3 py-1 font-semibold text-white hover:bg-blue-700" @click="selesaiPilih()">Selesai</button>
                         </div>
                     </div>
                 </div>
@@ -253,7 +253,7 @@ Variabel: $st, $disposisi, $disposisiAwal, $pegawai, $penandatangan, $pesertaAwa
                         </div>
                     </template>
                     <div x-show="f.peserta.length === 0" x-cloak class="rounded-xl border border-dashed border-gray-300 px-3 py-5 text-center text-xs text-gray-400">
-                        Belum ada pegawai dipilih. Cari nama di atas lalu klik.
+                        Belum ada pegawai yang dipilih. Cari namanya di atas, lalu klik.
                     </div>
                 </div>
             </section>
@@ -277,7 +277,7 @@ Variabel: $st, $disposisi, $disposisiAwal, $pegawai, $penandatangan, $pesertaAwa
                             @endforeach
                         </select>
                         @if ($daftarTtd->isEmpty())
-                            <small class="mt-1 block text-[11px] text-red-600">Belum ada pegawai ber-role Penanggung Jawab Kegiatan. Atur di Data Pegawai.</small>
+                            <small class="mt-1 block text-[11px] text-red-600">Belum ada pegawai ber-role Penanggung Jawab Kegiatan. Atur dulu di Data Pegawai, ya.</small>
                         @endif
                     </label>
                     <input type="hidden" name="penandatangan_nama" :value="f.ttdNama">
@@ -291,7 +291,7 @@ Variabel: $st, $disposisi, $disposisiAwal, $pegawai, $penandatangan, $pesertaAwa
             <div class="flex flex-wrap justify-end gap-2">
                 <a href="{{ route('surat-tugas.index') }}" class="inline-flex items-center rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">Kembali</a>
                 @if ($st->exists)
-                    <a href="{{ route('surat-tugas.pdf', $st) }}" target="_blank" class="inline-flex items-center rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">Unduh PDF</a>
+                    <x-tombol-aksi jenis="pdf" ukuran="md" :href="route('surat-tugas.pdf', $st)" target="_blank">Unduh PDF</x-tombol-aksi>
                 @endif
                 <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">{{ $submit }}</button>
             </div>
@@ -397,6 +397,23 @@ Variabel: $st, $disposisi, $disposisiAwal, $pegawai, $penandatangan, $pesertaAwa
             tambahPertama() {
                 const p = this.saring().find((x) => !this.sudah(x));
                 if (p) this.toggle(p);
+            },
+
+            // ---- pratinjau: gulir ke halaman surat / lampiran
+            lihatHalaman(h) {
+                // Tunggu x-show + ResizeObserver menghitung ulang tinggi stage dulu
+                setTimeout(() => {
+                    const box = this.$refs.pvBox;
+                    const el = h === 'lampiran' ? this.$refs.halLampiran : this.$refs.halSurat;
+                    if (!box || !el) return;
+                    if (window.innerWidth < 1180) document.getElementById('st-pv')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 12;
+                    box.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+                }, 80);
+            },
+            selesaiPilih() {
+                this.buka = false;
+                if (this.dok.peserta.length) this.lihatHalaman(this.dok.jamak ? 'lampiran' : 'surat');
             },
 
             // ---- urutan: seret atau tombol naik/turun

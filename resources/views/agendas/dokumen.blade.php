@@ -97,14 +97,7 @@
                                         <span class="truncate font-medium">{{ $existing->nama_file }}</span>
                                     </a>
                                     <x-delete-button :action="route('agendas.dokumen.destroy', [$agenda, $existing])"
-                                        :label="'file ini'" :id="'dokumen-' . $existing->id"
-                                        class="flex-shrink-0 inline-flex items-center gap-1 text-red-500 hover:text-red-600 text-xs font-semibold transition">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none"
-                                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                        </svg>
-                                        Hapus
-                                    </x-delete-button>
+                                        :label="'file ini'" :id="'dokumen-' . $existing->id" class="flex-shrink-0" />
                                 </div>
                             @endif
 

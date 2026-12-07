@@ -212,7 +212,7 @@ Membutuhkan CSS dari disposisi/_gaya (kelas pp-*, kd-*) untuk bagian info/zoom/b
             } catch (e) {
                 if (aktif === id && !cache.has(id)) {
                     $('m-perihal').textContent = 'Gagal memuat';
-                    $('m-isi').innerHTML = '<p class="text-red-600">Detail disposisi tidak bisa dibuka.</p>';
+                    $('m-isi').innerHTML = '<p class="text-red-600">Waduh, detail disposisinya nggak bisa dibuka.</p>';
                 }
             }
         }

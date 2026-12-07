@@ -145,7 +145,7 @@
                             </div>
                             <div>
                                 <h3 class="text-sm font-semibold text-gray-800">Informasi Nominatif</h3>
-                                <p class="text-xs text-gray-400">Judul dan tanggal yang tampil di dokumen</p>
+                                <p class="text-xs text-gray-400">Judul dan tanggal yang bakal tampil di dokumen</p>
                             </div>
                         </div>
 
@@ -285,8 +285,7 @@
                                     <div class="flex items-center justify-between">
                                         <span class="text-xs font-bold text-gray-500 uppercase tracking-wide"
                                             x-text="'Item ' + (i + 1)"></span>
-                                        <button type="button" @click="removeRow(i)" x-show="rows.length > 1"
-                                            class="text-xs text-rose-500 hover:text-rose-700 font-medium">Hapus</button>
+                                        <x-tombol-aksi jenis="hapus" x-on:click="removeRow(i)" x-show="rows.length > 1" />
                                     </div>
 
                                     {{-- Uraian --}}
@@ -434,7 +433,7 @@
 
                         <button type="button" @click="addRow()"
                             class="mt-4 w-full inline-flex items-center justify-center gap-1.5 border border-dashed border-gray-300 text-gray-700 hover:bg-gray-50 font-semibold px-3.5 py-3 rounded-xl text-xs transition">
-                            + Tambah Item
+                            <span class="inline-flex items-center justify-center gap-1.5"><svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span>Tambah Item</span></span>
                         </button>
 
                         {{-- Ringkasan total --}}

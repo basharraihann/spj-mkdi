@@ -3,7 +3,7 @@
         <div class="flex items-center justify-between gap-4">
             <div>
                 <h2 class="font-semibold text-xl text-slate-800 leading-tight">Input disposisi</h2>
-                <p class="text-sm text-slate-500 mt-0.5">Catat surat masuk dan teruskan ke Eselon II.</p>
+                <p class="text-sm text-slate-500 mt-0.5">Catat surat masuk, lalu teruskan ke Eselon II.</p>
             </div>
             <a href="{{ route('disposisi.index', ['tab' => 'surat']) }}"
                 class="hidden sm:inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900">

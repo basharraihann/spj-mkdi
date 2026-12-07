@@ -107,7 +107,7 @@
 
                                     @if ($rapatTampil->isEmpty())
                                         <div class="rounded-xl bg-slate-50 px-3 py-6 text-center text-xs text-gray-400">
-                                            Tidak ada jadwal hari ini.
+                                            Hari ini nggak ada jadwal. Santai dulu.
                                         </div>
                                     @else
                                         <ol class="rp-list">

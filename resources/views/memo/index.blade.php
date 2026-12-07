@@ -149,7 +149,7 @@
             <div class="flex items-start justify-between gap-4 flex-wrap">
                 <div class="min-w-0">
                     <h3 class="text-lg font-bold text-gray-800">Memorandum</h3>
-                    <p class="text-sm text-gray-500">Diurutkan dari nomor memo terbaru.</p>
+                    <p class="text-sm text-gray-500">Urut dari nomor memo terbaru.</p>
                 </div>
                 <span
                     class="text-xs font-semibold text-gray-500 bg-gray-50 border border-gray-100 rounded-full px-3 py-1.5"
@@ -166,7 +166,7 @@
                     <p class="text-xl font-bold text-gray-900 tabular-nums break-all">
                         {{ $nomorBerikutnya['nomor'] }}
                     </p>
-                    <p class="text-xs text-gray-500 mt-0.5">Dihitung otomatis dari nomor terbesar yang sudah dipakai.
+                    <p class="text-xs text-gray-500 mt-0.5">Dihitung otomatis dari nomor terbesar yang sudah terpakai.
                     </p>
                 </div>
 <div class="flex w-full sm:w-auto shrink-0 flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -184,12 +184,8 @@
     @endif
 
     <a href="{{ route('memo.create') }}"
-        class="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-lg text-sm shadow-md shadow-blue-600/20 transition">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
-            stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-        </svg>
-        Buat Memorandum
+        class="inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-blue-700 bg-blue-700 px-4 text-sm font-medium text-white no-underline transition-colors hover:border-blue-800 hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-1 sm:w-auto">
+        <span class="inline-flex items-center justify-center gap-1.5"><svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span>Buat Memorandum</span></span>
     </a>
 </div>
             </div>
@@ -360,10 +356,7 @@
                                             class="delete-memo-form inline-flex m-0" data-label="{{ $g['delete_label'] }}">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" title="Hapus {{ $g['delete_label'] }}"
-                                                class="inline-flex items-center justify-center px-3 py-1.5 text-[11px] font-semibold text-red-500 bg-white hover:bg-red-50 border border-red-400 rounded-md transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
-                                                {{ $g['delete_text'] }}
-                                            </button>
+                                            <x-tombol-aksi jenis="hapus" type="submit" title="Hapus {{ $g['delete_label'] }}">{{ $g['delete_text'] }}</x-tombol-aksi>
                                         </form>
                                     @endif
 
@@ -464,7 +457,7 @@
 
                                             @if ($jmlNom === 0 && !$nomTerkunci)
                                                 <p class="mt-1.5 text-[11px] text-amber-700">
-                                                    Memo ini belum bisa dikirim ke Keuangan sebelum ada minimal satu nominatif.
+                                                    Memo ini baru bisa dikirim ke Keuangan setelah ada minimal satu nominatif.
                                                 </p>
                                             @endif
                                         </div>
@@ -474,8 +467,7 @@
                                 @unless ($g['bisa_hapus'])
                                     <p
                                         class="mt-3 text-[11px] text-gray-400 border border-dashed border-gray-200 bg-gray-50/60 rounded-lg px-3 py-2">
-                                        Tidak bisa dihapus karena sudah dikirim ke Keuangan, SAKTI, atau SP2D.
-                                        Ajukan pengembalian atau gunakan status Batal.
+                                        Memo ini sudah sampai Keuangan, SAKTI, atau SP2D, jadi nggak bisa dihapus. Ajukan pengembalian atau pakai status Batal, ya.
                                     </p>
                                 @endunless
                             </div>
@@ -778,16 +770,7 @@
 
                                         {{-- Dokumen: PDF saja --}}
                                         <div class="memo-wide memo-dokumen min-w-0">
-                                            <a href="{{ $memo['pdf_url'] }}" target="_blank" rel="noopener"
-                                                title="Buka PDF {{ $memo['status'] ?? '' }}"
-                                                class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-blue-600 bg-white hover:bg-blue-50 border border-blue-500 rounded-md transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
-                                                    viewBox="0 0 24 24" aria-hidden="true">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                        d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                                                </svg>
-                                                PDF
-                                            </a>
+                                            <x-tombol-aksi jenis="pdf" :href="$memo['pdf_url']" target="_blank" rel="noopener" title="Buka PDF {{ $memo['status'] ?? '' }}" />
                                         </div>
                                     </div>
 
@@ -828,8 +811,8 @@
                     </article>
                 @empty
                     <div class="bg-white rounded-2xl border border-gray-200 px-4 py-14 text-center">
-                        <p class="text-sm font-semibold text-gray-800">Belum ada nomor memo</p>
-                        <p class="text-xs text-gray-500 mt-1">Klik "Buat Memorandum" untuk membuat yang pertama.</p>
+                        <p class="text-sm font-semibold text-gray-800">Belum ada nomor memo nih</p>
+                        <p class="text-xs text-gray-500 mt-1">Yuk, klik "Buat Memorandum" untuk bikin yang pertama.</p>
                     </div>
                 @endforelse
             </div>
@@ -837,8 +820,8 @@
         </div>{{-- /memo-board --}}
 
         <div id="memo-no-result" class="hidden bg-white rounded-2xl border border-gray-200 px-4 py-14 text-center">
-            <p class="text-sm font-semibold text-gray-800">Tidak ada nomor memo yang cocok</p>
-            <p class="text-xs text-gray-500 mt-1">Ubah filter atau klik Reset untuk menampilkan semua.</p>
+            <p class="text-sm font-semibold text-gray-800">Nggak ada nomor memo yang cocok</p>
+            <p class="text-xs text-gray-500 mt-1">Coba ubah filternya, atau klik Reset buat lihat semua.</p>
         </div>
     </div>
 
@@ -862,7 +845,7 @@
                         <dd id="dlg-berkas-ke" class="font-semibold text-gray-900"></dd>
                     </div>
                 </dl>
-                <p class="mt-3 text-xs text-gray-500">Perubahan ini dicatat di Log memo beserta nama dan waktunya.</p>
+                <p class="mt-3 text-xs text-gray-500">Perubahan ini tercatat di Log memo, lengkap dengan nama dan waktunya.</p>
             </div>
             <div class="mt-4 flex justify-end gap-2 border-t border-gray-100 px-5 py-3">
                 <button type="button" id="dlg-berkas-batal"

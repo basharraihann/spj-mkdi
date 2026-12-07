@@ -13,7 +13,7 @@
             </p>
 
             <div class="mb-4 p-3 bg-indigo-50 border border-indigo-200 text-indigo-700 rounded text-sm">
-                Anda sedang mengisi memorandum untuk kelompok <strong>{{ $statusLabel }}</strong>.
+                Kamu lagi ngisi memorandum untuk kelompok <strong>{{ $statusLabel }}</strong>.
                 Nomor memo dan uraian di bawah khusus buat grup ini. Data anggaran & administrasi (MAK, klasifikasi,
                 dst) dipakai bersama PNS &amp; Non-PNS — udah diisi di halaman Buat/Edit Agenda, ditampilkan di
                 bawah sebagai referensi.
@@ -142,7 +142,7 @@
 
                     <p class="text-sm text-gray-500 mt-4 italic">
                         Rincian Transfer &amp; Total Biaya di PDF otomatis dihitung dari data Peserta & Biaya
-                        yang berstatus <strong>{{ $statusLabel }}</strong> saja — tidak perlu diisi ulang di sini.
+                        yang berstatus <strong>{{ $statusLabel }}</strong> aja, jadi nggak perlu diisi ulang di sini.
                     </p>
                 </div>
 

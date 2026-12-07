@@ -37,8 +37,7 @@
             <div class="flex items-start justify-between gap-4 flex-wrap">
                 <div class="min-w-0">
                     <h3 class="text-lg font-bold text-gray-800">Nominatif</h3>
-                    <p class="text-sm text-gray-500">Nominatif perjalanan dinas dari agenda, dan Nominatif yang dibuat
-                        mandiri.</p>
+                    <p class="text-sm text-gray-500">Nominatif perjalanan dinas dari agenda dan yang kamu buat sendiri, semuanya di sini.</p>
                 </div>
                 <span
                     class="text-xs font-semibold text-gray-500 bg-gray-50 border border-gray-100 rounded-full px-3 py-1.5"
@@ -75,16 +74,12 @@
                 <div class="hidden sm:block flex-1"></div>
 
                 <a href="{{ route('nominatif.create') }}"
-                    class="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-lg text-sm shadow-md shadow-blue-600/20 transition">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
-                        stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                    </svg>
-                    Buat Nominatif Honorarium
+                    class="inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-blue-700 bg-blue-700 px-4 text-sm font-medium text-white no-underline transition-colors hover:border-blue-800 hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-1 sm:w-auto">
+                    <span class="inline-flex items-center justify-center gap-1.5"><svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span>Buat Nominatif Honorarium</span></span>
                 </a>
                 <a href="{{ route('nominatif.custom.create') }}"
-                    class="inline-flex items-center gap-1.5 border border-gray-300 text-gray-700 hover:bg-gray-50 font-semibold px-4 py-2 rounded-xl text-sm">
-                    + Nominatif Custom
+                    class="inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 no-underline transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-1 sm:w-auto">
+                    <span class="inline-flex items-center justify-center gap-1.5"><svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span>Nominatif Custom</span></span>
                 </a>
             </div>
         </div>
@@ -165,23 +160,10 @@
                                     </span>
 
                                     <div class="w-full sm:w-auto xl:w-full flex items-center gap-1.5 xl:justify-end">
-                                        <a href="{{ $r['pdf_url'] }}" target="_blank" rel="noopener"
-                                            class="inline-flex flex-1 sm:flex-none items-center justify-center gap-1 px-2.5 py-2 xl:py-1 text-[11px] font-semibold text-blue-600 bg-white hover:bg-blue-50 border border-blue-500 rounded-md transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                                            title="Buka / unduh PDF {{ $statusLabel($r['status']) }}">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                                                aria-hidden="true">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                    d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                                            </svg>
-                                            PDF
-                                        </a>
+                                        <x-tombol-aksi jenis="pdf" :href="$r['pdf_url']" target="_blank" rel="noopener" class="flex-1 sm:flex-none" title="Buka / unduh PDF {{ $statusLabel($r['status']) }}" />
 
                                         @if ($r['edit_url'])
-                                            <a href="{{ $r['edit_url'] }}"
-                                                class="inline-flex flex-1 sm:flex-none items-center justify-center px-2.5 py-2 xl:py-1 text-[11px] font-semibold text-gray-600 bg-white hover:bg-gray-100 border border-gray-300 rounded-md transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                                                title="Edit nominatif {{ $statusLabel($r['status']) }}">
-                                                Edit
-                                            </a>
+                                            <x-tombol-aksi jenis="ubah" :href="$r['edit_url']" class="flex-1 sm:flex-none" title="Ubah nominatif {{ $statusLabel($r['status']) }}" />
                                         @endif
 
                                         @if ($r['delete_url'])
@@ -204,14 +186,14 @@
                 @empty
                     <div class="bg-white rounded-2xl border border-gray-200 px-4 py-14 text-center">
                         <p class="text-sm font-semibold text-gray-800">Belum ada nominatif</p>
-                        <p class="text-xs text-gray-500 mt-1">Klik "Buat Nominatif" untuk membuat yang pertama.</p>
+                        <p class="text-xs text-gray-500 mt-1">Yuk, klik "Buat Nominatif" untuk bikin yang pertama.</p>
                     </div>
                 @endforelse
             </div>
 
             <div id="nom-no-result" class="hidden bg-white rounded-2xl border border-gray-200 px-4 py-14 text-center">
-                <p class="text-sm font-semibold text-gray-800">Tidak ada nominatif yang cocok</p>
-                <p class="text-xs text-gray-500 mt-1">Ubah kata kunci atau klik Reset untuk menampilkan semua.</p>
+                <p class="text-sm font-semibold text-gray-800">Nggak ada nominatif yang cocok</p>
+                <p class="text-xs text-gray-500 mt-1">Coba kata kunci lain, atau klik Reset buat lihat semua.</p>
             </div>
         </div>
     </div>

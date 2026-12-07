@@ -55,8 +55,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h2 class="text-2xl font-semibold tracking-tight text-slate-800">Upload Data Anggaran</h2>
-                    <p class="mt-1 max-w-3xl text-sm text-slate-500">Perbarui Laporan Ketersediaan Dana dari SAKTI. Data
-                        yang berhasil diproses langsung menjadi data aktif.</p>
+                    <p class="mt-1 max-w-3xl text-sm text-slate-500">Perbarui Laporan Ketersediaan Dana dari SAKTI di sini. Begitu berhasil diproses, datanya langsung aktif.</p>
                 </div>
                 <a href="{{ route('anggaran.index') }}"
                     class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
@@ -106,7 +105,7 @@
                     </span>
                     <div>
                         <h3 class="text-base font-semibold text-slate-800">Perbarui data</h3>
-                        <p class="text-sm text-slate-500">Pilih file Laporan Ketersediaan Dana Detail dari SAKTI.</p>
+                        <p class="text-sm text-slate-500">Pilih file Laporan Ketersediaan Dana Detail dari SAKTI, ya.</p>
                     </div>
                 </div>
 
@@ -158,9 +157,7 @@
                         </label>
                         <input id="up-tgl" type="date" name="per_tanggal" value="{{ old('per_tanggal') }}" required
                             class="mt-1 rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
-                        <p class="mt-1 text-xs text-slate-400">Tanggal laporan ditarik dari SAKTI. Dipakai untuk
-                            menandai
-                            data MAK dan sisa anggarannya.</p>
+                        <p class="mt-1 text-xs text-slate-400">Tanggal kamu menarik laporan dari SAKTI. Dipakai buat menandai data MAK dan sisa anggarannya.</p>
                         @error('per_tanggal')
                             <p class="mt-1 text-sm text-red-600" role="alert">{{ $message }}</p>
                         @enderror
@@ -178,7 +175,7 @@
                             </svg>
                             <span id="up-label">Upload dan proses</span>
                         </button>
-                        <p class="text-xs text-slate-400">Kalau gagal diproses, data aktif tetap aman.</p>
+                        <p class="text-xs text-slate-400">Tenang, kalau gagal diproses, data yang aktif tetap aman.</p>
                     </div>
                 </form>
             </div>
@@ -244,9 +241,8 @@
                     </dl>
                 @else
                     <div class="mt-4 rounded-xl bg-slate-50 px-4 py-8 text-center">
-                        <p class="text-sm font-medium text-slate-700">Belum ada data aktif</p>
-                        <p class="mt-1 text-xs text-slate-400">Upload file pertama dari SAKTI untuk mulai memakai Monitor
-                            Anggaran.</p>
+                        <p class="text-sm font-medium text-slate-700">Belum ada data aktif nih</p>
+                        <p class="mt-1 text-xs text-slate-400">Upload file pertama dari SAKTI, dan Monitor Anggaran siap dipakai.</p>
                     </div>
                 @endif
             </div>
@@ -320,8 +316,7 @@
                             <tr>
                                 <td colspan="8" class="px-5 py-12 text-center">
                                     <p class="text-sm font-medium text-slate-600">Belum ada upload</p>
-                                    <p class="mt-1 text-xs text-slate-400">Riwayat akan muncul di sini setelah file pertama
-                                        diproses.</p>
+                                    <p class="mt-1 text-xs text-slate-400">Riwayatnya bakal muncul di sini setelah file pertama selesai diproses.</p>
                                 </td>
                             </tr>
                         @endforelse

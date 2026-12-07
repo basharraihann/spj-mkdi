@@ -12,7 +12,7 @@
         </div>
     </x-slot>
 
-    <div class="bg-gradient-to-b from-gray-50/70 to-white min-h-full">
+    <div class="min-h-full">
         <div class="py-6 sm:py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-5">
             @include('perjanjian-kinerja._form')
         </div>

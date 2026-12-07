@@ -49,6 +49,6 @@ class MemoStatusController extends Controller
             return back()->withErrors(['status' => $e->getMessage()]);
         }
 
-        return back()->with('success', 'Status memo diperbarui.');
+        return back()->with('success', 'Sip, status memo sudah diperbarui.');
     }
 }

@@ -37,7 +37,7 @@
                 Diunggah {{ $uploadAktif->created_at?->diffForHumans() }}
             </p>
         @else
-            <p class="mt-2 text-sm text-amber-700">Belum ada data realisasi yang diunggah.</p>
+            <p class="mt-2 text-sm text-amber-700">Belum ada data realisasi yang diunggah nih.</p>
         @endif
     </div>
 
@@ -51,10 +51,10 @@
             <p class="mt-2 text-sm text-gray-400">Menunggu data realisasi.</p>
         @elseif ($roBelumDipetakan === 0)
             <p class="mt-1 text-2xl font-bold text-emerald-600 tabular-nums">0</p>
-            <p class="mt-1 text-xs text-gray-400">Semua RO sudah dipetakan.</p>
+            <p class="mt-1 text-xs text-gray-400">Mantap, semua RO sudah dipetakan.</p>
         @else
             <p class="mt-1 text-2xl font-bold text-amber-600 tabular-nums">{{ $roBelumDipetakan }}</p>
-            <p class="mt-1 text-xs text-gray-400">Muncul sebagai "Belum dipetakan" di tabel serapan.</p>
+            <p class="mt-1 text-xs text-gray-400">Sementara tampil sebagai "Belum dipetakan" di tabel serapan.</p>
         @endif
     </div>
 </div>

@@ -4,7 +4,7 @@
 </header>
 
 <div class="pf-body pf-danger-row">
-    <p>Setelah akun dihapus, seluruh data akun ini ikut terhapus. Unduh dulu data yang masih Anda perlukan.</p>
+    <p>Kalau akun dihapus, semua datanya ikut terhapus. Unduh dulu data yang masih kamu perlukan, ya.</p>
 
     <button type="button" class="pf-btn pf-btn--danger-outline" x-data=""
         x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')">Hapus Akun</button>
@@ -17,7 +17,7 @@
 
         <h3 class="pf-title" style="color:#111827">Hapus akun Anda?</h3>
         <p class="pf-desc" style="margin-top:.5rem">
-            Seluruh data akun akan dihapus permanen. Masukkan password untuk mengonfirmasi.
+            Semua data akun bakal dihapus permanen. Masukkan password buat konfirmasi.
         </p>
 
         <div style="margin-top:1.25rem">

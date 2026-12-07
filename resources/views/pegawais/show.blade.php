@@ -13,7 +13,7 @@
                 </dl>
                 <div class="mt-5 flex gap-2">
                     <a href="{{ route('pegawais.index') }}" class="px-4 py-2 rounded-lg border text-sm">Kembali</a>
-                    <a href="{{ route('pegawais.edit', $pegawai) }}" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm">Edit</a>
+                    <x-tombol-aksi jenis="ubah" ukuran="md" :href="route('pegawais.edit', $pegawai)" />
                 </div>
             </div>
         </div>

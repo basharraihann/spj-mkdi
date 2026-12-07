@@ -11,7 +11,7 @@ Halaman 3 (Lampiran Memorandum) tidak ditampilkan karena datanya dari agenda.
             <h3 class="text-sm font-semibold text-gray-800">Preview Memo</h3>
             <p class="text-[11px] text-gray-400 flex items-center gap-1.5">
                 <span class="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
-                Update otomatis saat mengisi
+                Ikut berubah saat kamu mengetik
             </p>
         </div>
     </div>

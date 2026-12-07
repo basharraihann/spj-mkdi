@@ -15,7 +15,7 @@
                 font-family: Arial, sans-serif;
                 font-size: 12px;
                 color: #000;
-                line-height: 1.4;
+                line-height: 1.3;
             }
 
             #spd-page .header-table {
@@ -44,16 +44,17 @@
 
             #spd-page .top-right-table {
                 border-collapse: collapse;
-                margin-left: 140px;
+                margin-left: 90px;
             }
 
             #spd-page .top-right-table td {
                 padding: 1px 0;
                 font-size: 12px;
+                vertical-align: top;
             }
 
             #spd-page .top-right-table .lbl {
-                width: 85px;
+                width: 70px;
             }
 
             #spd-page .top-right-table .colon {
@@ -63,8 +64,8 @@
             #spd-page .judul {
                 text-align: center;
                 font-weight: bold;
-                margin-top: 18px;
-                margin-bottom: 18px;
+                margin-top: 10px;
+                margin-bottom: 10px;
             }
 
             #spd-page .judul .l1 {
@@ -86,7 +87,7 @@
             }
 
             #spd-page table.main>tbody>tr>td {
-                padding: 9px 10px;
+                padding: 5px 6px;
                 vertical-align: top;
                 border-bottom: 1px solid #000;
             }
@@ -100,7 +101,7 @@
             }
 
             #spd-page .col-label {
-                width: 50%;
+                width: 40%;
             }
 
             #spd-page .col-colon {
@@ -108,7 +109,7 @@
             }
 
             #spd-page .col-value {
-                width: 63%;
+                width: 55%;
             }
 
             #spd-page .sub-table {
@@ -156,7 +157,7 @@
             #spd-page .ttd-table {
                 width: 100%;
                 border-collapse: collapse;
-                margin-top: 12px;
+                margin-top: 8px;
             }
 
             #spd-page .ttd-table td {
@@ -476,8 +477,8 @@
         </table>
         <table class="ttd-table">
             <tr>
-                <td style="width:35%"></td>
-                <td style="width:65%; padding-left: 220px;">
+                <td style="width:55%"></td>
+                <td style="width:45%;">
                     <table class="ttd-info-table">
                         <tr>
                             <td class="lbl">Dikeluarkan di</td>
@@ -492,7 +493,7 @@
                     </table>
 
                     <div style="margin-top:6px;">Pejabat Pembuat Komitmen</div>
-                    <div style="height:80px;"></div>
+                    <div style="height:60px;"></div>
                     <div style="text-decoration: underline; font-weight: bold;">
                         {{ $ppk->nama_gelar ?? $ppk->nama ?? '(...........................)' }}
                     </div>

@@ -9,7 +9,8 @@
       - isi  : Bookman Old Style 11 pt, spasi 1 (12,9 pt), kiri 70,6 pt, kanan 74 pt
       - kolom: label 94,8 pt | titik dua 19,8 pt | isi
       - ttd  : mulai x=327 pt, lebar 194 pt
-    Font Bookman Old Style & Arial (TTF) taruh di public/fonts/ (lihat $fontFiles).
+    Font Bookman Old Style & Arial (TTF) ada di public/fonts/ (disalin otomatis, lihat App\Services\FontSuratTugas).
+    PDF: font didaftarkan ke DomPDF oleh controller; $fontPdf = keluarga font yang berhasil. Yang gagal -> DejaVu.
 --}}
 @php
     $pratinjau = $pratinjau ?? false;
@@ -28,14 +29,11 @@
     // jadi 0,918 (kurang lebih 1/1,1) menghasilkan spasi "single" seperti Word (12,9 pt). Browser pakai nilai pt aslinya.
     $lh = fn($pt, $rasio) => $pratinjau ? $pt . 'pt' : $rasio;
 
-    $fontFiles = [
-        ['Bookman Old Style', 'BOOKOS.TTF', 'normal', 'normal'],
-        ['Bookman Old Style', 'BOOKOSB.TTF', 'bold', 'normal'],
-        ['Bookman Old Style', 'BOOKOSI.TTF', 'normal', 'italic'],
-        ['Bookman Old Style', 'BOOKOSBI.TTF', 'bold', 'italic'],
-        ['Arial', 'arial.ttf', 'normal', 'normal'],
-        ['Arial', 'arialbd.ttf', 'bold', 'normal'],
-    ];
+    // Pratinjau (browser): @font-face dari URL. PDF: tanpa @font-face (sudah didaftarkan aman oleh controller).
+    $fontFiles = $pratinjau ? \App\Services\FontSuratTugas::FILE : [];
+    $fontPdf = $pratinjau ? ['Bookman Old Style', 'Arial'] : ($fontPdf ?? []);
+    $fontSerif = in_array('Bookman Old Style', $fontPdf, true) ? '"Bookman Old Style", "DejaVu Serif", serif' : '"DejaVu Serif", serif';
+    $fontSans = in_array('Arial', $fontPdf, true) ? 'Arial, "Liberation Sans", "DejaVu Sans", sans-serif' : '"DejaVu Sans", sans-serif';
 @endphp
 <!DOCTYPE html>
 <html>
@@ -45,7 +43,7 @@
     <title>Surat Tugas {{ $d['nomor'] }}</title>
     <style>
         @foreach ($fontFiles as [$fam, $file, $weight, $style])
-            @if ($pratinjau || file_exists(public_path('fonts/' . $file)))
+            @if (file_exists(public_path('fonts/' . $file)))
                 @font-face { font-family: '{{ $fam }}'; src: url('{{ $font($file) }}') format('truetype'); font-weight: {{ $weight }}; font-style: {{ $style }}; }
             @endif
         @endforeach
@@ -56,7 +54,7 @@
 
         body, div, p, table { margin: 0; padding: 0; }
         body {
-            font-family: "Bookman Old Style", "DejaVu Serif", serif;
+            font-family: {!! $fontSerif !!};
             font-size: 11pt; line-height: {{ $lh(12.9, 0.918) }}; color: #000;
         }
         @if ($pratinjau)
@@ -75,7 +73,7 @@
         table.kop td.kop-logo img { display: block; width: 86.2pt; height: 85.1pt; }
         table.kop td.kop-teks {
             padding: 18pt 21.6pt 0 0; text-align: center;
-            font-family: Arial, "Liberation Sans", "DejaVu Sans", sans-serif; font-size: 12pt; line-height: {{ $lh(15.9, 1.045) }};
+            font-family: {!! $fontSans !!}; font-size: 12pt; line-height: {{ $lh(15.9, 1.045) }};
         }
         table.kop td.kop-teks b { font-weight: bold; }
         .garis-kop { height: 0; border-top: 3pt solid #000; margin: 10.1pt 4.8pt 0 18.8pt; }

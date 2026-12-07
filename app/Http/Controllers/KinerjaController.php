@@ -242,7 +242,7 @@ class KinerjaController extends Controller
             return $rute->with('galat', $e->getMessage());
         }
 
-        return $rute->with('status', 'Ringkasan AI diperbarui.');
+        return $rute->with('status', 'Ringkasan AI sudah diperbarui!');
     }
 
     public function hapus(Request $request, KinerjaRingkasan $ringkasan)

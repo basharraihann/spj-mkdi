@@ -65,7 +65,7 @@
     <div x-show="buka" x-cloak class="space-y-2.5 border-t border-slate-100 bg-slate-50/60 px-3 py-3">
         <div class="flex flex-wrap items-center gap-2">
             <span class="rounded-full px-2.5 py-0.5 text-[11px] font-medium {{ $selesai->count() ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' }}">Selesai {{ $selesai->count() }}/{{ $jumlah }}</span>
-            <a href="{{ route('disposisi.show', $s) }}" class="inline-flex items-center rounded-md border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50">Detail disposisi</a>
+            <x-tombol-aksi jenis="lihat" :href="route('disposisi.show', $s)">Detail disposisi</x-tombol-aksi>
         </div>
 
         <dl class="grid gap-x-4 gap-y-1.5 text-xs sm:grid-cols-2">
@@ -128,7 +128,7 @@
                 </ul>
             </div>
         @else
-            <p class="text-xs text-slate-400">Belum ada memo anggaran yang terhubung ke kegiatan ini.</p>
+            <p class="text-xs text-slate-400">Belum ada memo anggaran yang nyambung ke kegiatan ini.</p>
         @endif
 
         <p class="pt-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Hasil tindak lanjut</p>
@@ -159,7 +159,7 @@
                 @endif
             </div>
         @empty
-            <p class="text-xs text-slate-400">Belum ada disposisi yang diselesaikan.</p>
+            <p class="text-xs text-slate-400">Belum ada disposisi yang selesai.</p>
         @endforelse
     </div>
 </div>

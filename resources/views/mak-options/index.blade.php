@@ -31,8 +31,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
                 <div>
                     <h2 class="text-lg font-semibold text-gray-900">Daftar Nomor MAK</h2>
-                    <p class="text-sm text-gray-500">Referensi kode anggaran untuk dipilih di Agenda, lengkap dengan
-                        sisa anggarannya.</p>
+                    <p class="text-sm text-gray-500">Daftar kode anggaran yang bisa kamu pilih di Agenda, lengkap dengan sisa anggarannya.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="text-xs font-medium text-gray-500 bg-gray-50 px-3 py-1.5 rounded-full">
@@ -171,7 +170,7 @@
             </div>
 
             <p id="mak-no-result" class="hidden py-10 text-center text-gray-400 text-sm">
-                Tidak ada MAK yang cocok dengan pencarian.
+                Nggak ada MAK yang cocok sama pencarianmu.
             </p>
         </div>
     </div>

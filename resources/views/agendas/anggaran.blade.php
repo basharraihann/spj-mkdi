@@ -108,6 +108,7 @@
                             Edit rincian biaya
                         </a>
                     </div>
+
                 </aside>
 
                 {{-- ===== Form ===== --}}
@@ -126,10 +127,6 @@
                             </div>
 
                             <button type="submit" id="btn-simpan-anggaran" class="ag-btn ag-btn-primary">
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                                    stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                </svg>
                                 <span class="ag-btn-long">Simpan Anggaran & Memo</span>
                                 <span class="ag-btn-short">Simpan</span>
                             </button>

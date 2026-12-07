@@ -68,6 +68,7 @@ class User extends Authenticatable
         'avatar_style',
         'avatar_seed',
         'status_kepegawaian',
+        'pegawai_id',
     ];
 
     /**
@@ -99,6 +100,11 @@ class User extends Authenticatable
     protected function avatarUrl(): Attribute
     {
         return Attribute::get(function () {
+            // Foto yang diunggah sendiri selalu menang dari avatar DiceBear.
+            if ($foto = $this->profile_photo_url) {
+                return $foto;
+            }
+
             $style = array_key_exists($this->avatar_style, self::AVATAR_STYLES)
                 ? $this->avatar_style
                 : 'initials';
@@ -115,7 +121,55 @@ class User extends Authenticatable
         });
     }
 
+    /**
+     * URL foto profil yang diunggah (disk "public"), atau null kalau belum ada.
+     * Dibaca juga oleh <x-avatar> dan KalenderDisposisiController::orang().
+     */
+    protected function profilePhotoUrl(): Attribute
+    {
+        // Lewat route Laravel (ProfileController::lihatFoto), bukan /storage/...,
+        // jadi tetap tampil walau "php artisan storage:link" belum jalan / gagal di Windows.
+        // ?v= berubah tiap foto diganti supaya browser tidak memakai foto lama dari cache.
+        return Attribute::get(fn () => $this->foto_profil
+            ? route('profile.foto.lihat', ['user' => $this->id, 'v' => substr(md5($this->foto_profil), 0, 8)])
+            : null);
+    }
+
+    /**
+     * Jabatan untuk ditampilkan (sidebar, profil). Urutannya:
+     * 1. pegawai yang dihubungkan admin di User Manajemen (users.pegawai_id),
+     * 2. kalau belum dihubungkan: pegawai yang namanya persis sama dengan nama akun,
+     * 3. selain itu null (tampilan memakai label role sebagai gantinya).
+     */
+    public function jabatanTampil(): ?string
+    {
+        if ($this->jabatanCache !== false) {
+            return $this->jabatanCache;
+        }
+
+        $pegawai = $this->pegawai;
+        if (! $pegawai && filled($this->name)) {
+            $nama = mb_strtolower(trim($this->name));
+            $pegawai = Pegawai::query()
+                ->whereRaw('LOWER(TRIM(nama)) = ?', [$nama])
+                ->orWhereRaw('LOWER(TRIM(nama_gelar)) = ?', [$nama])
+                ->first();
+        }
+
+        $jabatan = trim((string) $pegawai?->jabatan);
+
+        return $this->jabatanCache = ($jabatan !== '' ? $jabatan : null);
+    }
+
+    /** Hasil jabatanTampil() per request (false = belum dihitung). */
+    private string|null|false $jabatanCache = false;
+
     // ===== Relasi =====
+
+    public function pegawai(): BelongsTo
+    {
+        return $this->belongsTo(Pegawai::class);
+    }
 
     public function unit(): BelongsTo
     {

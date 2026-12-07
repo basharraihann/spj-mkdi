@@ -156,7 +156,7 @@ class NominatifController extends Controller
         });
 
         return redirect()->route($memo ? 'memo.index' : 'nominatif.index')
-            ->with('success', 'Nominatif berhasil dibuat.');
+            ->with('success', 'Sip, nominatif berhasil dibuat!');
     }
 
     public function edit(NominatifEntry $nominatif)
@@ -185,7 +185,7 @@ class NominatifController extends Controller
         });
 
         return redirect()->route('nominatif.index')
-            ->with('success', 'Nominatif berhasil diperbarui.');
+            ->with('success', 'Sip, nominatif sudah diperbarui.');
     }
 
     public function destroy(NominatifEntry $nominatif)
@@ -195,7 +195,7 @@ class NominatifController extends Controller
         $nominatif->delete(); // baris narasumber ikut terhapus (cascade)
 
         return redirect()->route('nominatif.index')
-            ->with('success', 'Nominatif berhasil dihapus.');
+            ->with('success', 'Nominatif sudah dihapus.');
     }
 
     /**

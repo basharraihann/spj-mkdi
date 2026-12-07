@@ -3,54 +3,6 @@
         <h2 class="font-semibold text-xl text-gray-800 leading-tight break-words">{{ $agenda->uraian_kegiatan }}</h2>
     </x-slot>
 
-    {{-- Responsif: di bawah 1024px tabel peserta berubah jadi kartu per pegawai.
-    Di desktop (>=1024px) tampilan tabel tetap seperti semula. --}}
-    <style>
-        @media (max-width: 1023px) {
-
-            .peserta-table,
-            .peserta-table tbody {
-                display: block;
-                width: 100%;
-            }
-
-            .peserta-table thead {
-                display: none;
-            }
-
-            .peserta-table tbody>tr {
-                display: block;
-                padding: .875rem 1rem;
-            }
-
-            .peserta-table tbody>tr>td {
-                display: block;
-                padding: .25rem 0;
-                white-space: normal;
-            }
-
-            /* Nominatif & Memorandum (rowspan) dipindah ke header grup di HP */
-            .peserta-table td.cell-group {
-                display: none;
-            }
-
-            .peserta-table td[data-label]::before {
-                content: attr(data-label);
-                display: block;
-                font-size: 10px;
-                font-weight: 600;
-                letter-spacing: .05em;
-                text-transform: uppercase;
-                color: #9ca3af;
-                margin-bottom: .375rem;
-            }
-
-            .peserta-table td.cell-empty {
-                padding: 1.5rem 0;
-            }
-        }
-    </style>
-
     @php
         // Opsi kirim memorandum (dipakai tombol di header card)
         $kirimMemoOpsi = [
@@ -67,91 +19,134 @@
                 'ada'   => $agenda->pegawai->filter(fn($p) => ($p->status_kepegawaian ?? 'PNS') === 'Non PNS')->isNotEmpty(),
             ],
         ];
+
+        $lamaHari = $agenda->tanggal_mulai && $agenda->tanggal_selesai
+            ? $agenda->tanggal_mulai->diffInDays($agenda->tanggal_selesai) + 1
+            : null;
+
+        // Gaya bersama halaman ini: kartu putih bergaris tipis, tombol putih + ikon berwarna lembut.
+        $kartu = 'rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-200/50';
+        $tombol = 'inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 shadow-sm shadow-slate-200/60 transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40';
+        $ikon = 'h-4 w-4 shrink-0';
+        $labelMeta = 'text-[11px] font-medium uppercase tracking-wider text-slate-400';
+        $nilaiMeta = 'mt-1 text-sm font-medium text-slate-800';
+
+        // Chip dokumen per peserta: sudah terisi = hijau lembut + centang, belum = putih bergaris
+        $chip = 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors';
+        $chipBelum = $chip . ' border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900';
+        $chipSudah = $chip . ' border-emerald-200 bg-emerald-50 text-emerald-800 hover:border-emerald-300 hover:bg-emerald-100';
+        $ikonCentang = '<svg class="h-3.5 w-3.5 shrink-0 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>';
+        $ikonKosong = '<svg class="h-3.5 w-3.5 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.25" /></svg>';
+
+        // Tombol grup (Nominatif / Memorandum) di kepala kartu peserta
+        $tombolKecil = 'inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-medium text-slate-700 shadow-sm shadow-slate-200/60 transition-colors hover:bg-slate-50 hover:text-slate-900';
+        $tombolKecilWaspada = 'inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-300 bg-amber-50 px-3.5 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100';
     @endphp
 
     <div class="py-6">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
 
             @if (session('warning'))
-                <div class="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800">
-                    {{ session('warning') }}
+                <div class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                    <svg class="mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" /></svg>
+                    <span>{{ session('warning') }}</span>
                 </div>
             @endif
 
-            {{-- Header info card --}}
-            <div class="bg-white shadow-sm rounded-2xl border border-gray-100 p-4 sm:p-6">
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-500 mb-5">
-                    <span class="inline-flex items-center gap-1.5">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24"
-                            stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                        {{ $agenda->tujuan }}
-                    </span>
-                    <span class="text-gray-300 hidden sm:inline">•</span>
-                    <span class="inline-flex items-center gap-1.5">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24"
-                            stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                        </svg>
-                        {{ $agenda->tanggal_mulai->translatedFormat('d M Y') }} –
-                        {{ $agenda->tanggal_selesai->translatedFormat('d M Y') }}
-                    </span>
+            {{-- ============ Ringkasan agenda + aksi ============ --}}
+            <section class="{{ $kartu }} overflow-hidden">
+                <div class="grid grid-cols-2 gap-x-6 gap-y-5 p-5 sm:p-6 lg:grid-cols-4">
+                    <div class="min-w-0">
+                        <p class="{{ $labelMeta }}">Tujuan</p>
+                        <p class="{{ $nilaiMeta }} flex items-center gap-1.5">
+                            <svg class="h-4 w-4 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" /></svg>
+                            <span class="truncate">{{ $agenda->tujuan ?: '-' }}</span>
+                        </p>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="{{ $labelMeta }}">Tanggal</p>
+                        <p class="{{ $nilaiMeta }} flex items-center gap-1.5">
+                            <svg class="h-4 w-4 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5" /><path stroke-linecap="round" d="M16 2.5v4M8 2.5v4M3 10h18" /></svg>
+                            <span class="truncate">{{ $agenda->tanggal_mulai->translatedFormat('d M Y') }} – {{ $agenda->tanggal_selesai->translatedFormat('d M Y') }}</span>
+                        </p>
+                        @if ($lamaHari)
+                            <p class="mt-0.5 pl-[1.375rem] text-xs text-slate-500">{{ $lamaHari }} hari</p>
+                        @endif
+                    </div>
+                    <div class="min-w-0">
+                        <p class="{{ $labelMeta }}">Peserta</p>
+                        <p class="{{ $nilaiMeta }} flex items-center gap-1.5">
+                            <svg class="h-4 w-4 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" /></svg>
+                            {{ $agenda->pegawai->count() }} orang
+                        </p>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="{{ $labelMeta }}">Anggaran (MAK)</p>
+                        @if ($agenda->mak)
+                            <p class="{{ $nilaiMeta }} truncate font-mono text-[13px]" title="{{ $agenda->mak }}">{{ $agenda->mak }}</p>
+                        @else
+                            <p class="mt-1 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-200">
+                                <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span> Belum dipilih
+                            </p>
+                        @endif
+                    </div>
                 </div>
 
-                <div class="flex flex-wrap gap-2">
-                    <a href="{{ route('agendas.edit', $agenda) }}"
-                        class="flex-1 sm:flex-none justify-center text-center inline-flex items-center px-3.5 py-2 rounded-lg text-sm font-semibold border border-blue-500 text-blue-600 bg-white hover:bg-blue-50 transition">
-                        Edit Agenda dan Peserta
+                <div class="flex flex-col gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:px-6">
+                    <a href="{{ route('agendas.edit', $agenda) }}" class="{{ $tombol }}">
+                        <svg class="{{ $ikon }} text-amber-600" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" /></svg>
+                        Edit Agenda & Peserta
                     </a>
-                    <a href="{{ route('agendas.peserta', $agenda) }}"
-                        class="flex-1 sm:flex-none justify-center text-center inline-flex items-center px-3.5 py-2 rounded-lg text-sm font-semibold border border-blue-500 text-blue-600 bg-white hover:bg-blue-50 transition">
+                    <a href="{{ route('agendas.peserta', $agenda) }}" class="{{ $tombol }}">
+                        <svg class="{{ $ikon }} text-emerald-600" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z" /></svg>
                         Edit Biaya
                     </a>
-                    <a href="{{ route('agendas.anggaran', $agenda) }}"
-                        class="flex-1 sm:flex-none justify-center text-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold border {{ $agenda->mak ? 'border-blue-500 text-blue-600 bg-white hover:bg-blue-50' : 'border-amber-400 text-amber-700 bg-amber-50 hover:bg-amber-100' }} transition">
-                        {{ $agenda->mak ? 'Edit Anggaran & Memo' : 'Pilih Anggaran & Memo' }}
-                    </a>
-
-                    <a href="{{ route('agendas.kompilasi', $agenda) }}" target="_blank"
-                        class="flex-1 sm:flex-none justify-center text-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold border border-emerald-500 text-emerald-700 bg-white hover:bg-emerald-50 transition"
+                    @if ($agenda->mak)
+                        <a href="{{ route('agendas.anggaran', $agenda) }}" class="{{ $tombol }}">
+                            <svg class="{{ $ikon }} text-sky-600" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" /></svg>
+                            Edit Anggaran & Memo
+                        </a>
+                    @else
+                        <a href="{{ route('agendas.anggaran', $agenda) }}"
+                            class="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-amber-300 bg-amber-50 px-4 text-sm font-medium text-amber-800 transition-colors hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40">
+                            <svg class="{{ $ikon }} text-amber-600" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" /></svg>
+                            Pilih Anggaran & Memo
+                        </a>
+                    @endif
+                    <a href="{{ route('agendas.kompilasi', $agenda) }}" target="_blank" class="{{ $tombol }}"
                         title="Gabungkan semua dokumen di halaman ini jadi satu PDF">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+                        <svg class="{{ $ikon }} text-rose-600" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m.75 12 3 3m0 0 3-3m-3 3v-6m-1.5-9H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" /></svg>
                         Kompilasi PDF
                     </a>
 
                     {{-- Kirim Memorandum (dropdown PNS / Non PNS) --}}
                     @can('buat-memo')
-                        <div class="relative flex-1 sm:flex-none" x-data="{ open: false }" @click.outside="open = false">
+                        <div class="relative sm:ml-auto" x-data="{ open: false }" @click.outside="open = false">
                             <button type="button" @click="open = !open"
-                                class="w-full justify-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition">
+                                class="inline-flex h-10 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-blue-700 bg-blue-700 px-4 text-sm font-medium text-white shadow-sm transition-colors hover:border-blue-800 hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-1">
+                                <svg class="{{ $ikon }}" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" /></svg>
                                 Kirim Memorandum
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform"
-                                    :class="{ 'rotate-180': open }" fill="none" viewBox="0 0 24 24"
-                                    stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                                </svg>
+                                <svg class="h-4 w-4 opacity-80 transition-transform" :class="{ 'rotate-180': open }" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
                             </button>
 
                             <div x-show="open" x-cloak x-transition.duration.150ms
-                                class="absolute left-0 sm:right-0 sm:left-auto z-20 mt-2 w-64 bg-white border border-gray-100 rounded-xl shadow-lg p-1.5">
+                                class="absolute left-0 z-20 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg shadow-slate-900/10 sm:left-auto sm:right-0">
                                 @foreach ($kirimMemoOpsi as $opsi)
                                     @if ($opsi['ada'] && $opsi['siap'])
                                         <form method="POST" action="{{ route('memo.kirim', $opsi['key']) }}">
                                             @csrf
                                             <button type="submit"
-                                                class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 transition">
+                                                class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-blue-50 hover:text-blue-800">
+                                                <svg class="h-4 w-4 shrink-0 text-blue-600" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" /></svg>
                                                 Kirim {{ $opsi['label'] }}
                                             </button>
                                         </form>
                                     @elseif ($opsi['ada'])
                                         <a href="{{ route('agendas.anggaran', $agenda) }}"
-                                            class="block px-3 py-2 rounded-lg text-sm text-gray-400 hover:bg-gray-50 transition"
+                                            class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm text-slate-500 transition-colors hover:bg-slate-50"
                                             title="MAK / nomor memo belum diisi">
-                                            {{ $opsi['label'] }} (lengkapi anggaran dulu)
+                                            <svg class="h-4 w-4 shrink-0 text-amber-500" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" /></svg>
+                                            <span>{{ $opsi['label'] }} <span class="text-xs text-slate-400">(lengkapi anggaran dulu)</span></span>
                                         </a>
                                     @endif
                                 @endforeach
@@ -159,151 +154,115 @@
                         </div>
                     @endcan
                 </div>
-            </div>
+            </section>
 
-            {{-- Kartu Dokumen Pendukung (langsung di sini, gak perlu ke halaman terpisah) --}}
-            <div class="bg-white shadow-sm rounded-2xl border border-gray-100 p-4 sm:p-6 space-y-5"
+            {{-- ============ Dokumen pendukung ============ --}}
+            <section class="{{ $kartu }}"
                 x-data="{ openDokumen: {{ session('success') && str_contains(session('success'), 'okumen') ? 'true' : 'false' }} }">
                 @php
                     $totalDokumenKategori = count($kategoriList);
                     $dokTerupload = collect($kategoriList)->keys()->filter(fn($key) => $agenda->dokumen($key))->count();
                     $dokPersen = $totalDokumenKategori > 0 ? round(($dokTerupload / $totalDokumenKategori) * 100) : 0;
+                    $dokLengkap = $dokTerupload === $totalDokumenKategori;
                 @endphp
 
-                <button type="button" @click="openDokumen = !openDokumen"
-                    class="w-full flex items-center justify-between gap-3 sm:gap-4 text-left">
+                <button type="button" @click="openDokumen = !openDokumen" :aria-expanded="openDokumen"
+                    class="flex w-full items-center justify-between gap-4 p-5 text-left sm:px-6">
                     <div class="min-w-0">
-                        <h3 class="text-lg font-bold text-gray-800">Dokumen Pendukung</h3>
-                        <p class="text-sm text-gray-400">Upload {{ $totalDokumenKategori }} dokumen pendukung agenda
-                            ini.
-                        </p>
+                        <h3 class="text-base font-semibold text-slate-800">Dokumen Pendukung</h3>
+                        <p class="mt-0.5 text-sm text-slate-500">Upload {{ $totalDokumenKategori }} dokumen pendukung agenda ini.</p>
                     </div>
-                    <div class="flex items-center gap-3 flex-shrink-0">
-                        <span
-                            class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap {{ $dokTerupload === $totalDokumenKategori ? 'bg-green-50 text-green-600' : 'bg-amber-50 text-amber-600' }}">
+                    <div class="flex shrink-0 items-center gap-3">
+                        <div class="hidden w-32 sm:block">
+                            <div class="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                                <div class="h-full rounded-full {{ $dokLengkap ? 'bg-emerald-500' : 'bg-blue-700' }} transition-all" style="width: {{ $dokPersen }}%"></div>
+                            </div>
+                        </div>
+                        <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset {{ $dokLengkap ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-50 text-slate-600 ring-slate-200' }}">
                             {{ $dokTerupload }}/{{ $totalDokumenKategori }} terupload
                         </span>
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-400 transition-transform"
-                            :class="{ 'rotate-180': openDokumen }" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                            stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                        </svg>
+                        <span class="grid h-8 w-8 place-items-center rounded-full text-slate-400 transition-colors hover:bg-slate-100">
+                            <svg class="h-4 w-4 transition-transform" :class="{ 'rotate-180': openDokumen }" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
+                        </span>
                     </div>
                 </button>
 
-                <div class="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
-                    <div class="h-full bg-blue-600 rounded-full transition-all" style="width: {{ $dokPersen }}%"></div>
-                </div>
+                <div x-show="openDokumen" x-cloak x-transition.duration.200ms class="border-t border-slate-100 p-5 sm:p-6">
 
-                <div x-show="openDokumen" x-cloak x-transition.duration.200ms class="pt-1">
+                    {{-- Form hapus dipisah per kategori (tidak boleh ada <form> di dalam form upload).
+                    Konfirmasi hapus lewat confirmDelete() (SweetAlert2). --}}
+                    @foreach ($kategoriList as $key => $label)
+                        @php $existing = $agenda->dokumen($key); @endphp
+                        @if ($existing)
+                            <form id="hapus-dok-{{ $key }}"
+                                action="{{ route('agendas.dokumen.destroy', [$agenda, $existing]) }}" method="POST"
+                                class="hidden">
+                                @csrf @method('DELETE')
+                            </form>
+                        @endif
+                    @endforeach
 
-                    {{-- Form hapus dipisah per kategori (pakai atribut form="" biar gak nested <form> di dalam form
-                        upload). Konfirmasi hapusnya dipicu dari tombol di bawah lewat confirmDelete() (SweetAlert2),
-                        BUKAN pakai onsubmit/confirm() bawaan browser lagi. --}}
-                        @foreach ($kategoriList as $key => $label)
-                            @php $existing = $agenda->dokumen($key); @endphp
-                            @if ($existing)
-                                <form id="hapus-dok-{{ $key }}"
-                                    action="{{ route('agendas.dokumen.destroy', [$agenda, $existing]) }}" method="POST"
-                                    class="hidden">
-                                    @csrf @method('DELETE')
-                                </form>
-                            @endif
-                        @endforeach
+                    {{-- Satu form untuk upload semua kategori sekaligus --}}
+                    <form action="{{ route('agendas.dokumen.store-all', $agenda) }}" method="POST"
+                        enctype="multipart/form-data" class="space-y-5">
+                        @csrf
 
-                        {{-- Satu form untuk upload semua kategori sekaligus --}}
-                        <form action="{{ route('agendas.dokumen.store-all', $agenda) }}" method="POST"
-                            enctype="multipart/form-data" class="space-y-4">
-                            @csrf
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            @foreach ($kategoriList as $key => $label)
+                                @php $existing = $agenda->dokumen($key); @endphp
 
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                @foreach ($kategoriList as $key => $label)
-                                    @php $existing = $agenda->dokumen($key); @endphp
-
-                                    <div
-                                        class="min-w-0 border border-gray-100 rounded-xl p-4 sm:p-5 {{ $existing ? 'bg-white' : 'bg-gray-50/60' }} transition">
-                                        <div class="flex items-start sm:items-center justify-between gap-3 mb-3">
-                                            <div class="flex items-center gap-3 min-w-0">
-                                                <span
-                                                    class="h-9 w-9 rounded-lg flex items-center justify-center flex-shrink-0 {{ $existing ? 'bg-green-50 text-green-600' : 'bg-gray-100 text-gray-400' }}">
-                                                    @if ($existing)
-                                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" fill="none"
-                                                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                                d="M5 13l4 4L19 7" />
-                                                        </svg>
-                                                    @else
-                                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" fill="none"
-                                                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                                        </svg>
-                                                    @endif
-                                                </span>
-                                                <span
-                                                    class="font-semibold text-gray-800 text-sm break-words">{{ $label }}</span>
-                                            </div>
-                                            <span
-                                                class="flex-shrink-0 text-xs font-semibold whitespace-nowrap {{ $existing ? 'text-green-600' : 'text-gray-400' }}">
-                                                {{ $existing ? 'Sudah diupload' : 'Belum diupload' }}
-                                            </span>
+                                <div class="min-w-0 rounded-xl border p-4 transition-colors {{ $existing ? 'border-slate-200 bg-white' : 'border-dashed border-slate-300 bg-slate-50/60' }}">
+                                    <div class="mb-3 flex items-center justify-between gap-3">
+                                        <div class="flex min-w-0 items-center gap-2.5">
+                                            <svg class="h-5 w-5 shrink-0 {{ $existing ? 'text-emerald-600' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                                                @if ($existing)
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                                @else
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                                                @endif
+                                            </svg>
+                                            <span class="break-words text-sm font-semibold text-slate-800">{{ $label }}</span>
                                         </div>
-
-                                        @if ($existing)
-                                            <div
-                                                class="flex items-center justify-between gap-3 text-sm bg-gray-50 border border-gray-100 rounded-lg px-3.5 py-2.5 mb-3">
-                                                <a href="{{ asset('storage/' . $existing->file_path) }}" target="_blank"
-                                                    class="flex items-center gap-2 text-blue-600 hover:text-blue-700 transition min-w-0">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0"
-                                                        fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                            d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
-                                                    </svg>
-                                                    <span class="truncate font-medium">{{ $existing->nama_file }}</span>
-                                                </a>
-                                                <button type="button"
-                                                    onclick="confirmDelete('hapus-dok-{{ $key }}', 'file {{ $label }}')"
-                                                    class="flex-shrink-0 inline-flex items-center gap-1 text-red-500 hover:text-red-600 text-xs font-semibold transition py-1">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none"
-                                                        viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                            d="M6 18L18 6M6 6l12 12" />
-                                                    </svg>
-                                                    Hapus
-                                                </button>
-                                            </div>
-                                        @endif
-
-                                        <input type="file" name="files[{{ $key }}]"
-                                            class="w-full text-sm text-gray-500 border border-gray-200 rounded-lg
-                                                                                                                                                               file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0
-                                                                                                                                                               file:text-xs file:font-semibold file:bg-gray-100 file:text-gray-600
-                                                                                                                                                               hover:file:bg-gray-200 file:transition cursor-pointer
-                                                                                                                                                               focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none transition">
-                                        <p class="text-xs text-gray-400 mt-1.5">
-                                            {{ $existing ? 'Pilih file baru untuk mengganti.' : 'PDF, JPG, atau PNG.' }}
-                                        </p>
+                                        <span class="shrink-0 whitespace-nowrap text-xs font-medium {{ $existing ? 'text-emerald-700' : 'text-slate-400' }}">
+                                            {{ $existing ? 'Sudah diupload' : 'Belum diupload' }}
+                                        </span>
                                     </div>
-                                @endforeach
-                            </div>
 
+                                    @if ($existing)
+                                        <div class="mb-3 flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
+                                            <a href="{{ asset('storage/' . $existing->file_path) }}" target="_blank"
+                                                class="flex min-w-0 items-center gap-2 text-slate-700 transition-colors hover:text-blue-700">
+                                                <svg class="h-4 w-4 shrink-0 text-sky-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" /></svg>
+                                                <span class="truncate font-medium">{{ $existing->nama_file }}</span>
+                                            </a>
+                                            <x-tombol-aksi jenis="hapus" :hanya-ikon="true"
+                                                onclick="confirmDelete('hapus-dok-{{ $key }}', 'file {{ $label }}')" />
+                                        </div>
+                                    @endif
+
+                                    <input type="file" name="files[{{ $key }}]"
+                                        class="w-full cursor-pointer rounded-lg border border-slate-200 bg-white text-sm text-slate-500 outline-none transition file:mr-3 file:border-0 file:border-r file:border-slate-200 file:bg-slate-50 file:px-3.5 file:py-2 file:text-xs file:font-medium file:text-slate-700 hover:file:bg-slate-100 focus:border-blue-400 focus:ring-1 focus:ring-blue-400">
+                                    <p class="mt-1.5 text-xs text-slate-400">
+                                        {{ $existing ? 'Pilih file baru untuk mengganti.' : 'PDF, JPG, atau PNG.' }}
+                                    </p>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        <div class="flex justify-end">
                             <button type="submit"
-                                class="w-full inline-flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2.5 rounded-lg text-sm shadow-sm transition">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
-                                    stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                        d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                                </svg>
+                                class="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-blue-700 bg-blue-700 px-5 text-sm font-medium text-white shadow-sm transition-colors hover:border-blue-800 hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-1 sm:w-auto">
+                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" /></svg>
                                 Simpan Semua Dokumen
                             </button>
-                        </form>
+                        </div>
+                    </form>
                 </div>
-            </div>
+            </section>
 
             @php
                 // Urutan sama kayak halaman Pegawai: prioritas urutan manual (drag & drop),
                 // yang belum pernah diurutkan jatuh ke default (golongan tertinggi dulu, lalu nama).
-                // Di-sort dulu sebelum di-filter per status, biar urutannya kebawa & konsisten.
                 $pegawaiUrut = $agenda->pegawai->sort(function ($a, $b) {
                     $urutanA = $a->urutan ?? PHP_INT_MAX;
                     $urutanB = $b->urutan ?? PHP_INT_MAX;
@@ -326,7 +285,7 @@
                         'memorandum_route' => 'pns',
                         'memorandum_label' => 'Memorandum PNS',
                         'memo_siap' => !empty($agenda->mak) && !empty($agenda->nomor_memo_pns),
-                        'dot' => 'bg-blue-500',
+                        'dot' => 'bg-blue-600',
                     ],
                     [
                         'key' => 'nonpns',
@@ -337,44 +296,39 @@
                         'memorandum_route' => 'non-pns',
                         'memorandum_label' => 'Memorandum Non PNS',
                         'memo_siap' => !empty($agenda->mak) && !empty($agenda->nomor_memo_non_pns),
-                        'dot' => 'bg-amber-500',
+                        'dot' => 'bg-slate-400',
                     ],
                 ];
 
-                // Style pill dokumen: dua varian per status (belum terisi = outline, sudah terisi = solid tipis + centang)
-                // py-2 di HP (lebih mudah disentuh), py-1.5 di desktop (sama seperti semula)
-                $pillBtn = 'inline-flex items-center px-3 py-2 lg:py-1.5 rounded-md text-xs font-semibold border border-blue-500 text-blue-600 bg-white hover:bg-blue-50 transition';
-                $pillBtnDone = 'inline-flex items-center gap-1 px-3 py-2 lg:py-1.5 rounded-md text-xs font-semibold border border-blue-500 text-blue-700 bg-blue-50 hover:bg-blue-100 transition';
-                $pillBtnSolid = 'inline-flex items-center px-3 py-2 lg:py-1.5 rounded-md text-xs font-semibold border border-emerald-500 text-emerald-600 bg-white hover:bg-emerald-50 transition';
-                $pillBtnPurple = 'inline-flex items-center px-3 py-2 lg:py-1.5 rounded-md text-xs font-semibold border border-purple-500 text-purple-600 bg-white hover:bg-purple-50 transition';
+                // SPD butuh nomor surat tugas dari agenda
+                $spdTerisi = !empty($agenda->nomor_st);
             @endphp
 
+            {{-- ============ Peserta per kelompok ============ --}}
             @foreach ($groups as $group)
-                <div class="bg-white shadow-sm rounded-2xl border border-gray-100 overflow-hidden">
+                <section class="{{ $kartu }} overflow-hidden">
 
-                    {{-- Header grup: hanya tampil di HP/tablet (di desktop tombolnya ada di kolom tabel) --}}
-                    <div class="lg:hidden px-4 py-3 bg-gray-50 border-b border-gray-100 space-y-3">
-                        <div class="flex items-center gap-2">
+                    {{-- Kepala kartu: judul + aksi grup (Nominatif & Memorandum) --}}
+                    <div class="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                        <div class="flex items-center gap-2.5">
                             <span class="h-2 w-2 rounded-full {{ $group['dot'] }}"></span>
-                            <span class="text-sm font-bold text-gray-800">{{ $group['label'] }}</span>
-                            <span class="text-xs text-gray-400">({{ $group['list']->count() }})</span>
+                            <h3 class="text-base font-semibold text-slate-800">{{ $group['label'] }}</h3>
+                            <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{{ $group['list']->count() }}</span>
                         </div>
                         @if ($group['list']->count() > 0)
-                            <div class="grid grid-cols-2 gap-2">
-                                <a href="{{ route('agendas.nominatif', [$agenda, $group['nominatif_route']]) }}" target="_blank"
-                                    class="{{ $pillBtnPurple }} w-full justify-center text-center">
+                            <div class="grid grid-cols-2 gap-2 sm:flex">
+                                <a href="{{ route('agendas.nominatif', [$agenda, $group['nominatif_route']]) }}" target="_blank" class="{{ $tombolKecil }}">
+                                    <svg class="h-4 w-4 shrink-0 text-violet-600" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 0 1-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0 1 12 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25m-17.25 0h7.5c.621 0 1.125.504 1.125 1.125M3.375 8.25c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m17.25-3.75h-7.5c-.621 0-1.125.504-1.125 1.125m8.625-1.125c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125M12 10.875v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 10.875c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125M13.125 12h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125M20.625 12c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5M12 14.625v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 14.625c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125m0 1.5v-1.5m0 0c0-.621.504-1.125 1.125-1.125m0 0h7.5" /></svg>
                                     {{ $group['nominatif_label'] }}
                                 </a>
-                                {{-- GANTI link memorandum yang lama dengan ini --}}
                                 @if ($group['memo_siap'])
-                                    <a href="{{ route('agendas.memorandum.pdf', [$agenda, $group['memorandum_route']]) }}"
-                                        target="_blank" class="{{ $pillBtn }} w-full justify-center text-center">
+                                    <a href="{{ route('agendas.memorandum.pdf', [$agenda, $group['memorandum_route']]) }}" target="_blank" class="{{ $tombolKecil }}">
+                                        <svg class="h-4 w-4 shrink-0 text-rose-600" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" /></svg>
                                         {{ $group['memorandum_label'] }}
                                     </a>
                                 @else
-                                    <a href="{{ route('agendas.anggaran', $agenda) }}"
-                                        class="inline-flex items-center px-3 py-2 lg:py-1.5 rounded-md text-xs font-semibold border border-gray-300 text-gray-500 bg-gray-50 hover:bg-gray-100 transition w-full justify-center text-center"
-                                        title="MAK / nomor memo belum diisi">
+                                    <a href="{{ route('agendas.anggaran', $agenda) }}" class="{{ $tombolKecilWaspada }}" title="MAK / nomor memo belum diisi">
+                                        <svg class="h-4 w-4 shrink-0 text-amber-600" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" /></svg>
                                         Lengkapi Anggaran
                                     </a>
                                 @endif
@@ -382,19 +336,19 @@
                         @endif
                     </div>
 
-                    {{-- Tabel peserta --}}
-                    <table class="peserta-table w-full text-sm">
-                        <thead>
-                            <tr class="bg-gray-50 text-[11px] uppercase tracking-wide text-gray-400">
-                                <th class="text-left px-6 py-3.5 font-semibold">Nama Pegawai</th>
-                                <th class="text-left px-6 py-3.5 font-semibold">Dokumen</th>
-                                <th class="text-left px-6 py-3.5 font-semibold">Merge Dokumen</th>
-                                <th class="text-center px-4 py-3.5 font-semibold w-28">Nominatif</th>
-                                <th class="text-center px-4 py-3.5 font-semibold w-28">Memorandum</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-100">
-                            @forelse ($group['list'] as $p)
+                    @if ($group['list']->isEmpty())
+                        <p class="px-6 py-10 text-center text-sm text-slate-400">Belum ada peserta di kategori ini.</p>
+                    @else
+                        {{-- Kolom judul (desktop) --}}
+                        <div class="hidden grid-cols-[2.5rem_minmax(0,1.1fr)_minmax(0,2fr)_auto] gap-4 bg-slate-50 px-6 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 lg:grid">
+                            <span>No</span>
+                            <span>Nama Pegawai</span>
+                            <span>Dokumen</span>
+                            <span class="text-right">Gabungan</span>
+                        </div>
+
+                        <ul class="divide-y divide-slate-100">
+                            @foreach ($group['list'] as $p)
                                 @php
                                     $pivot = $p->pivot;
                                     // Rincian Biaya dianggap terisi kalau salah satu komponen biayanya sudah ada nilainya
@@ -402,93 +356,41 @@
                                         || ($pivot->lumpsum ?? 0) > 0
                                         || ($pivot->representatif ?? 0) > 0
                                         || ($pivot->hotel ?? 0) > 0;
-                                    $pengRiilTerisi = ($pivot->peng_riil ?? 0) > 0 || !empty($pivot->peng_riil_detail);                                    // SPD butuh nomor surat tugas dari agenda
-                                    $spdTerisi = !empty($agenda->nomor_st);
+                                    $pengRiilTerisi = ($pivot->peng_riil ?? 0) > 0 || !empty($pivot->peng_riil_detail);
+                                    $dokPeserta = [
+                                        ['SPD', route('agendas.spd', [$agenda, $p]), $spdTerisi],
+                                        ['Rincian Biaya', route('agendas.rincian-biaya', [$agenda, $p]), $rincianBiayaTerisi],
+                                        ['Pengeluaran Riil', route('agendas.pengeluaran-riil', [$agenda, $p]), $pengRiilTerisi],
+                                    ];
                                 @endphp
-                                <tr class="hover:bg-gray-50/60 transition">
-                                    <td class="px-6 py-4 font-semibold text-gray-800 align-middle whitespace-nowrap">
-                                        {{ $p->nama_gelar ?? $p->nama }}
-                                    </td>
-                                    <td data-label="Dokumen" class="px-6 py-4 align-middle">
-                                        <div class="flex flex-wrap gap-2">
-                                            <a href="{{ route('agendas.spd', [$agenda, $p]) }}" target="_blank"
-                                                class="{{ $spdTerisi ? $pillBtnDone : $pillBtn }}">
-                                                @if ($spdTerisi)
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none"
-                                                        viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                                    </svg>
-                                                @endif
-                                                SPD
+                                <li class="grid grid-cols-1 gap-3 px-5 py-4 transition-colors hover:bg-slate-50/60 sm:px-6 lg:grid-cols-[2.5rem_minmax(0,1.1fr)_minmax(0,2fr)_auto] lg:items-center lg:gap-4">
+                                    <span class="hidden text-sm tabular-nums text-slate-400 lg:block">{{ $loop->iteration }}</span>
+                                    <div class="min-w-0">
+                                        <p class="truncate text-sm font-semibold text-slate-800">{{ $p->nama_gelar ?? $p->nama }}</p>
+                                        @if (!empty($p->nip))
+                                            <p class="mt-0.5 truncate text-xs tabular-nums text-slate-500">NIP {{ $p->nip }}</p>
+                                        @endif
+                                    </div>
+                                    <div class="flex flex-wrap gap-2">
+                                        @foreach ($dokPeserta as [$namaDok, $urlDok, $terisi])
+                                            <a href="{{ $urlDok }}" target="_blank" class="{{ $terisi ? $chipSudah : $chipBelum }}"
+                                                title="{{ $terisi ? 'Sudah terisi' : 'Belum terisi' }}">
+                                                {!! $terisi ? $ikonCentang : $ikonKosong !!}
+                                                {{ $namaDok }}
                                             </a>
-                                            <a href="{{ route('agendas.rincian-biaya', [$agenda, $p]) }}" target="_blank"
-                                                class="{{ $rincianBiayaTerisi ? $pillBtnDone : $pillBtn }}">
-                                                @if ($rincianBiayaTerisi)
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none"
-                                                        viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                                    </svg>
-                                                @endif
-                                                Rincian Biaya
-                                            </a>
-                                            <a href="{{ route('agendas.pengeluaran-riil', [$agenda, $p]) }}" target="_blank"
-                                                class="{{ $pengRiilTerisi ? $pillBtnDone : $pillBtn }}">
-                                                @if ($pengRiilTerisi)
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none"
-                                                        viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                                    </svg>
-                                                @endif
-                                                Pengeluaran Riil
-                                            </a>
-                                        </div>
-                                    </td>
-                                    <td data-label="Merge Dokumen" class="px-6 py-4 align-middle">
-                                        <a href="{{ route('agendas.merge-pdf', [$agenda, $p]) }}" target="_blank"
-                                            class="{{ $pillBtnSolid }}">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 mr-1" fill="none"
-                                                viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round"
-                                                    d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                                            </svg>
+                                        @endforeach
+                                    </div>
+                                    <div class="lg:text-right">
+                                        <a href="{{ route('agendas.merge-pdf', [$agenda, $p]) }}" target="_blank" class="{{ $tombolKecil }}">
+                                            <svg class="h-4 w-4 shrink-0 text-rose-600" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 8.25V6a2.25 2.25 0 0 0-2.25-2.25H6A2.25 2.25 0 0 0 3.75 6v8.25A2.25 2.25 0 0 0 6 16.5h2.25m8.25-8.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-7.5A2.25 2.25 0 0 1 8.25 18v-1.5m8.25-8.25h-6a2.25 2.25 0 0 0-2.25 2.25v6" /></svg>
                                             Merge Dokumen
                                         </a>
-                                    </td>
-                                                    @if ($loop->first)
-                    <td class="cell-group px-4 py-4 align-middle text-center border-l border-gray-100 w-28"
-                        rowspan="{{ $group['list']->count() }}">
-                        <a href="{{ route('agendas.nominatif', [$agenda, $group['nominatif_route']]) }}"
-                            target="_blank" class="{{ $pillBtnPurple }} w-full justify-center">
-                            {{ $group['nominatif_label'] }}
-                        </a>
-                    </td>
-                    <td class="cell-group px-4 py-4 align-middle text-center border-l border-gray-100 w-28"
-                        rowspan="{{ $group['list']->count() }}">
-                        @if ($group['memo_siap'])
-                            <a href="{{ route('agendas.memorandum.pdf', [$agenda, $group['memorandum_route']]) }}"
-                                target="_blank" class="{{ $pillBtn }} w-full justify-center">
-                                {{ $group['memorandum_label'] }}
-                            </a>
-                        @else
-                            <a href="{{ route('agendas.anggaran', $agenda) }}"
-                                class="inline-flex items-center px-3 py-2 lg:py-1.5 rounded-md text-xs font-semibold border border-gray-300 text-gray-500 bg-gray-50 hover:bg-gray-100 transition w-full justify-center text-center"
-                                title="MAK / nomor memo belum diisi">
-                                Lengkapi Anggaran
-                            </a>
-                        @endif
-                    </td>
-                @endif
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="5" class="cell-empty px-6 py-8 text-center text-gray-400">Belum ada peserta di
-                                        kategori
-                                        ini.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </section>
             @endforeach
 
         </div>

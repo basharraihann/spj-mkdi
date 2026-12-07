@@ -19,8 +19,8 @@
 
     @php
         $inp = 'w-full rounded-xl border border-slate-200 py-2.5 px-3 text-sm text-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none bg-white';
-        $btn = 'inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 transition shadow-sm';
-        $btnLite = 'inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 transition';
+        $btn = 'inline-flex items-center justify-center rounded-md bg-blue-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-800 transition ';
+        $btnLite = 'inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 transition';
         $card = 'card';
         $iconCircle = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-100';
         $docIcon = '<svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" /></svg>';
@@ -177,7 +177,7 @@
                 <span class="{{ $iconCircle }}">{!! $docIcon !!}</span>
                 <div>
                     <h3 class="text-base font-semibold text-slate-800">Pemetaan RO ke Unit</h3>
-                    <p class="text-sm text-slate-500">Tentukan unit kerja untuk setiap kode anggaran.</p>
+                    <p class="text-sm text-slate-500">Tentukan tiap kode anggaran ini milik unit kerja mana.</p>
                 </div>
             </div>
 
@@ -188,7 +188,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round"
                             d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" />
                     </svg>
-                    Semua kode di upload aktif sudah terpetakan.
+                    Mantap, semua kode di upload aktif sudah terpetakan.
                 </div>
             @endif
 
@@ -222,11 +222,11 @@
                         <div class="flex flex-col gap-2 text-sm text-slate-600 sm:flex-row sm:gap-6">
                             <label class="flex items-start gap-2">
                                 <input type="radio" name="mode" value="ganti" checked class="mt-1">
-                                <span><b>Samakan dengan file</b><br><span class="text-xs text-slate-500">Aturan yang tidak ada di file ikut dihapus.</span></span>
+                                <span><b>Samakan dengan file</b><br><span class="text-xs text-slate-500">Aturan yang nggak ada di file bakal ikut terhapus.</span></span>
                             </label>
                             <label class="flex items-start gap-2">
                                 <input type="radio" name="mode" value="tambah" class="mt-1">
-                                <span><b>Tambah / perbarui saja</b><br><span class="text-xs text-slate-500">Tidak menghapus aturan yang sudah ada.</span></span>
+                                <span><b>Tambah / perbarui saja</b><br><span class="text-xs text-slate-500">Aturan yang sudah ada tetap aman.</span></span>
                             </label>
                         </div>
                     </form>
@@ -311,7 +311,7 @@
             <div class="border-t border-slate-100 bg-slate-50/60 px-4 sm:px-6 py-5 space-y-8">
 
                 @if ($items->isEmpty())
-                    <div class="py-10 text-center text-sm text-slate-400">Belum ada aturan pemetaan.</div>
+                    <div class="py-10 text-center text-sm text-slate-400">Belum ada aturan pemetaan nih.</div>
                 @endif
 
                 @foreach ($sections as $sec)
@@ -472,7 +472,7 @@
                     </section>
                 @endforeach
 
-                <div id="pm-empty" class="hidden py-10 text-center text-sm text-slate-400">Tidak ada aturan yang cocok.
+                <div id="pm-empty" class="hidden py-10 text-center text-sm text-slate-400">Nggak ada aturan yang cocok.
                 </div>
             </div>
 

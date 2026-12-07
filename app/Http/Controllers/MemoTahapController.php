@@ -119,7 +119,7 @@ class MemoTahapController extends Controller
             return back()->withErrors(['tarik' => $e->getMessage()]);
         }
 
-        return back()->with('success', 'Memo ditarik kembali ke unit kerja.');
+        return back()->with('success', 'Memo sudah ditarik kembali ke unit kerja.');
     }
     // ---- Helper ----
 

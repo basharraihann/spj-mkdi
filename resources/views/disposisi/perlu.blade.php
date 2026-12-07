@@ -174,11 +174,9 @@ Variabel: $perlu (Collection<Disposisi> dengan surat.unit & dari.unit), $tampil 
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                         </svg>
                                     </span>
-                                    <p class="mt-4 text-base font-semibold text-slate-900">Semua surat sudah didisposisikan
+                                    <p class="mt-4 text-base font-semibold text-slate-900">Beres! Semua surat sudah didisposisikan
                                     </p>
-                                    <p class="mt-1 max-w-sm text-sm text-slate-500">Surat baru dari TU akan muncul di sini
-                                        dan
-                                        jumlahnya tampil di badge tab.</p>
+                                    <p class="mt-1 max-w-sm text-sm text-slate-500">Surat baru dari TU bakal muncul di sini, jumlahnya kelihatan di badge tab.</p>
                                 </div>
                             @endforelse
                         </div>

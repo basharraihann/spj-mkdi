@@ -323,7 +323,7 @@
                             <p class="px-1 py-3 text-xs text-gray-400">Tidak ada data.</p>
                         @endforelse
                         <div class="peserta-empty-search hidden px-1 py-8 text-center">
-                            <p class="text-sm text-gray-400">Tidak ada nama yang cocok.</p>
+                            <p class="text-sm text-gray-400">Hmm, namanya nggak ketemu. Coba kata kunci lain, ya.</p>
                             <button type="button"
                                 class="peserta-reset-filters mt-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700">
                                 Reset pencarian &amp; filter
@@ -349,8 +349,7 @@
                     </div>
                     <div>
                         <h3 class="text-lg font-bold text-gray-800">Informasi Agenda</h3>
-                        <p class="text-sm text-gray-400">Detail perjalanan dinas — nomor ST, tujuan, dan
-                            anggarannya.</p>
+                        <p class="text-sm text-gray-400">Isi detail perjalanannya dulu: nomor ST, tujuan, dan anggarannya.</p>
                     </div>
                 </div>
                 @if ($isEdit && ($agenda->status ?? false))
@@ -432,7 +431,7 @@
                         @endif
                     </select>
                     @if ($provinsiList->isEmpty())
-                        <p class="text-xs text-amber-600 mt-1">Belum ada data provinsi di master SBM.</p>
+                        <p class="text-xs text-amber-600 mt-1">Data provinsi di master SBM masih kosong nih.</p>
                     @endif
                 </div>
                 <div>
@@ -475,11 +474,11 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <p class="text-xs text-gray-500">
                         <span class="font-semibold">Tujuan tambahan</span>
-                        <span class="text-gray-400">— isi kalau satu ST ini ke lebih dari satu daerah. Kosongkan kalau hanya satu tujuan.</span>
+                        <span class="text-gray-400">— isi kalau satu ST ini mampir ke beberapa daerah. Cuma satu tujuan? Lewati aja.</span>
                     </p>
                     <button type="button" id="tambah-tujuan"
                         class="rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50 transition">
-                        + Tambah tujuan
+                        <span class="inline-flex items-center justify-center gap-1.5"><svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span>Tambah tujuan</span></span>
                     </button>
                 </div>
 
@@ -655,7 +654,7 @@
                                         {{ $p->nama_gelar ?? $p->nama }}
                                     </option>
                                 @empty
-                                    <option value="" disabled>Belum ada pegawai berlabel PPK</option>
+                                    <option value="" disabled>Belum ada pegawai berlabel PPK nih</option>
                                 @endforelse
                             </select>
                             <svg xmlns="http://www.w3.org/2000/svg"
@@ -676,7 +675,7 @@
                                         {{ $p->nama_gelar ?? $p->nama }}
                                     </option>
                                 @empty
-                                    <option value="" disabled>Belum ada pegawai berlabel Bendahara</option>
+                                    <option value="" disabled>Belum ada pegawai berlabel Bendahara nih</option>
                                 @endforelse
                             </select>
                             <svg xmlns="http://www.w3.org/2000/svg"
@@ -697,7 +696,7 @@
                                         {{ $p->nama_gelar ?? $p->nama }}
                                     </option>
                                 @empty
-                                    <option value="" disabled>Belum ada pegawai berlabel ini</option>
+                                    <option value="" disabled>Belum ada pegawai berlabel ini nih</option>
                                 @endforelse
                             </select>
                             <svg xmlns="http://www.w3.org/2000/svg"

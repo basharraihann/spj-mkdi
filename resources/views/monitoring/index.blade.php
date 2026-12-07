@@ -180,7 +180,7 @@
                 <div class="px-4 pt-4 sm:px-6 sm:pt-6 pb-4">
                     <h3 id="judul-unit" class="text-lg font-bold text-gray-800">Progres per unit</h3>
                     <p class="mt-0.5 text-sm text-gray-500 max-w-3xl">
-                        Klik Show untuk daftar memo unit. SP2D bulan ini saja.
+                        Klik Show buat lihat daftar memo unit. SP2D cuma bulan ini.
                     </p>
 
                     {{-- Legenda dua baris. Labelnya sama dengan judul kolom tabel di bawah. --}}
@@ -668,9 +668,9 @@
         @else
             {{-- Belum ada memo: tampilkan keterangan, jangan biarkan halaman kosong --}}
             <section class="bg-white shadow-sm rounded-2xl border border-gray-100 px-4 py-10 sm:px-6 text-center">
-                <h3 class="text-base font-bold text-gray-800">Belum ada memo untuk dipantau</h3>
+                <h3 class="text-base font-bold text-gray-800">Belum ada memo yang bisa dipantau</h3>
                 <p class="mt-1 text-sm text-gray-500">
-                    Progres per unit muncul setelah ada memo yang dibuat di menu Memorandum.
+                    Progres per unit bakal muncul setelah ada memo di menu Memorandum.
                 </p>
             </section>
         @endif
@@ -696,8 +696,7 @@
                     <dd id="dlg-sp2d-tgl" class="font-semibold text-gray-900"></dd>
                 </div>
             </dl>
-            <p class="mt-3 text-xs text-gray-500">Status memo akan berubah menjadi SP2D. Pastikan uang sudah benar-benar
-                cair.</p>
+            <p class="mt-3 text-xs text-gray-500">Status memo bakal jadi SP2D. Pastikan uangnya sudah benar-benar cair, ya.</p>
         </div>
         <div class="mt-4 flex justify-end gap-2 border-t border-gray-100 px-5 py-3">
             <button type="button" id="dlg-sp2d-batal"

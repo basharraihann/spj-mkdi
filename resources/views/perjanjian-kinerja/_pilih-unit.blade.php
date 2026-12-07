@@ -152,7 +152,7 @@ Variabel: $unitGrup = [['label' => 'Nama grup', 'items' => [['id', 'kode', 'nama
                 </template>
 
                 <p class="px-3 py-5 text-center text-xs text-gray-400" x-show="!jumlah" x-cloak>
-                    Tidak ada unit yang cocok dengan “<span x-text="cari"></span>”.
+                    Nggak ada unit yang cocok dengan “<span x-text="cari"></span>”.
                 </p>
             </div>
 

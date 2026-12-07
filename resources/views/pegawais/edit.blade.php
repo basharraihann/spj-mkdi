@@ -48,7 +48,7 @@
                         <div class="min-w-0">
                             <h3 class="text-lg sm:text-xl font-bold text-white truncate">{{ $pegawai->nama }}</h3>
                             <p class="text-sm text-orange-100 mt-0.5 leading-relaxed">
-                                Perbarui data pegawai ini.
+                                Ada yang berubah? Perbarui data pegawainya di sini.
                             </p>
                         </div>
                     </div>

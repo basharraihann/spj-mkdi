@@ -10,13 +10,13 @@
             Kembali ke Memorandum
         </a>
         <h1 class="mt-3 text-2xl font-semibold text-slate-900">Pengaturan nomor</h1>
-        <p class="mt-1 text-sm text-slate-500">Atur format dan nomor awal untuk memo berikutnya.</p>
+        <p class="mt-1 text-sm text-slate-500">Atur format dan nomor awal buat memo berikutnya.</p>
 
         {{-- Preview: gaya sama dengan panel "Nomor memo berikutnya" --}}
         <div class="mt-5 rounded-2xl border border-blue-100 bg-blue-50/70 px-6 py-5">
             <p class="text-sm font-medium text-blue-700">Nomor memo berikutnya</p>
             <p id="prev" class="mt-1 break-all text-3xl font-semibold tabular-nums text-slate-900"></p>
-            <p class="mt-1 text-sm text-slate-500">Pratinjau langsung dari format dan nomor awal di bawah.</p>
+            <p class="mt-1 text-sm text-slate-500">Contoh hasilnya, langsung dari format dan nomor awal di bawah.</p>
         </div>
 
         <form method="POST" action="{{ route('memo.nomor-setting.update') }}"
@@ -32,8 +32,7 @@
                     <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
                 @enderror
                 <p class="mt-2 text-sm text-slate-500">Wajib diawali <code
-                        class="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">{no}</code>.
-                    Klik token untuk menambahkannya ke format.</p>
+                        class="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">{no}</code>. Klik token buat menambahkannya ke format.</p>
 
                 {{-- Token (klik untuk menyisipkan) --}}
                 <div class="mt-3 flex flex-wrap gap-2">
@@ -71,9 +70,8 @@
                     <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
                 @enderror
                 <p class="mt-2 text-sm text-slate-500">
-                    Nomor berikutnya tidak akan lebih kecil dari ini. Nomor terbesar yang sudah terpakai:
-                    <span class="font-semibold text-slate-700">{{ $terbesar }}</span>.
-                    Jika diisi lebih kecil dari itu, tidak berpengaruh.
+                    Nomor berikutnya nggak bakal lebih kecil dari ini. Nomor terbesar yang sudah terpakai:
+                    <span class="font-semibold text-slate-700">{{ $terbesar }}</span>. Kalau diisi lebih kecil dari itu, nggak ngaruh.
                 </p>
             </div>
 

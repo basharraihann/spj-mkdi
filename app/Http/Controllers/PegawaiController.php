@@ -99,7 +99,7 @@ class PegawaiController extends Controller
 
         Pegawai::create($validated);
 
-        return redirect()->route('pegawais.index')->with('success', 'Pegawai baru berhasil ditambahkan.');
+        return redirect()->route('pegawais.index')->with('success', 'Sip, pegawai baru sudah ditambahkan!');
     }
 
     public function show(Pegawai $pegawai)
@@ -131,13 +131,13 @@ class PegawaiController extends Controller
 
         $pegawai->update($validated);
 
-        return redirect()->route('pegawais.index')->with('success', 'Data pegawai berhasil diperbarui.');
+        return redirect()->route('pegawais.index')->with('success', 'Sip, data pegawai sudah diperbarui.');
     }
 
     public function destroy(Pegawai $pegawai)
     {
         $pegawai->delete();
 
-        return redirect()->route('pegawais.index')->with('success', 'Pegawai berhasil dihapus.');
+        return redirect()->route('pegawais.index')->with('success', 'Pegawai sudah dihapus.');
     }
 }

@@ -1,290 +1,204 @@
-<style>
-    /* ===== Tema: gradien putih -> biru ===== */
-    .sb-aside {
-        background-image: linear-gradient(180deg, #ffffff 0%, #ffffff 55%, #eef3fb 100%);
-        border-color: #e2e8f0;
-    }
-
-    /* Menu aktif: sederhana, latar biru sangat muda + teks navy */
-    .sb-active {
-        background-color: #e6edf8;
-        color: #1e3a8a;
-    }
-
-    /* ===== Sidebar muat tanpa scroll ===== */
-    .sb-nav {
-        scrollbar-width: none;
-    }
-
-    .sb-nav::-webkit-scrollbar {
-        display: none;
-    }
-
-    /* Layar pendek: rapatkan otomatis */
-    @media (max-height: 820px) {
-        .sb-nav {
-            padding-top: .5rem !important;
-        }
-
-        .sb-group {
-            padding-top: .25rem !important;
-        }
-
-        .sb-head {
-            padding-top: .125rem !important;
-            padding-bottom: .125rem !important;
-            margin-bottom: 0 !important;
-        }
-
-        .sb-link {
-            padding-top: .375rem !important;
-            padding-bottom: .375rem !important;
-        }
-
-        .sb-foot {
-            padding-top: .5rem !important;
-            padding-bottom: .5rem !important;
-        }
-    }
-</style>
+{{--
+Sidebar utama. Semua gaya memakai kelas Tailwind (tanpa blok <style>).
+Kelas sb-aside tetap dipakai oleh public/css/spj-ui.css (ruang aman notch).
+Ikon: Heroicons v2 outline (stroke 1.6).
+--}}
 <aside x-cloak :class="[
         sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
-sidebarCollapsed ? 'lg:w-20' : 'lg:w-60'
+        sidebarCollapsed ? 'lg:w-20' : 'lg:w-60'
     ]"
-    class="sb-aside fixed inset-y-0 left-0 z-40 w-60 border-r flex flex-col transition-all duration-200 ease-in-out">
+    class="sb-aside fixed inset-y-0 left-0 z-40 flex w-60 flex-col border-r border-slate-200/80 bg-gradient-to-b from-white via-white to-slate-50 shadow-[4px_0_24px_-12px_rgba(15,23,42,.12)] transition-all duration-200 ease-in-out">
 
     <!-- Desktop collapse toggle: sibling langsung dari aside, tidak kena overflow-hidden -->
-    <button @click="sidebarCollapsed = !sidebarCollapsed"
-        class="hidden lg:flex absolute -right-2.5 top-1/2 -translate-y-1/2 z-50 h-16 w-5 items-center justify-center rounded-full bg-white border border-slate-200 shadow-sm text-slate-400 hover:bg-slate-50 hover:text-slate-700 hover:border-slate-300 transition-all duration-150 group">
-        <svg class="h-3.5 w-3.5 transition-transform duration-200 group-hover:scale-110"
-            :class="sidebarCollapsed ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-            stroke-width="2.5">
+    <button @click="sidebarCollapsed = !sidebarCollapsed" aria-label="Lipat / buka sidebar"
+        class="group absolute -right-3 top-1/2 z-50 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-400 shadow-md transition-all duration-150 hover:border-blue-200 hover:text-blue-600 lg:flex">
+        <svg class="h-3.5 w-3.5 transition-transform duration-200" :class="sidebarCollapsed ? 'rotate-180' : ''"
+            fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
         </svg>
     </button>
-    <!-- Wrapper isi sidebar: overflow-hidden dipindah ke sini biar tombol toggle di atas tidak ikut kepotong -->
-    <div class="flex flex-col h-full overflow-hidden">
 
-        <!-- Mobile close -->
-        <div class="flex justify-end px-4 pt-4 lg:hidden">
-            <button @click="sidebarOpen = false" class="text-gray-400 hover:text-gray-600">
-                <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+    <!-- Wrapper isi sidebar: overflow-hidden di sini supaya tombol toggle di atas tidak ikut terpotong -->
+    <div class="flex h-full flex-col overflow-hidden">
+
+        <!-- Mobile: judul + tutup -->
+        <div class="flex items-center justify-between px-5 pt-4 lg:hidden">
+            <span class="text-xs font-bold uppercase tracking-[0.18em] text-slate-400">Menu</span>
+            <button @click="sidebarOpen = false" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Tutup menu">
+                <svg class="h-5 w-5" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                 </svg>
             </button>
         </div>
 
-        <!-- Nav Links -->
-        <nav class="sb-nav flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-2">
-
+        {{-- Profil singkat: avatar + nama + jabatan. Klik = ke halaman Profil. --}}
+        @auth
             @php
-                // Menu dikelompokkan. 'label' => null berarti item tanpa judul kelompok.
-                // 'roles' => daftar role yang boleh melihat item. Tanpa 'roles' = semua role.
-                $groups = [
-                    [
-                        'label' => 'SPJ',
-                        'items' => [
-                            [
-                                'route' => 'dashboard',
-                                'active' => request()->routeIs('dashboard'),
-                                'label' => __('Dashboard'),
-                                'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'
-                            ],
-                            [
-                                'route' => 'agendas.index',
-                                'roles' => ['user', 'admin', 'super_admin'],
-                                'active' => request()->routeIs('agendas.*'),
-                                'label' => __('Agenda'),
-                                'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'
-                            ],
-                            [
-                                'route' => 'memo.index',
-                                'roles' => ['user', 'admin', 'super_admin'],
-                                'active' => request()->routeIs('memo.*'),
-                                'label' => __('Memorandum'),
-                                'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'
-                            ],
-                            [
-                                'route' => 'nominatif.index',
-                                'roles' => ['user', 'admin', 'super_admin'],
-                                'active' => request()->routeIs('nominatif.*'),
-                                'label' => __('Nominatif'),
-                                'icon' => 'M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z'
-                            ],
-                            [
-                                'route' => 'pegawais.index',
-                                'roles' => ['tu_unit', 'tu_sekretariat', 'admin', 'super_admin'],
-                                'active' => request()->routeIs('pegawais.*'),
-                                'label' => __('Pegawai'),
-                                'icon' => 'M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4 4 4 0 004 4zm6 0a4 4 0 10-4-4'
-                            ],
-                            [
-                                'route' => 'mak-options.index',
-                                'roles' => ['tu_unit', 'tu_sekretariat', 'admin', 'super_admin'],
-                                'active' => request()->routeIs('mak-options.*'),
-                                'label' => __('Nomor MAK'),
-                                'icon' => 'M9 7h6m-6 4h6m-6 4h4M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z'
-                            ],
-                        ],
-                    ],
-                    [
-                        'label' => 'Anggaran',
-                        'items' => [
-                            [
-                                'route' => 'anggaran.index',
-                                // Jangan ikut menyala di halaman Pemetaan Unit
-                                'active' => request()->routeIs('anggaran.*') && !request()->routeIs('anggaran.pemetaan*'),
-                                'label' => __('Realisasi Anggaran'),
-                                'icon' => 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z'
-                            ],
-                            [
-                                'route' => 'monitoring.index',
-                                'roles' => ['user', 'tu_unit', 'tu_sekretariat', 'admin', 'super_admin'],
-                                'active' => request()->routeIs('monitoring.*'),
-                                'label' => __('Monitoring Memo'),
-                                'icon' => 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z'
-                            ],
-                            [
-                                'route' => 'unduh.index',
-                                'roles' => ['user', 'tu_unit', 'tu_sekretariat', 'admin', 'super_admin'],
-                                'active' => request()->routeIs('unduh.*'),
-                                'label' => __('Unduh Massal'),
-                                'icon' => 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4'
-                            ],
-                        ],
-                    ],
-                    [
-                        // Persuratan. Disposisi: TU Unit & Eselon II (+ admin). Kalender: semua akun.
-                        // Badge = disposisi masuk yang belum dibaca.
-                        'label' => 'Persuratan',
-                        'items' => [
-                            [
-                                'route' => 'disposisi.index',
-                                'active' => request()->routeIs('disposisi.*'),
-                                'label' => __('Disposisi'),
-                                'icon' => 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z'
-                            ],
-                            [
-                                'route' => 'surat-tugas.index',
-                                'roles' => ['tu_unit', 'eselon2', 'admin', 'super_admin'],
-                                'active' => request()->routeIs('surat-tugas.*'),
-                                'label' => __('Surat Tugas'),
-                                'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'
-                            ],
-                            [
-                                'route' => 'iku.index',
-                                'roles' => ['admin', 'super_admin'],
-                                'active' => request()->routeIs('iku.*'),
-                                'label' => __('Master IKU'),
-                                'icon' => 'M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2z'
-                            ],
-                            [
-                                // Kinerja: IKU dan Anggaran, Ringkasan Rapat, Kegiatan dan IKU.
-                                // Data dibatasi per unit di KinerjaController (admin melihat semua).
-                                'route' => 'kinerja.index',
-                                'roles' => ['eselon2', 'tu_sekretariat', 'admin', 'super_admin'],
-                                'active' => request()->routeIs('kinerja.*'),
-                                'label' => __('Kinerja'),
-                                'icon' => 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z'
-                            ],
-                            [
-                                // Perjanjian Kinerja: semua akun (data PK dibatasi unit)
-                                'route' => 'pk.index',
-                                'active' => request()->routeIs('pk.*'),
-                                'label' => __('Perjanjian Kinerja'),
-                                'icon' => 'M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z'
-                            ],
-                        ],
-                    ],
-                ];
-
-                if (in_array(Auth::user()?->role, ['admin', 'super_admin'], true)) {
-                    // Pemetaan Unit: masuk ke kelompok "Anggaran" (indeks 1), hanya terlihat oleh admin
-                    $groups[1]['items'][] = [
-                        'route' => 'anggaran.pemetaan',
-                        'active' => request()->routeIs('anggaran.pemetaan*'),
-                        'label' => __('Pemetaan Unit'),
-                        'icon' => 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4'
-                    ];
-
-                    $groups[] = [
-                        'label' => null,
-                        'items' => [
-                            [
-                                'route' => 'users.index',
-                                'active' => request()->routeIs('users.*'),
-                                'label' => __('User Manajemen'),
-                                'icon' => 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z'
-                            ],
-                        ],
-                    ];
-                }
-
-                // Filter item sesuai role user yang login, lalu buang kelompok yang kosong
-                $role = Auth::user()?->role;
-                $groups = collect($groups)
-                    ->map(function ($group) use ($role) {
-                        $group['items'] = collect($group['items'])
-                            ->filter(fn($item) => empty($item['roles']) || in_array($role, $item['roles'], true))
-                            ->values()
-                            ->all();
-                        return $group;
-                    })
-                    ->filter(fn($group) => count($group['items']) > 0)
-                    ->values()
-                    ->all();
-
-                // Menu bawah: Profile + Log out
-                $footer = [
-                    [
-                        'route' => 'profile.edit',
-                        'active' => request()->routeIs('profile.*'),
-                        'label' => __('Profile'),
-                        'icon' => 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z'
-                    ],
-                    [
-                        'route' => 'logout',
-                        'post' => true,
-                        'active' => false,
-                        'label' => __('Log Out'),
-                        'icon' => 'M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1'
-                    ],
-                ];
+                $saya = Auth::user();
+                $jabatanSaya = $saya->jabatanTampil();
             @endphp
+            <div class="px-3 pt-4 [@media(max-height:820px)]:pt-2">
+                <a href="{{ route('profile.edit') }}" title="{{ $saya->name }}{{ $jabatanSaya ? ' · ' . $jabatanSaya : '' }}"
+                    class="group/profil flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-2.5 transition hover:border-blue-200 hover:bg-blue-50/40 [@media(max-height:820px)]:p-2"
+                    :class="sidebarCollapsed ? 'lg:justify-center lg:border-transparent lg:bg-transparent lg:p-1' : ''">
+                    <x-avatar :user="$saya" class="h-10 w-10 text-sm ring-2 ring-white shadow-sm [@media(max-height:820px)]:h-9 [@media(max-height:820px)]:w-9" />
+                    <span x-show="sidebarOpen || !sidebarCollapsed" x-cloak class="min-w-0 flex-1">
+                        <span class="block truncate text-[13.5px] font-semibold leading-tight text-slate-900">{{ $saya->name }}</span>
+                        @if ($jabatanSaya)
+                            <span class="mt-0.5 line-clamp-2 block text-[11.5px] leading-snug text-slate-500">{{ $jabatanSaya }}</span>
+                        @else
+                            <span class="mt-0.5 block truncate text-[11.5px] leading-snug text-slate-400">{{ $saya->roleLabel() }}</span>
+                        @endif
+                    </span>
+                </a>
+            </div>
+        @endauth
 
+        @php
+            // Ikon (path Heroicons outline 24px)
+            $ikon = [
+                'dashboard' => 'M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z',
+                'agenda' => 'M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5m-9-6h.008v.008H12v-.008ZM12 15h.008v.008H12V15Zm0 2.25h.008v.008H12v-.008ZM9.75 15h.008v.008H9.75V15Zm0 2.25h.008v.008H9.75v-.008ZM7.5 15h.008v.008H7.5V15Zm0 2.25h.008v.008H7.5v-.008Zm6.75-4.5h.008v.008h-.008v-.008Zm0 2.25h.008v.008h-.008V15Zm0 2.25h.008v.008h-.008v-.008Zm2.25-4.5h.008v.008H16.5v-.008Zm0 2.25h.008v.008H16.5V15Z',
+                'surat-tugas' => 'M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25ZM6.75 12h.008v.008H6.75V12Zm0 3h.008v.008H6.75V15Zm0 3h.008v.008H6.75V18Z',
+                'nominatif' => 'M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 0 1-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0 1 12 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25m-17.25 0h7.5c.621 0 1.125.504 1.125 1.125M3.375 8.25c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m17.25-3.75h-7.5c-.621 0-1.125.504-1.125 1.125m8.625-1.125c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125M12 10.875v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 10.875c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125M13.125 12h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125M20.625 12c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5M12 14.625v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 14.625c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125m0 1.5v-1.5m0 0c0-.621.504-1.125 1.125-1.125m0 0h7.5',
+                'memo' => 'M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z',
+                'monitoring' => 'M3.75 3v11.25A2.25 2.25 0 0 0 6 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0 1 18 16.5h-2.25m-7.5 0h7.5m-7.5 0-1 3m8.5-3 1 3m0 0 .5 1.5m-.5-1.5h-9.5m0 0-.5 1.5m.75-9 3-3 2.148 2.148A12.061 12.061 0 0 1 16.5 7.605',
+                'unduh' => 'M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3',
+                'anggaran' => 'M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z',
+                'mak' => 'M5.25 8.25h15m-16.5 7.5h15m-1.8-13.5-3.9 19.5m-2.1-19.5-3.9 19.5',
+                'pemetaan' => 'M9 6.75V15m6-6v8.25m.503 3.498 4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 0 0-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0Z',
+                'disposisi' => 'M9 3.75H6.912a2.25 2.25 0 0 0-2.15 1.588L2.35 13.177a2.25 2.25 0 0 0-.1.661V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18v-4.162c0-.224-.034-.447-.1-.661L19.24 5.338a2.25 2.25 0 0 0-2.15-1.588H15M2.25 13.5h3.86a2.25 2.25 0 0 1 2.012 1.244l.256.512a2.25 2.25 0 0 0 2.013 1.244h3.218a2.25 2.25 0 0 0 2.013-1.244l.256-.512a2.25 2.25 0 0 1 2.013-1.244h3.859M12 3v8.25m0 0-3-3m3 3 3-3',
+                'kinerja' => 'M2.25 18 9 11.25l4.306 4.306a11.95 11.95 0 0 1 5.814-5.518l2.74-1.22m0 0-5.94-2.281m5.94 2.28-2.28 5.941',
+                'pk' => 'M10.125 2.25h-4.5c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125v-9M10.125 2.25h.375a9 9 0 0 1 9 9v.375M10.125 2.25A3.375 3.375 0 0 1 13.5 5.625v1.5c0 .621.504 1.125 1.125 1.125h1.5a3.375 3.375 0 0 1 3.375 3.375M9 15l2.25 2.25L15 12',
+                'iku' => 'M3 3v1.5M3 21v-6m0 0 2.77-.693a9 9 0 0 1 6.208.682l.108.054a9 9 0 0 0 6.086.71l3.114-.732a48.524 48.524 0 0 1-.005-10.499l-3.11.732a9 9 0 0 1-6.085-.711l-.108-.054a9 9 0 0 0-6.208-.682L3 4.5M3 15V4.5',
+                'pegawai' => 'M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z',
+                'users' => 'M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z',
+                'profile' => 'M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+                'logout' => 'M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9',
+            ];
+
+            $admin = ['admin', 'super_admin'];
+
+            // Menu dikelompokkan per fungsi. 'label' => null berarti item tanpa judul kelompok.
+            // 'roles' => daftar role yang boleh melihat item (sama dengan aturan route). Tanpa 'roles' = semua role.
+            $groups = [
+                [
+                    'label' => null,
+                    'items' => [
+                        ['route' => 'dashboard', 'active' => request()->routeIs('dashboard'), 'label' => __('Dashboard'), 'icon' => $ikon['dashboard']],
+                    ],
+                ],
+                [
+                    // Alur SPJ perjalanan dinas: agenda -> surat tugas -> nominatif -> memo -> monitoring -> unduh berkas
+                    'label' => 'SPJ',
+                    'items' => [
+                        ['route' => 'agendas.index', 'roles' => ['user', 'admin', 'super_admin'], 'active' => request()->routeIs('agendas.*'), 'label' => __('Agenda'), 'icon' => $ikon['agenda']],
+                        ['route' => 'surat-tugas.index', 'roles' => ['tu_unit', 'eselon2', 'admin', 'super_admin'], 'active' => request()->routeIs('surat-tugas.*'), 'label' => __('Surat Tugas'), 'icon' => $ikon['surat-tugas']],
+                        ['route' => 'nominatif.index', 'roles' => ['user', 'admin', 'super_admin'], 'active' => request()->routeIs('nominatif.*'), 'label' => __('Nominatif'), 'icon' => $ikon['nominatif']],
+                        ['route' => 'memo.index', 'roles' => ['user', 'admin', 'super_admin'], 'active' => request()->routeIs('memo.*'), 'label' => __('Memorandum'), 'icon' => $ikon['memo']],
+                        ['route' => 'monitoring.index', 'roles' => ['user', 'tu_unit', 'tu_sekretariat', 'admin', 'super_admin'], 'active' => request()->routeIs('monitoring.*'), 'label' => __('Monitoring Memo'), 'icon' => $ikon['monitoring']],
+                        ['route' => 'unduh.index', 'roles' => ['user', 'tu_unit', 'tu_sekretariat', 'admin', 'super_admin'], 'active' => request()->routeIs('unduh.*'), 'label' => __('Unduh Massal'), 'icon' => $ikon['unduh']],
+                    ],
+                ],
+                [
+                    'label' => 'Anggaran',
+                    'items' => [
+                        // Jangan ikut menyala di halaman Pemetaan Unit
+                        ['route' => 'anggaran.index', 'active' => request()->routeIs('anggaran.*') && !request()->routeIs('anggaran.pemetaan*'), 'label' => __('Realisasi Anggaran'), 'icon' => $ikon['anggaran']],
+                        ['route' => 'mak-options.index', 'roles' => ['tu_unit', 'tu_sekretariat', 'admin', 'super_admin'], 'active' => request()->routeIs('mak-options.*'), 'label' => __('Nomor MAK'), 'icon' => $ikon['mak']],
+                        ['route' => 'anggaran.pemetaan', 'roles' => $admin, 'active' => request()->routeIs('anggaran.pemetaan*'), 'label' => __('Pemetaan Unit'), 'icon' => $ikon['pemetaan']],
+                    ],
+                ],
+                [
+                    // Disposisi: semua akun yang punya akses route (badge = disposisi masuk yang belum dibaca, bila diisi)
+                    'label' => 'Persuratan',
+                    'items' => [
+                        ['route' => 'disposisi.index', 'active' => request()->routeIs('disposisi.*'), 'label' => __('Disposisi'), 'icon' => $ikon['disposisi']],
+                    ],
+                ],
+                [
+                    'label' => 'Kinerja',
+                    'items' => [
+                        // Data dibatasi per unit di KinerjaController (admin melihat semua)
+                        ['route' => 'kinerja.index', 'roles' => ['eselon2', 'tu_sekretariat', 'admin', 'super_admin'], 'active' => request()->routeIs('kinerja.*'), 'label' => __('Kinerja'), 'icon' => $ikon['kinerja']],
+                        // Perjanjian Kinerja: semua akun (data PK dibatasi unit)
+                        ['route' => 'pk.index', 'active' => request()->routeIs('pk.*'), 'label' => __('Perjanjian Kinerja'), 'icon' => $ikon['pk']],
+                        ['route' => 'iku.index', 'roles' => $admin, 'active' => request()->routeIs('iku.*'), 'label' => __('Master IKU'), 'icon' => $ikon['iku']],
+                    ],
+                ],
+                [
+                    'label' => 'Master Data',
+                    'items' => [
+                        ['route' => 'pegawais.index', 'roles' => ['tu_unit', 'tu_sekretariat', 'admin', 'super_admin'], 'active' => request()->routeIs('pegawais.*'), 'label' => __('Pegawai'), 'icon' => $ikon['pegawai']],
+                        ['route' => 'users.index', 'roles' => $admin, 'active' => request()->routeIs('users.*'), 'label' => __('User Manajemen'), 'icon' => $ikon['users']],
+                    ],
+                ],
+            ];
+
+            // Filter item sesuai role user yang login, lalu buang kelompok yang kosong
+            $role = Auth::user()?->role;
+            $groups = collect($groups)
+                ->map(function ($group) use ($role) {
+                    $group['items'] = collect($group['items'])
+                        ->filter(fn($item) => empty($item['roles']) || in_array($role, $item['roles'], true))
+                        ->values()
+                        ->all();
+                    return $group;
+                })
+                ->filter(fn($group) => count($group['items']) > 0)
+                ->values()
+                ->all();
+
+            // Menu bawah: Profile + Log out
+            $footer = [
+                ['route' => 'profile.edit', 'active' => request()->routeIs('profile.*'), 'label' => __('Profile'), 'icon' => $ikon['profile']],
+                ['route' => 'logout', 'post' => true, 'active' => false, 'label' => __('Log Out'), 'icon' => $ikon['logout']],
+            ];
+
+            // Kelas bersama (layar pendek < 820px otomatis dirapatkan)
+            $link = 'group/link relative flex w-full items-center gap-3 rounded-xl px-2.5 py-1 text-[13.5px] font-medium transition-all duration-150 [@media(max-height:820px)]:py-0.5';
+            $linkAktif = 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-600/25';
+            $linkBiasa = 'text-slate-800 hover:bg-slate-100 hover:text-slate-950';
+            $tile = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors duration-150';
+            $tileAktif = 'bg-white/15 text-white';
+            $tileBiasa = 'bg-slate-100 text-slate-700 group-hover/link:bg-blue-50 group-hover/link:text-blue-600';
+        @endphp
+
+        <!-- Nav Links -->
+        <nav class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-2 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [@media(max-height:820px)]:pt-2">
             @foreach ($groups as $group)
-                {{-- open: kelompok terlipat/terbuka. Saat sidebar mode ikon (collapsed), semua item
-                tetap tampil supaya masih bisa diklik. --}}
-                <div x-data="{ open: true }" class="sb-group {{ $loop->first ? '' : 'pt-3' }}">
+                {{-- open: kelompok terlipat/terbuka. Saat sidebar mode ikon (collapsed), semua item tetap tampil. --}}
+                <div x-data="{ open: true }" class="{{ $loop->first ? '' : 'pt-3 [@media(max-height:820px)]:pt-1.5' }}">
 
                     @if ($group['label'])
                         {{-- Sidebar melebar: judul kelompok + panah lipat --}}
                         <button type="button" @click="open = !open" x-show="sidebarOpen || !sidebarCollapsed" x-cloak
-                            class="sb-head w-full flex items-center justify-between px-4 py-1.5 mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-700 transition">
+                            class="mb-0.5 flex w-full items-center gap-2 px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-500 transition hover:text-slate-800 [@media(max-height:820px)]:py-0.5">
                             <span>{{ $group['label'] }}</span>
-                            <svg class="h-3.5 w-3.5 transition-transform duration-150" :class="open ? '' : '-rotate-90'"
-                                fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <span class="h-px flex-1 bg-gradient-to-r from-slate-200 to-transparent"></span>
+                            <svg class="h-3 w-3 transition-transform duration-150" :class="open ? '' : '-rotate-90'"
+                                fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                             </svg>
                         </button>
                         {{-- Sidebar mode ikon: garis pemisah antar kelompok --}}
-                        @unless ($loop->first)
-                            <div x-show="!(sidebarOpen || !sidebarCollapsed)" x-cloak class="mb-2 border-t border-slate-200"></div>
-                        @endunless
+                        <div x-show="!(sidebarOpen || !sidebarCollapsed)" x-cloak class="mx-3 mb-2 border-t border-slate-200"></div>
                     @elseif (!$loop->first)
-                        <div class="mb-2 border-t border-slate-200"></div>
+                        <div class="mx-3 mb-2 border-t border-slate-200"></div>
                     @endif
 
-                    <div x-show="open || !(sidebarOpen || !sidebarCollapsed)" class="space-y-1">
+                    <div x-show="open || !(sidebarOpen || !sidebarCollapsed)" class="space-y-0.5">
                         @foreach ($group['items'] as $item)
                             <a href="{{ route($item['route']) }}" :title="sidebarCollapsed ? '{{ $item['label'] }}' : ''"
-                                class="sb-link flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition {{ $item['active'] ? 'sb-active' : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900' }}"
+                                @if ($item['active']) aria-current="page" @endif
+                                class="{{ $link }} {{ $item['active'] ? $linkAktif : $linkBiasa }}"
                                 :class="sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''">
-                                <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                    stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="{{ $item['icon'] }}" />
-                                </svg>
-                                <span x-show="sidebarOpen || !sidebarCollapsed" x-cloak>{{ $item['label'] }}</span>
+                                <span class="{{ $tile }} {{ $item['active'] ? $tileAktif : $tileBiasa }}">
+                                    <svg class="h-[17px] w-[17px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="{{ $item['icon'] }}" />
+                                    </svg>
+                                </span>
+                                <span x-show="sidebarOpen || !sidebarCollapsed" x-cloak class="truncate">{{ $item['label'] }}</span>
                                 @if (!empty($item['badge']))
                                     <span x-show="sidebarOpen || !sidebarCollapsed" x-cloak
                                         class="ml-auto inline-flex min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
@@ -297,28 +211,40 @@ sidebarCollapsed ? 'lg:w-20' : 'lg:w-60'
         </nav>
 
         <!-- Profile + Log out -->
-        <div class="sb-foot px-4 pb-4 pt-3 border-t border-slate-200 space-y-1">
+        <div class="space-y-0.5 border-t border-slate-200/80 bg-white/60 px-3 pb-4 pt-3 [@media(max-height:820px)]:py-2">
+            {{-- Tombol Web Push (dulu di menu pengguna kanan atas). Disembunyikan sampai public/js/push.js
+                 memastikan browser mendukung, lalu teksnya diisi push.js ("Aktifkan/Matikan notifikasi HP"). --}}
+            <div x-show="sidebarOpen || !sidebarCollapsed" x-cloak>
+                <button type="button" data-push-toggle hidden data-url-key="{{ route('push.key') }}"
+                    data-url-simpan="{{ route('push.simpan') }}" data-url-hapus="{{ route('push.hapus') }}"
+                    class="mb-1 w-full rounded-lg px-2.5 py-1 text-left text-xs font-medium text-blue-700 transition hover:bg-blue-50 disabled:text-slate-400 disabled:hover:bg-transparent">
+                    Aktifkan notifikasi HP
+                </button>
+            </div>
             @foreach ($footer as $item)
                 @if (!empty($item['post']))
                     <form method="POST" action="{{ route($item['route']) }}">
                         @csrf
                         <button type="submit" :title="sidebarCollapsed ? '{{ $item['label'] }}' : ''"
-                            class="sb-link w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition text-slate-600 hover:bg-red-50 hover:text-red-600"
+                            class="{{ $link }} text-slate-800 hover:bg-red-50 hover:text-red-600"
                             :class="sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''">
-                            <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="{{ $item['icon'] }}" />
-                            </svg>
+                            <span class="{{ $tile }} bg-slate-100 text-slate-700 group-hover/link:bg-red-100 group-hover/link:text-red-600">
+                                <svg class="h-[17px] w-[17px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="{{ $item['icon'] }}" />
+                                </svg>
+                            </span>
                             <span x-show="sidebarOpen || !sidebarCollapsed" x-cloak>{{ $item['label'] }}</span>
                         </button>
                     </form>
                 @else
                     <a href="{{ route($item['route']) }}" :title="sidebarCollapsed ? '{{ $item['label'] }}' : ''"
-                        class="sb-link flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition {{ $item['active'] ? 'sb-active' : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900' }}"
+                        class="{{ $link }} {{ $item['active'] ? $linkAktif : $linkBiasa }}"
                         :class="sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''">
-                        <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="{{ $item['icon'] }}" />
-                        </svg>
+                        <span class="{{ $tile }} {{ $item['active'] ? $tileAktif : $tileBiasa }}">
+                            <svg class="h-[17px] w-[17px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="{{ $item['icon'] }}" />
+                            </svg>
+                        </span>
                         <span x-show="sidebarOpen || !sidebarCollapsed" x-cloak>{{ $item['label'] }}</span>
                     </a>
                 @endif

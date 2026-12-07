@@ -44,7 +44,7 @@
                 </svg>
             </div>
         </div>
-        <p class="mt-2 text-sm font-semibold text-gray-800">Pantau status memo unit Anda</p>
-        <p class="mt-1 text-xs text-gray-400">Hanya lihat, tanpa approval</p>
+        <p class="mt-2 text-sm font-semibold text-gray-800">Pantau status memo unit kamu</p>
+        <p class="mt-1 text-xs text-gray-400">Cuma lihat, tanpa approval</p>
     </a>
 </div>

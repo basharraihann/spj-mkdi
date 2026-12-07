@@ -347,8 +347,7 @@
                                     </div>
 
                                     {{-- Halaman detail lengkap (klik kartu = popup ringkas) --}}
-                                    <a href="{{ route('disposisi.show', $s) }}" title="Buka halaman detail lengkap"
-                                        class="relative z-10 inline-flex flex-none items-center justify-center whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50">Detail</a>
+                                    <x-tombol-aksi jenis="lihat" :href="route('disposisi.show', $s)" title="Buka halaman detail lengkap" class="relative z-10 flex-none">Detail</x-tombol-aksi>
                                 </div>
 
                                 {{-- Seluruh kartu bisa diklik untuk membuka popup; tautan lampiran, meeting, dan Detail berada di atasnya (z-10) --}}

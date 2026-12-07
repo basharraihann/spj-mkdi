@@ -6,8 +6,8 @@
     </x-slot>
 
     @php
-        $btnPrimary = 'inline-flex flex-1 sm:flex-none justify-center items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2.5 rounded-xl text-sm shadow-sm transition';
-        $btnOutline = 'inline-flex flex-1 sm:flex-none justify-center items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold border border-blue-500 text-blue-600 bg-white hover:bg-blue-50 transition';
+        $btnPrimary = 'inline-flex flex-1 sm:flex-none justify-center items-center gap-1.5 bg-blue-700 hover:bg-blue-800 text-white font-medium px-4 py-2.5 rounded-md text-sm transition';
+        $btnOutline = 'inline-flex flex-1 sm:flex-none justify-center items-center gap-1.5 px-4 py-2.5 rounded-md text-sm font-medium border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition';
         $rp = fn($n) => number_format($n, 0, ',', '.');
     @endphp
 

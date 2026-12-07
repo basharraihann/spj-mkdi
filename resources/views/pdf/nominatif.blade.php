@@ -13,8 +13,8 @@
 
         body {
             font-family: Arial, sans-serif;
-            font-size: 11px;
-            /* Naik dari 10.5px */
+            font-size: 12px;
+            /* 12px (permintaan: semua 12px) */
         }
 
         .kop {
@@ -25,14 +25,14 @@
         .kop h4 {
             margin: 0;
             font-size: 12px;
-            /* Naik dari 11px */
+            /* 12px (permintaan: semua 12px) */
         }
 
         .rupiah {
             text-align: right;
             margin-bottom: 2px;
-            font-size: 11px;
-            /* Naik dari 10px */
+            font-size: 12px;
+            /* 12px (permintaan: semua 12px) */
         }
 
         table {
@@ -50,22 +50,31 @@
         td,
         th {
             border: 1px solid #000;
-            padding: 2px 3px;
+            padding: 1px 2px;
             /* Compact padding to fit all rows on page 1 */
             text-align: center;
             vertical-align: middle;
-            font-size: 11px;
-            /* Naik dari 10px */
-            line-height: 1.25;
+            font-size: 12px;
+            /* 12px (permintaan: semua 12px); baris dirapatkan supaya tetap muat */
+            line-height: 1.12;
             word-wrap: normal;
             overflow-wrap: normal;
             word-break: normal;
         }
 
+        /* Teks 12px: kata yang lebih panjang dari kolomnya (nama, judul kolom) boleh dipatah
+           supaya tidak keluar garis. Kolom angka tetap utuh. */
+        th,
+        td.col-nama,
+        td.col-teks {
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+
         th {
             background: #eee;
-            font-size: 11px;
-            /* Naik dari 10px */
+            font-size: 12px;
+            /* 12px (permintaan: semua 12px) */
         }
 
         .text-left {
@@ -120,8 +129,8 @@
             text-align: left;
             vertical-align: top;
             padding: 0 10px;
-            font-size: 11px;
-            /* Naik dari 10px */
+            font-size: 12px;
+            /* 12px (permintaan: semua 12px) */
             line-height: 1.3;
         }
 
@@ -191,10 +200,16 @@
 
         $jumlahKolomBiaya = $kolomAktif->count();
 
-        $lebarKolomBiayaDefault = $jumlahKolomBiaya === 1 ? 11 : 7;
+        // Huruf 12px: kolom Nama/Jabatan/Lama dilebarkan, kolom angka dirapatkan sedikit
+        // kalau komponen biayanya banyak, supaya total tetap 100% (tidak ada yang kepotong di kanan).
+        $lebarKolomBiayaDefault = match (true) {
+            $jumlahKolomBiaya === 1 => 11,
+            $jumlahKolomBiaya >= 5 => 6.5,
+            default => 7,
+        };
         $lebarKolomBiayaOverride = [
-            'dukungan_transportasi' => $jumlahKolomBiaya === 1 ? 12 : 9,
-            'representatif' => 10.5,
+            'dukungan_transportasi' => $jumlahKolomBiaya === 1 ? 12 : 8.5,
+            'representatif' => 9,
         ];
 
         $lebarPerKolomBiaya = $kolomAktif->mapWithKeys(
@@ -202,12 +217,14 @@
         );
         $totalLebarKolomBiaya = $lebarPerKolomBiaya->sum();
 
-        $lebarTetapLain = 2.5 + 6.5 + 8 + 3 + 3.5 + 3.5 + 5.5;
+        // No, Nama, Jabatan, Gol., Tujuan, Lama, Jumlah
+        $lebarTetap = ['no' => 2.5, 'nama' => 9, 'jabatan' => 8, 'gol' => 3, 'tujuan' => 6.5, 'lama' => 4, 'jumlah' => 6.5];
+        $lebarTetapLain = array_sum($lebarTetap);
 
         $sisaLebar = 100 - $lebarTetapLain - $totalLebarKolomBiaya;
 
-        $lebarTanggal = max(round($sisaLebar * 0.35, 2), 8);
-        $lebarKeterangan = max(round($sisaLebar - $lebarTanggal, 2), 12);
+        $lebarTanggal = max(round($sisaLebar * 0.4, 2), 7.5);
+        $lebarKeterangan = max(round($sisaLebar - $lebarTanggal, 2), 10);
 
         $tujuanTampil = trim(
             collect([$agenda->kota_tujuan ?? null, $agenda->tujuan ?? null])
@@ -220,27 +237,27 @@
 
     <table>
         <colgroup>
-            <col style="width:2.5%">
-            <col style="width:6.5%">
-            <col style="width:8%">
-            <col style="width:3%">
-            <col style="width:3.5%">
-            <col style="width:3.5%">
+            <col style="width:{{ $lebarTetap['no'] }}%">
+            <col style="width:{{ $lebarTetap['nama'] }}%">
+            <col style="width:{{ $lebarTetap['jabatan'] }}%">
+            <col style="width:{{ $lebarTetap['gol'] }}%">
+            <col style="width:{{ $lebarTetap['tujuan'] }}%">
+            <col style="width:{{ $lebarTetap['lama'] }}%">
             <col style="width:{{ $lebarTanggal }}%">
             @foreach ($kolomAktif as $key)
                 <col style="width:{{ $lebarPerKolomBiaya[$key] }}%">
             @endforeach
-            <col style="width:5.5%">
+            <col style="width:{{ $lebarTetap['jumlah'] }}%">
             <col style="width:{{ $lebarKeterangan }}%">
         </colgroup>
         <thead>
             <tr>
-                <th rowspan="2" style="width:2.5%">No</th>
-                <th rowspan="2" style="width:6%">Nama</th>
-                <th rowspan="2" style="width:8%">Jabatan</th>
-                <th rowspan="2" style="width:3%">Gol.</th>
-                <th rowspan="2" style="width:6.5%">Tujuan</th>
-                <th rowspan="2" style="width:3.5%">Lama</th>
+                <th rowspan="2" style="width:{{ $lebarTetap['no'] }}%">No</th>
+                <th rowspan="2" style="width:{{ $lebarTetap['nama'] }}%">Nama</th>
+                <th rowspan="2" style="width:{{ $lebarTetap['jabatan'] }}%">Jabatan</th>
+                <th rowspan="2" style="width:{{ $lebarTetap['gol'] }}%">Gol.</th>
+                <th rowspan="2" style="width:{{ $lebarTetap['tujuan'] }}%">Tujuan</th>
+                <th rowspan="2" style="width:{{ $lebarTetap['lama'] }}%">Lama</th>
                 <th rowspan="2" style="width:{{ $lebarTanggal }}%">Tanggal Perjalanan</th>
                 @if ($kolomAktif->isNotEmpty())
                     <th colspan="{{ $kolomAktif->count() }}" @if ($jumlahKolomBiaya === 1)
@@ -248,7 +265,7 @@
                         Rincian Biaya
                     </th>
                 @endif
-                <th rowspan="2" style="width: 6.5%">Jumlah</th>
+                <th rowspan="2" style="width:{{ $lebarTetap['jumlah'] }}%">Jumlah</th>
                 <th rowspan="2" class="ket-col" style="width:{{ $lebarKeterangan }}%">Keterangan</th>
             </tr>
             <tr>
@@ -315,7 +332,7 @@
                 <tr class="row-data">
                     <td>{{ $i + 1 }}</td>
                     <td class="col-nama">{{ $p->nama_gelar ?? $p->nama }}</td>
-                    <td>{{ $p->jabatan ?? '-' }}</td>
+                    <td class="col-teks">{{ $p->jabatan ?? '-' }}</td>
                     <td>{{ $p->golongan ?? '-' }}</td>
                     <td>{{ $agenda->multiTujuan() ? $agenda->tujuanTampilUntuk($p) : $tujuanTampil }}</td>
                     <td>{{ $lamaHari }} hari</td>

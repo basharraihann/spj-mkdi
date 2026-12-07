@@ -87,7 +87,7 @@
     <div class="py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
 
         <!-- Subjudul (judul halaman ada di header) -->
-        <p class="text-sm text-gray-500">Perbarui data profil, email, unit, role, atau ubah password user</p>
+        <p class="text-sm text-gray-500">Ubah profil, email, unit, role, atau password user di sini</p>
 
         <!-- Form Card -->
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sm:p-8">
@@ -155,8 +155,7 @@
                                 </option>
                             @endforeach
                         </select>
-                        <p class="text-xs text-gray-400 mt-1">Wajib untuk Staf, TU Unit, dan Eselon II, karena menentukan data
-                            yang bisa dilihat. Boleh kosong untuk role lainnya.</p>
+                        <p class="text-xs text-gray-400 mt-1">Wajib untuk Staf, TU Unit, dan Eselon II, karena ini yang menentukan data apa saja yang bisa dilihat. Role lain boleh dikosongkan.</p>
                         @error('unit_id')
                             <p class="text-xs text-rose-500 mt-1">{{ $message }}</p>
                         @enderror
@@ -176,9 +175,26 @@
                                 </option>
                             @endforeach
                         </select>
-                        <p class="text-xs text-gray-400 mt-1">Dipakai untuk memisahkan PNS dan Non PNS saat memilih penerima
-                            disposisi. Yang belum diatur dianggap Non PNS.</p>
+                        <p class="text-xs text-gray-400 mt-1">Dipakai buat memisahkan PNS dan Non PNS saat memilih penerima disposisi. Yang belum diatur dianggap Non PNS.</p>
                         @error('status_kepegawaian')
+                            <p class="text-xs text-rose-500 mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <!-- Data Pegawai (sumber jabatan di sidebar) -->
+                    <div>
+                        <label for="pegawai_id" class="block text-sm font-medium text-gray-700 mb-1">
+                            Data Pegawai
+                        </label>
+                        <select name="pegawai_id" id="pegawai_id"
+                            class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition @error('pegawai_id') border-rose-500 @enderror">
+                            <option value="">-- Belum dihubungkan --</option>
+                            @foreach ($pegawaiOptions as $id => $label)
+                                <option value="{{ $id }}" @selected((string) old('pegawai_id', $user->pegawai_id) === (string) $id)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        <p class="text-xs text-gray-400 mt-1">Jabatan yang muncul di profil sidebar diambil dari sini. Kalau dikosongkan, sistem coba cari pegawai yang namanya sama persis.</p>
+                        @error('pegawai_id')
                             <p class="text-xs text-rose-500 mt-1">{{ $message }}</p>
                         @enderror
                     </div>
@@ -193,7 +209,7 @@
                     @if ($akunSendiri)
                         {{-- Radio yang disabled tidak ikut terkirim, jadi role dikirim lewat input hidden. --}}
                         <input type="hidden" name="role" value="{{ $user->role }}">
-                        <p class="text-xs text-amber-600 mb-2">Role akun yang sedang Anda pakai tidak bisa diubah.</p>
+                        <p class="text-xs text-amber-600 mb-2">Role akun yang lagi kamu pakai nggak bisa diubah.</p>
                     @endif
 
                     @if ($roleLama)
@@ -239,7 +255,7 @@
                 <div class="pt-6 border-t border-gray-100 space-y-4">
                     <div>
                         <h3 class="text-base font-semibold text-gray-900">Ubah Password</h3>
-                        <p class="text-xs text-gray-500">Biarkan kosong jika Anda tidak ingin mengubah password user.
+                        <p class="text-xs text-gray-500">Kosongkan aja kalau password-nya nggak mau diubah.
                         </p>
                     </div>
 

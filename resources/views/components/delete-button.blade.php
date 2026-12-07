@@ -14,16 +14,20 @@ Props:
 - action (wajib) : URL tujuan form delete, contoh route('pegawais.destroy', $pegawai)
 - label (opsional): nama item yang muncul di teks konfirmasi, contoh "pegawai Raka Panji Wibowo"
 - id (opsional): id unik untuk form ini, wajib unik per baris kalau ada banyak tombol di 1 halaman
+- hanyaIkon / ukuran (opsional): sama seperti <x-tombol-aksi>. Label bawaan: Hapus.
 --}}
 
 @props([
     'action',
     'label' => 'data ini',
     'id' => null,
+    'hanyaIkon' => false,
+    'ukuran' => 'sm',
 ])
 
 @php
     $formId = 'delete-form-' . ($id ?? uniqid());
+    $onclick = "confirmDelete('" . $formId . "', " . \Illuminate\Support\Js::from($label) . ')';
 @endphp
 
 <form id="{{ $formId }}" action="{{ $action }}" method="POST" class="hidden">
@@ -31,6 +35,6 @@ Props:
     @method('DELETE')
 </form>
 
-<button type="button" onclick="confirmDelete('{{ $formId }}', @js($label))" {{ $attributes->merge(['class' => 'text-red-600 hover:text-red-800 hover:underline inline-flex items-center gap-1']) }}>
-    {{ $slot->isEmpty() ? 'Hapus' : $slot }}
-</button>
+{{-- Gaya sama dengan <x-tombol-aksi jenis="hapus">. Prop hanyaIkon / ukuran ikut diteruskan. --}}
+<x-tombol-aksi jenis="hapus" :hanya-ikon="$hanyaIkon" :ukuran="$ukuran"
+    :onclick="$onclick" {{ $attributes }}>{{ $slot }}</x-tombol-aksi>

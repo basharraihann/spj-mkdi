@@ -16,7 +16,7 @@
         <div class="min-w-0 bg-white shadow-sm rounded-2xl border border-gray-100 p-4">
             <h4 class="font-semibold text-gray-800 mb-0.5">Komposisi pagu per program</h4>
             <p class="text-sm text-gray-500">Realisasi, outstanding, dan sisa efektif (Rp).</p>
-            <p class="text-xs text-gray-400 mb-2">Klik bar untuk melihat rinciannya di tabel.</p>
+            <p class="text-xs text-gray-400 mb-2">Klik batangnya buat lihat rincian di tabel.</p>
             <div class="relative h-[260px]">
                 <canvas id="chartProgram"></canvas>
             </div>
@@ -31,7 +31,7 @@
                         Persen terhadap pagu RO. Garis putus-putus = target
                         {{ number_format($target, 1, ',', '.') }}%.
                     </p>
-                    <p class="text-xs text-gray-400">Klik bar untuk melihat rinciannya di tabel.</p>
+                    <p class="text-xs text-gray-400">Klik batangnya buat lihat rincian di tabel.</p>
                 </div>
                 @if ($jumlahRo > 0)
                     <label class="flex items-center gap-2 text-xs text-gray-500">
@@ -47,7 +47,7 @@
             </div>
 
             @if ($jumlahRo === 0)
-                <div class="h-[260px] flex items-center justify-center text-sm text-gray-400">Belum ada RO dengan pagu.</div>
+                <div class="h-[260px] flex items-center justify-center text-sm text-gray-400">Belum ada RO yang punya pagu nih.</div>
             @else
                 {{-- Tinggi tetap; kalau RO banyak, daftar discroll di dalam kartu --}}
                 <div class="h-[260px] overflow-y-auto">

@@ -217,11 +217,11 @@
                         </div>
                     </div>
                 @empty
-                    <p class="py-4 text-center text-sm text-slate-500">Tidak ada penerima yang bisa dipilih.</p>
+                    <p class="py-4 text-center text-sm text-slate-500">Belum ada penerima yang bisa dipilih.</p>
                 @endforelse
 
                 <p x-show="!ada()" x-cloak class="py-4 text-center text-sm text-slate-500">
-                    Tidak ada penerima yang cocok dengan pencarian.
+                    Nggak ada penerima yang cocok sama pencarianmu.
                 </p>
             </div>
 
@@ -242,7 +242,7 @@
                         <span class="{{ $noStep }}">2</span>
                         Pilih instruksi
                     </h4>
-                    <p class="text-xs text-slate-500">Boleh lebih dari satu, atau ketik sendiri</p>
+                    <p class="text-xs text-slate-500">Boleh pilih lebih dari satu, atau ketik sendiri</p>
                 </div>
 
                 <div class="grid grid-cols-2 gap-1.5">

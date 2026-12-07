@@ -69,20 +69,30 @@ class RingkasAi
      */
     private static function ringkasTeks(string $prompt): string
     {
+        return self::tanya([['type' => 'text', 'text' => $prompt]], $prompt);
+    }
+
+    /**
+     * Pintu umum ke AI (dipakai ringkasan kinerja & baca undangan disposisi).
+     * $parts dikirim ke Gemini (boleh berisi PDF/gambar). Kalau Gemini gagal / belum dipasang dan
+     * $promptGroq diisi, Groq dipakai sebagai cadangan (Groq hanya menerima teks).
+     */
+    public static function tanya(array $parts, ?string $promptGroq = null): string
+    {
         $galat = null;
 
         if (self::siap()) {
             try {
-                return self::panggil([['type' => 'text', 'text' => $prompt]]);
+                return self::panggil($parts);
             } catch (RuntimeException $e) {
                 $galat = $e;
                 \Illuminate\Support\Facades\Log::warning('Gemini gagal: ' . mb_substr($e->getMessage(), 0, 200));
             }
         }
 
-        if (self::siapGroq()) {
+        if ($promptGroq !== null && trim($promptGroq) !== '' && self::siapGroq()) {
             try {
-                return self::panggilGroq($prompt);
+                return self::panggilGroq($promptGroq);
             } catch (Throwable $g) {
                 \Illuminate\Support\Facades\Log::warning('Groq gagal: ' . mb_substr($g->getMessage(), 0, 200));
             }
@@ -228,7 +238,7 @@ class RingkasAi
             throw new RuntimeException('Permintaan ke AI ditolak (' . $res->status() . '): ' . mb_substr((string) data_get($res->json(), 'error.message', 'periksa GEMINI_API_KEY / GEMINI_MODEL'), 0, 200));
         }
         if (in_array($res->status(), [500, 502, 503, 504], true)) {
-            throw new RuntimeException('Server AI Google sedang sibuk (kode ' . $res->status() . '), sudah dicoba beberapa kali. Tunggu 1-2 menit lalu klik "Ringkas dengan AI" lagi.');
+            throw new RuntimeException('Server AI Google sedang sibuk (kode ' . $res->status() . '), sudah dicoba beberapa kali. Tunggu 1-2 menit lalu coba lagi.');
         }
         if (!$res->successful()) {
             throw new RuntimeException('Layanan AI gagal merespons (kode ' . $res->status() . ').');

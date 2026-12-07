@@ -83,7 +83,7 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
 
         @if ($errors->any())
             <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                <div class="font-semibold mb-1">Periksa kembali isian berikut:</div>
+                <div class="font-semibold mb-1">Cek lagi isian ini, ya:</div>
                 <ul class="list-disc pl-5 space-y-0.5">
                     @foreach (collect($errors->all())->unique() as $err)
                         <li>{{ $err }}</li>
@@ -98,7 +98,7 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
                 <span class="inline-flex h-7 w-7 flex-none items-center justify-center rounded-lg bg-blue-50 text-xs font-bold text-blue-700">1</span>
                 <div>
                     <h3>Identitas Dokumen</h3>
-                    <p>Judul otomatis mengikuti jabatan Pihak Pertama, bisa diubah.</p>
+                    <p>Judulnya otomatis ikut jabatan Pihak Pertama, tapi bisa kamu ubah.</p>
                 </div>
             </div>
 
@@ -207,7 +207,7 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
                             <option :value="th" x-text="'IKU ' + th"></option>
                         </template>
                     </select>
-                    <button type="button" class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-gray-200 bg-white text-gray-700 hover:bg-gray-50 !rounded-lg !px-3 !py-1.5 !text-xs" @click="isiDariIku()">Ambil</button>
+                    <button type="button" class="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-4 text-sm font-medium no-underline transition-colors border-slate-300 bg-white text-slate-700 hover:bg-slate-50 !h-8 !px-3 !text-xs" @click="isiDariIku()">Ambil</button>
                 </div>
             </div>
 
@@ -252,12 +252,12 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
                                 </span>
                             </div>
                         </template>
-                        <button type="button" class="w-full cursor-pointer rounded-xl border-[1.5px] border-dashed border-slate-300 bg-white p-2 text-[13px] font-semibold text-blue-600 transition hover:border-blue-300 hover:bg-blue-50 !ml-[2.4rem] !mt-2 !w-auto !px-3 !py-1 !text-xs" @click="tambahIndikator(si)">+ Indikator</button>
+                        <button type="button" class="w-full cursor-pointer rounded-xl border-[1.5px] border-dashed border-slate-300 bg-white p-2 text-[13px] font-semibold text-blue-600 transition hover:border-blue-300 hover:bg-blue-50 !ml-[2.4rem] !mt-2 !w-auto !px-3 !py-1 !text-xs" @click="tambahIndikator(si)"><span class="inline-flex items-center justify-center gap-1.5"><svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span>Indikator</span></span></button>
                     </div>
                 </template>
             </div>
 
-            <button type="button" class="w-full cursor-pointer rounded-xl border-[1.5px] border-dashed border-slate-300 bg-white p-2 text-[13px] font-semibold text-blue-600 transition hover:border-blue-300 hover:bg-blue-50 mt-3" @click="tambahSasaran()">+ Tambah Sasaran Program</button>
+            <button type="button" class="w-full cursor-pointer rounded-xl border-[1.5px] border-dashed border-slate-300 bg-white p-2 text-[13px] font-semibold text-blue-600 transition hover:border-blue-300 hover:bg-blue-50 mt-3" @click="tambahSasaran()"><span class="inline-flex items-center justify-center gap-1.5"><svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span>Tambah Sasaran Program</span></span></button>
         </section>
 
         {{-- ---------- 4. Kegiatan & anggaran ---------- --}}
@@ -266,8 +266,7 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
                 <span class="inline-flex h-7 w-7 flex-none items-center justify-center rounded-lg bg-blue-50 text-xs font-bold text-blue-700">4</span>
                 <div class="flex-1">
                     <h3>Kegiatan &amp; Anggaran</h3>
-                    <p>Opsional. Terisi otomatis dari master saat unit dipilih atau tombol Ambil ditekan. Kalau dikosongkan,
-                        tabel kegiatan tidak dicetak.</p>
+                    <p>Opsional. Otomatis terisi dari master saat unit dipilih atau tombol Ambil ditekan. Kalau dikosongkan, tabel kegiatan nggak ikut dicetak.</p>
                 </div>
             </div>
 
@@ -299,7 +298,7 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
                 <b x-text="rupiah(totalAnggaran())"></b>
             </div>
 
-            <button type="button" class="w-full cursor-pointer rounded-xl border-[1.5px] border-dashed border-slate-300 bg-white p-2 text-[13px] font-semibold text-blue-600 transition hover:border-blue-300 hover:bg-blue-50 mt-3" @click="tambahKegiatan()">+ Tambah Kegiatan</button>
+            <button type="button" class="w-full cursor-pointer rounded-xl border-[1.5px] border-dashed border-slate-300 bg-white p-2 text-[13px] font-semibold text-blue-600 transition hover:border-blue-300 hover:bg-blue-50 mt-3" @click="tambahKegiatan()"><span class="inline-flex items-center justify-center gap-1.5"><svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span>Tambah Kegiatan</span></span></button>
         </section>
 
         {{-- ---------- 5. Tempat & tanggal ---------- --}}
@@ -308,7 +307,7 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
                 <span class="inline-flex h-7 w-7 flex-none items-center justify-center rounded-lg bg-blue-50 text-xs font-bold text-blue-700">5</span>
                 <div>
                     <h3>Tempat &amp; Tanggal Tanda Tangan</h3>
-                    <p>Tulis "Januari 2026" untuk menyisakan ruang tanggal yang diisi tangan.</p>
+                    <p>Tulis "Januari 2026" aja kalau tanggalnya mau diisi tangan nanti.</p>
                 </div>
             </div>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -325,14 +324,14 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
 
         {{-- ---------- Tombol ---------- --}}
         <div class="flex flex-wrap justify-end gap-2">
-            <a href="{{ route('pk.index') }}" class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-gray-200 bg-white text-gray-700 hover:bg-gray-50">Kembali</a>
+            <a href="{{ route('pk.index') }}" class="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-4 text-sm font-medium no-underline transition-colors border-slate-300 bg-white text-slate-700 hover:bg-slate-50">Kembali</a>
             @if ($pk->exists)
-                <a href="{{ route('pk.pdf', $pk) }}" target="_blank" class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-gray-200 bg-white text-gray-700 hover:bg-gray-50">Lihat PDF</a>
+                <x-tombol-aksi jenis="pdf" ukuran="md" :href="route('pk.pdf', $pk)" target="_blank">Lihat PDF</x-tombol-aksi>
             @endif
-            <button type="submit" class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 py-2.5 text-[13px] font-semibold no-underline transition border-transparent bg-blue-600 text-white shadow-sm hover:bg-blue-700">{{ $submitLabel }}</button>
+            <button type="submit" class="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-4 text-sm font-medium no-underline transition-colors border-blue-700 bg-blue-700 text-white hover:bg-blue-800">{{ $submitLabel }}</button>
         </div>
         @if ($pk->exists)
-            <p class="text-xs text-gray-400 text-right" style="margin-top: -.75rem;">PDF memakai data yang sudah disimpan.
+            <p class="-mt-3 text-right text-xs text-gray-400">PDF pakai data yang sudah disimpan, jadi simpan dulu, ya.
             </p>
         @endif
     </form>

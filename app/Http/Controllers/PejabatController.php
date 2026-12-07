@@ -35,14 +35,14 @@ class PejabatController extends Controller
     {
         Pejabat::create($this->validasi($request));
 
-        return back()->with('success', 'Pejabat berhasil ditambahkan.');
+        return back()->with('success', 'Sip, pejabat baru sudah ditambahkan!');
     }
 
     public function update(Request $request, Pejabat $pejabat)
     {
         $pejabat->update($this->validasi($request));
 
-        return back()->with('success', 'Data pejabat berhasil diperbarui.');
+        return back()->with('success', 'Sip, data pejabat sudah diperbarui.');
     }
 
     public function destroy(Pejabat $pejabat)
@@ -50,7 +50,7 @@ class PejabatController extends Controller
         // PK lama aman: nama & jabatan di PK disimpan sebagai salinan teks.
         $pejabat->delete();
 
-        return back()->with('success', 'Pejabat berhasil dihapus.');
+        return back()->with('success', 'Pejabat sudah dihapus.');
     }
 
     private function validasi(Request $request): array

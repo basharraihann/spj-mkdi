@@ -15,8 +15,7 @@
                 <div class="flex items-start justify-between gap-4 flex-wrap">
                     <div>
                         <h3 class="text-lg font-bold text-gray-800">Pegawai</h3>
-                        <p class="text-sm text-gray-400">Kelola data pegawai yang bisa ditugaskan ke agenda perjalanan
-                            dinas.</p>
+                        <p class="text-sm text-gray-400">Data pegawai yang bisa kamu tugaskan ke agenda perjalanan dinas.</p>
                     </div>
                     <span
                         class="text-xs font-semibold text-gray-400 bg-gray-50 border border-gray-100 rounded-full px-3 py-1.5">
@@ -62,12 +61,8 @@
                     <div class="hidden sm:block flex-1"></div>
 
                     <a href="{{ route('pegawais.create') }}"
-                        class="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-lg text-sm shadow-md shadow-blue-600/20 transition">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
-                            stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                        </svg>
-                        Pegawai Baru
+                        class="inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-blue-700 bg-blue-700 px-4 text-sm font-medium text-white no-underline transition-colors hover:border-blue-800 hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-1 sm:w-auto">
+                        <span class="inline-flex items-center justify-center gap-1.5"><svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span>Pegawai Baru</span></span>
                     </a>
                 </div>
 
@@ -185,7 +180,7 @@
                     </div>
 
                     <p id="pegawai-no-result" class="hidden py-10 text-center text-gray-400 text-sm">
-                        Tidak ada pegawai yang cocok dengan pencarian.
+                        Nggak ada pegawai yang cocok sama pencarianmu.
                     </p>
                 @endif
             </div>

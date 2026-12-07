@@ -191,7 +191,7 @@
                                                 @endforeach
                                             </div>
                                         @else
-                                            <div class="db-kosong">Tidak ada disposisi yang melewati batas waktu.</div>
+                                            <div class="db-kosong">Aman, nggak ada disposisi yang lewat batas waktu.</div>
                                         @endif
                                     </section>
 
@@ -206,7 +206,7 @@
                                                 @endforeach
                                             </div>
                                         @else
-                                            <div class="db-kosong">Semua disposisi sudah punya tanggal.</div>
+                                            <div class="db-kosong">Sip, semua disposisi sudah punya tanggal.</div>
                                         @endif
                                     </section>
                                 </div>

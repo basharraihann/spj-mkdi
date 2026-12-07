@@ -211,10 +211,10 @@ class KalenderDisposisiController extends Controller
         $state = $request->session()->pull('google_kalender_state');
 
         if ($request->filled('error')) {
-            return redirect($this->kembali())->with('error', 'Izin Google Calendar dibatalkan.');
+            return redirect($this->kembali())->with('error', 'Izin Google Calendar sudah dibatalkan.');
         }
         if (!$state || !hash_equals($state, (string) $request->query('state')) || !$request->filled('code')) {
-            return redirect($this->kembali())->with('error', 'Sesi menghubungkan Google kedaluwarsa. Coba lagi.');
+            return redirect($this->kembali())->with('error', 'Sesi menghubungkan Google keburu kedaluwarsa. Coba lagi, ya.');
         }
 
         try {

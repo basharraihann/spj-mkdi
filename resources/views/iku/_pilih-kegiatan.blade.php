@@ -55,7 +55,7 @@
 
         @if ($ikuKunci)
             <p class="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                IKU terkunci karena memo sudah SAKTI/SP2D. Hubungi admin untuk mengubahnya.
+                IKU terkunci karena memonya sudah SAKTI/SP2D. Mau ubah? Hubungi admin, ya.
             </p>
         @endif
 
@@ -169,7 +169,7 @@
             </div>
 
             {{-- Alasan: muncul bila tanpa surat (agenda) atau IKU berbeda dari surat --}}
-            <p data-iku-dikunci hidden class="-mt-1 text-xs text-slate-500">IKU mengikuti surat disposisi dan tidak bisa diubah. Pilih "Tanpa surat disposisi" kalau mau mengganti IKU.</p>
+            <p data-iku-dikunci hidden class="-mt-1 text-xs text-slate-500">IKU ikut surat disposisi, jadi nggak bisa diubah. Mau ganti IKU? Pilih "Tanpa surat disposisi".</p>
 
             <div data-alasan hidden>
                 <label for="iku-alasan" class="{{ $lbl }}"><span data-alasan-label>Alasan</span> <span

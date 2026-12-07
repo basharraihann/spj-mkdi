@@ -100,7 +100,7 @@
             }
 
             #pengeluaran-riil-page .ttd-table td:nth-child(2) {
-                padding-left: 100px;
+                padding-left: 60px;
             }
 
             #pengeluaran-riil-page .sign-gap {

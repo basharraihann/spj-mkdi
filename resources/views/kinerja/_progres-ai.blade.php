@@ -19,7 +19,7 @@
         <div class="mt-4 overflow-hidden rounded-full bg-slate-100" style="height:.625rem">
             <div data-pa-bar class="rounded-full bg-blue-600" style="height:100%;width:0%;transition:width .4s ease"></div>
         </div>
-        <p class="mt-3 text-xs leading-relaxed text-slate-500">Biasanya 10–40 detik, tergantung banyaknya kegiatan dan lampiran. Jangan tutup atau muat ulang halaman ini. <span id="progres-ai-detik"></span></p>
+        <p class="mt-3 text-xs leading-relaxed text-slate-500">Biasanya 10–40 detik, tergantung banyaknya kegiatan dan lampiran. Tunggu sebentar ya, jangan tutup atau muat ulang halaman ini. <span id="progres-ai-detik"></span></p>
     </div>
 </div>
 

@@ -6,8 +6,8 @@
     @php
         $input = 'w-full h-10 rounded-lg border-gray-300 text-sm text-gray-800 focus:border-blue-600 focus:ring-blue-600';
         $label = 'block text-xs font-medium text-gray-600 mb-1';
-        $btn = 'inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-xl text-sm font-medium border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition';
-        $btnPrimary = 'inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-xl text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed';
+        $btn = 'inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-md text-sm font-medium border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition';
+        $btnPrimary = 'inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-md text-sm font-medium bg-blue-700 text-white hover:bg-blue-800 transition disabled:opacity-40 disabled:cursor-not-allowed';
         $card = 'bg-white border border-gray-200 rounded-xl';
         $dotStatus = [
             'outstanding' => 'bg-amber-500',
@@ -294,7 +294,7 @@
                     </div>
                 @empty
                     <div class="{{ $card }} px-6 py-14 text-center text-sm text-gray-400">
-                        Tidak ada dokumen yang cocok dengan filter.
+                        Nggak ada dokumen yang cocok sama filternya.
                     </div>
                 @endforelse
 

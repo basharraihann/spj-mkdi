@@ -1,5 +1,5 @@
 @php
-    $btnSm = 'inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50';
+    $btnSm = 'inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50';
     $ikuList = $sasaran->flatMap(fn($s) => $s->iku);
     $semuaId = $daftarSurat->pluck('id')->map(fn($v) => (string) $v)->values();
 @endphp
@@ -37,7 +37,7 @@
                     @click="$dispatch('keg-buka')">Buka semua</button>
                 <button type="button" class="font-medium text-slate-600 hover:underline"
                     @click="$dispatch('keg-tutup')">Tutup semua</button>
-                <span class="hidden sm:inline">· Centang kegiatan untuk dibuatkan ringkasan.</span>
+                <span class="hidden sm:inline">· Centang kegiatannya, nanti kami bikinkan ringkasan.</span>
             </div>
         @endif
 
@@ -93,7 +93,7 @@
                             class="rounded-full px-2.5 py-1 text-xs font-medium {{ $selesai->count() ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-amber-50 text-amber-700' }}">
                             Selesai {{ $selesai->count() }}/{{ $jumlah }}
                         </button>
-                        <a href="{{ route('disposisi.show', $s) }}" class="{{ $btnSm }}">Detail</a>
+                        <x-tombol-aksi jenis="lihat" :href="route('disposisi.show', $s)">Detail</x-tombol-aksi>
                         <button type="button" @click="buka = !buka" :aria-expanded="buka" aria-label="Buka atau tutup detail kegiatan"
                             class="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50">
                             <svg class="h-4 w-4 transition-transform" :class="buka ? 'rotate-180' : ''" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>

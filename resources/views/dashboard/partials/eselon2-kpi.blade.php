@@ -1,6 +1,6 @@
 @if (empty($kpi))
     <div class="bg-white shadow-sm rounded-2xl border border-gray-100 p-6 text-sm text-gray-500">
-        Belum ada data realisasi aktif untuk unit Anda.
+        Data realisasi untuk unit kamu belum ada nih.
     </div>
 @else
     @php
