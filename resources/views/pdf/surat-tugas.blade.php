@@ -3,11 +3,39 @@
     $pratinjau = true: dirender di iframe form (tanpa tanda sistem, ada bingkai halaman).
     1 peserta  -> template perorangan (identitas peserta langsung di badan surat).
     >1 peserta -> template dengan lampiran "Daftar Peserta yang Ditugaskan".
+
+    Ukuran diambil langsung dari PDF contoh (A4 595 x 842 pt), semua dalam pt:
+      - kop  : logo 86 x 85 pt di x=86 pt, teks Arial 12 pt, garis 3 pt (x 44 s.d. 565 pt)
+      - isi  : Bookman Old Style 11 pt, spasi 1 (12,9 pt), kiri 70,6 pt, kanan 74 pt
+      - kolom: label 94,8 pt | titik dua 19,8 pt | isi
+      - ttd  : mulai x=327 pt, lebar 194 pt
+    Font Bookman Old Style & Arial (TTF) taruh di public/fonts/ (lihat $fontFiles).
 --}}
 @php
     $pratinjau = $pratinjau ?? false;
-    $ada = fn($v, $kosong = '………………') => $v !== '' && $v !== null ? e($v) : '<span style="color:#9ca3af">' . $kosong . '</span>';
+    $tunggal = (bool) ($d['tunggal'] ?? false);
+    $jamak = count($d['peserta']) > 1;
     $p1 = $d['peserta'][0] ?? null;
+
+    // Placeholder abu-abu hanya muncul di pratinjau; di PDF final dibiarkan kosong (seperti contoh "NOMOR: ").
+    $ada = fn($v, $kosong = '………………') => $v !== '' && $v !== null
+        ? e($v)
+        : ($pratinjau ? '<span class="kosong">' . $kosong . '</span>' : '');
+
+    // dompdf membaca font dari path lokal, browser (pratinjau) dari URL.
+    $font = fn($f) => $pratinjau ? asset('fonts/' . $f) : public_path('fonts/' . $f);
+    // Tinggi baris. dompdf: tinggi baris = line-height x tinggi font (ascent+descent) x 1,1 (font_height_ratio),
+    // jadi 0,918 (kurang lebih 1/1,1) menghasilkan spasi "single" seperti Word (12,9 pt). Browser pakai nilai pt aslinya.
+    $lh = fn($pt, $rasio) => $pratinjau ? $pt . 'pt' : $rasio;
+
+    $fontFiles = [
+        ['Bookman Old Style', 'BOOKOS.TTF', 'normal', 'normal'],
+        ['Bookman Old Style', 'BOOKOSB.TTF', 'bold', 'normal'],
+        ['Bookman Old Style', 'BOOKOSI.TTF', 'normal', 'italic'],
+        ['Bookman Old Style', 'BOOKOSBI.TTF', 'bold', 'italic'],
+        ['Arial', 'arial.ttf', 'normal', 'normal'],
+        ['Arial', 'arialbd.ttf', 'bold', 'normal'],
+    ];
 @endphp
 <!DOCTYPE html>
 <html>
@@ -16,31 +44,95 @@
     <meta charset="utf-8">
     <title>Surat Tugas {{ $d['nomor'] }}</title>
     <style>
-        @page { margin: 36px 64px 44px 64px; }
-        body { font-family: "DejaVu Serif", serif; font-size: 10.5pt; color: #000; line-height: 1.35; }
+        @foreach ($fontFiles as [$fam, $file, $weight, $style])
+            @if ($pratinjau || file_exists(public_path('fonts/' . $file)))
+                @font-face { font-family: '{{ $fam }}'; src: url('{{ $font($file) }}') format('truetype'); font-weight: {{ $weight }}; font-style: {{ $style }}; }
+            @endif
+        @endforeach
+
+        /* Margin halaman: atas 12 pt (logo kop), kiri/kanan 25 pt (tepi tabel lampiran), bawah 36 pt.
+           Badan surat diberi indent sendiri lewat .isi supaya kop & tabel lampiran bisa lebih lebar. */
+        @page { size: A4 portrait; margin: 12pt 25pt 36pt 25pt; }
+
+        body, div, p, table { margin: 0; padding: 0; }
+        body {
+            font-family: "Bookman Old Style", "DejaVu Serif", serif;
+            font-size: 11pt; line-height: {{ $lh(12.9, 0.918) }}; color: #000;
+        }
         @if ($pratinjau)
-            body { margin: 0; padding: 36px 64px 44px 64px; background: #fff; }
+            html { background: #e5e7eb; }
+            body { width: 595pt; margin: 0 auto; background: #fff; padding: 12pt 25pt 36pt 25pt; box-sizing: border-box; }
+            .pemisah-halaman { margin: 36pt -25pt 12pt; border-top: 10pt solid #e5e7eb; }
         @endif
-        .kop { width: 100%; border-bottom: 3px solid #000; margin-bottom: 14px; padding-bottom: 6px; }
-        .kop td { vertical-align: middle; }
-        .logo { width: 86px; height: auto; }
-        .org { text-align: center; font-weight: bold; font-size: 12.5pt; line-height: 1.3; font-family: Arial, sans-serif; }
-        .alamat { text-align: center; font-size: 10.5pt; line-height: 1.4; font-family: Arial, sans-serif; }
-        .judul { text-align: center; font-weight: bold; margin: 8px 0 0; font-size: 11pt; }
-        .nomor { text-align: center; margin: 2px 0 14px; }
-        table.blok { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
-        table.blok td { vertical-align: top; padding: 0; }
-        td.lbl { width: 76px; }
-        td.sep { width: 12px; }
-        td.no { width: 20px; text-align: left; }
+
+        .kosong { color: #9ca3af; }
+        table { border-collapse: collapse; border-spacing: 0; }
+        td, th { padding: 0; vertical-align: top; }
+
+        /* ---------- KOP ---------- */
+        table.kop { width: 545pt; }
+        table.kop td.kop-logo { width: 86.2pt; padding-left: 61.2pt; }
+        table.kop td.kop-logo img { display: block; width: 86.2pt; height: 85.1pt; }
+        table.kop td.kop-teks {
+            padding: 18pt 21.6pt 0 0; text-align: center;
+            font-family: Arial, "Liberation Sans", "DejaVu Sans", sans-serif; font-size: 12pt; line-height: {{ $lh(15.9, 1.045) }};
+        }
+        table.kop td.kop-teks b { font-weight: bold; }
+        .garis-kop { height: 0; border-top: 3pt solid #000; margin: 10.1pt 4.8pt 0 18.8pt; }
+
+        /* ---------- BADAN SURAT ---------- */
+        .isi { padding: 0 48.7pt 0 45.6pt; }          /* teks: x 70,6 pt s.d. 521,3 pt */
+        .judul { text-align: center; font-weight: bold; margin-top: 18pt; }
+        .nomor { text-align: center; margin-top: 6.3pt; padding-left: 13pt; }
+        .tengah { text-align: center; font-weight: bold; }
+
+        table.blok { width: 100%; }
+        table.blok td.lbl { width: 94.8pt; }
+        table.blok td.sep { width: 19.8pt; }
         .teks { text-align: justify; }
-        .tengah { text-align: center; font-weight: bold; margin: 12px 0 8px; }
-        .ttd { width: 46%; margin-left: 54%; margin-top: 14px; page-break-inside: avoid; }
-        .ttd .ruang { height: 62px; }
-        table.daftar { width: 100%; border-collapse: collapse; font-size: 10pt; }
-        table.daftar th, table.daftar td { border: 1px solid #000; padding: 3px 5px; vertical-align: middle; }
-        table.daftar th { text-align: center; }
-        .c { text-align: center; }
+
+        table.nomoran { width: 100%; }
+        table.nomoran td.no { text-align: right; padding-right: 7.7pt; }
+        table.nomoran.dasar td.no { width: 18pt; }    /* "1." di x 192,9 pt, teks di x 210,9 pt */
+        table.nomoran.untuk td.no { width: 12.4pt; }  /* "1." di x 187,2 pt, teks di x 205,3 pt */
+
+        table.identitas td.id-lbl { width: 70.1pt; }
+        table.identitas td.id-sep { width: 14.2pt; }
+
+        .m-menimbang { margin-top: 21.3pt; }
+        .m-dasar     { margin-top: 13pt; }
+        .m-memberi   { margin-top: 16pt; padding-left: 13pt; }
+        .m-kepada    { margin-top: {{ $tunggal ? '2pt' : '15pt' }}; }
+        .m-untuk     { margin-top: {{ $tunggal ? '25pt' : '15pt' }}; }
+
+        /* ---------- TANDA TANGAN (dipakai oleh surat-tugas._ttd) ---------- */
+        .ttd-wrap { margin-left: 256.7pt; width: 194pt; margin-top: 13.5pt; page-break-inside: avoid; text-align: left; }
+        .ttd-wrap .ttd { width: auto; margin: 0; page-break-inside: avoid; }
+        .ttd-wrap .ttd .ruang { height: 69.7pt; }
+        .ttd-wrap.lampiran { margin-top: 41pt; }
+        .ttd-wrap.lampiran .ttd .ruang { height: 56.7pt; }
+
+        /* ---------- LAMPIRAN ---------- */
+        .lampiran-atas { padding-top: 59.2pt; }        /* "Lampiran Surat Tugas" di y = 71 pt */
+        table.lampiran-info { margin-left: 357.5pt; line-height: {{ $lh(13.9, 0.983) }}; }
+        table.lampiran-info td.li-lbl { width: 53.1pt; }
+        table.lampiran-info td.li-sep { width: 6pt; }
+        .judul-daftar { text-align: center; font-weight: bold; margin: 27.9pt 48.7pt 0 45.6pt; }
+
+        /* Tabel dikecilkan: selebar teks isi surat (x 70,6 s.d. 521,3 pt = 450,7 pt), huruf 10 pt. */
+        table.daftar { width: 450.7pt; margin: 15.3pt 0 0 45.6pt; font-size: 10pt; line-height: {{ $lh(11.7, 0.918) }}; }
+        table.daftar th, table.daftar td {
+            border: 0.48pt solid #000; padding: 2pt 2pt; vertical-align: middle; text-align: center;
+        }
+        table.daftar th { font-weight: bold; padding-top: 1.5pt; padding-bottom: 1.5pt; }
+        table.daftar td.nama { text-align: left; padding-left: 4pt; }
+        table.daftar .nip { white-space: nowrap; }
+        /* lebar kolom (garis ke garis) = 22 | 168 | 64 | 120 | 76,7 pt, dikurangi padding & garis */
+        table.daftar .k-no  { width: 17.52pt; }
+        table.daftar .k-nm  { width: 163.52pt; }
+        table.daftar .k-gol { width: 59.52pt; }
+        table.daftar .k-jab { width: 115.52pt; }
+        table.daftar .k-tgl { width: 72.22pt; }
     </style>
 </head>
 
@@ -49,113 +141,155 @@
         @include('pdf._tanda-sistem')
     @endunless
 
+    {{-- ================= KOP ================= --}}
     <table class="kop">
         <tr>
-            <td style="width:96px;"><img src="{{ public_path('images/logo.png') }}" class="logo"></td>
-            <td>
-                <div class="org">KEMENTERIAN KOORDINATOR BIDANG PANGAN<br>REPUBLIK INDONESIA</div>
-                <div class="alamat">Graha Mandiri, Jl. Imam Bonjol No. 61, Jakarta Pusat 10310<br>Email: kemenkopangan@kemenkopangan.go.id</div>
+            <td class="kop-logo"><img src="{{ $pratinjau ? asset('images/logo.png') : public_path('images/logo.png') }}"></td>
+            <td class="kop-teks">
+                <b>KEMENTERIAN KOORDINATOR BIDANG PANGAN</b><br>
+                <b>REPUBLIK INDONESIA</b><br>
+                Graha Mandiri, Jl. Imam Bonjol No. 61, Jakarta Pusat 10310<br>
+                Email:&nbsp; kemenkopangan@kemenkopangan.go.id
             </td>
         </tr>
     </table>
+    <div class="garis-kop"></div>
 
-    <div class="judul">SURAT TUGAS</div>
-    <div class="nomor">NOMOR: {!! $ada($d['nomor']) !!}</div>
+    <div class="isi">
+        <div class="judul">SURAT TUGAS</div>
+        <div class="nomor">NOMOR: {!! $ada($d['nomor']) !!}</div>
 
-    <table class="blok">
-        <tr>
-            <td class="lbl">Menimbang</td><td class="sep">:</td>
-            <td class="teks">Bahwa dalam rangka kegiatan {!! $ada($d['kegiatan'], '[kegiatan]') !!}, dianggap perlu dibuatkan surat tugas untuk melaksanakan tugas tersebut;</td>
-        </tr>
-    </table>
-
-    <table class="blok">
-        <tr>
-            <td class="lbl">Dasar</td><td class="sep">:</td>
-            <td>
-                <table class="blok" style="margin:0;">
-                    @forelse ($d['dasar'] as $i => $baris)
-                        <tr><td class="no">{{ $i + 1 }}.</td><td class="teks">{{ $baris }}</td></tr>
-                    @empty
-                        <tr><td class="no">1.</td><td class="teks"><span style="color:#9ca3af">[dasar surat tugas]</span></td></tr>
-                    @endforelse
-                </table>
-            </td>
-        </tr>
-    </table>
-
-    <div class="tengah">MEMBERI TUGAS</div>
-
-    <table class="blok">
-        <tr>
-            <td class="lbl">Kepada</td><td class="sep">:</td>
-            <td class="teks">
-                @if ($d['tunggal'])
-                    <table class="blok" style="margin:0;">
-                        <tr><td style="width:80px;">Nama</td><td class="sep">:</td><td>{{ $p1['nama'] }}</td></tr>
-                        <tr><td></td><td></td><td>NIP. {{ $p1['nip'] !== '' ? $p1['nip'] : '-' }}</td></tr>
-                        <tr><td>Golongan</td><td class="sep">:</td><td>{{ $p1['golongan'] }}</td></tr>
-                        <tr><td>Jabatan</td><td class="sep">:</td><td>{{ $p1['jabatan'] !== '' ? $p1['jabatan'] : '-' }}</td></tr>
-                    </table>
-                @elseif (count($d['peserta']) > 1)
-                    Para Pejabat/Staf yang tercantum pada lampiran Surat Tugas ini.
-                @else
-                    <span style="color:#9ca3af">[pilih peserta]</span>
-                @endif
-            </td>
-        </tr>
-    </table>
-
-    <table class="blok">
-        <tr>
-            <td class="lbl">Untuk</td><td class="sep">:</td>
-            <td>
-                <table class="blok" style="margin:0;">
-                    <tr>
-                        <td class="no">1.</td>
-                        <td class="teks">Melakukan Perjalanan Dinas dalam rangka {!! $ada($d['kegiatan'], '[kegiatan]') !!}
-                            pada tanggal {!! $ada($d['rentang'], '[tanggal]') !!}@if ($d['tempat'] !== '') di {{ $d['tempat'] }}@endif;</td>
-                    </tr>
-                    <tr>
-                        <td class="no">2.</td>
-                        <td class="teks">Selesai melaksanakan tugas agar menyampaikan laporan tertulis sesuai dengan ketentuan yang berlaku;</td>
-                    </tr>
-                    <tr>
-                        <td class="no">3.</td>
-                        <td class="teks">Biaya yang diperlukan untuk kegiatan tersebut dibebankan pada Anggaran Satuan Kerja Kementerian Koordinator Bidang Pangan Tahun {{ $d['tahun'] }}.</td>
-                    </tr>
-                </table>
-            </td>
-        </tr>
-    </table>
-
-    @include('surat-tugas._ttd', ['d' => $d])
-
-    @if (count($d['peserta']) > 1)
-        <div style="page-break-before: always;"></div>
-        <table style="margin-left:56%; border-collapse:collapse; font-size:10pt;">
-            <tr><td colspan="3"><b>Lampiran Surat Tugas</b></td></tr>
-            <tr><td>Nomor</td><td style="padding:0 4px;">:</td><td>{{ $d['nomor'] }}</td></tr>
-            <tr><td>Tanggal</td><td style="padding:0 4px;">:</td><td>{{ $d['tanggal_surat'] }}</td></tr>
+        {{-- ================= MENIMBANG ================= --}}
+        <table class="blok m-menimbang">
+            <tr>
+                <td class="lbl">Menimbang</td>
+                <td class="sep">:</td>
+                <td class="teks">
+                    @if ($tunggal)
+                        Bahwa dalam rangka kegiatan {!! $ada($d['kegiatan'], '[kegiatan]') !!} pada {!! $ada($d['rentang'], '[tanggal]') !!}@if ($d['tempat'] !== '') di {{ $d['tempat'] }}@endif, dianggap perlu dibuatkan surat tugas untuk melaksanakan tugas tersebut;
+                    @else
+                        Bahwa dalam rangka kegiatan {!! $ada($d['kegiatan'], '[kegiatan]') !!}, dianggap perlu dibuatkan surat tugas untuk melaksanakan tugas tersebut;
+                    @endif
+                </td>
+            </tr>
         </table>
-        <div class="tengah" style="margin-top:16px;">DAFTAR PESERTA YANG DITUGASKAN</div>
+
+        {{-- ================= DASAR ================= --}}
+        <table class="blok m-dasar">
+            <tr>
+                <td class="lbl">Dasar</td>
+                <td class="sep">:</td>
+                <td>
+                    <table class="nomoran dasar">
+                        @forelse ($d['dasar'] as $i => $baris)
+                            <tr><td class="no">{{ $i + 1 }}.</td><td class="teks">{{ $baris }}</td></tr>
+                        @empty
+                            <tr><td class="no">1.</td><td class="teks">{!! $pratinjau ? '<span class="kosong">[dasar surat tugas]</span>' : '' !!}</td></tr>
+                        @endforelse
+                    </table>
+                </td>
+            </tr>
+        </table>
+
+        <div class="tengah m-memberi">MEMBERI TUGAS</div>
+
+        {{-- ================= KEPADA ================= --}}
+        <table class="blok m-kepada">
+            <tr>
+                <td class="lbl">Kepada</td>
+                <td class="sep">:</td>
+                <td class="teks">
+                    @if ($tunggal)
+                        <table class="identitas">
+                            <tr><td class="id-lbl">Nama</td><td class="id-sep">:</td><td>{{ $p1['nama'] }}</td></tr>
+                            <tr><td></td><td></td><td>NIP. {{ $p1['nip'] !== '' ? $p1['nip'] : '-' }}</td></tr>
+                            <tr><td class="id-lbl">Golongan</td><td class="id-sep">:</td><td>{{ $p1['golongan'] !== '' ? $p1['golongan'] : '-' }}</td></tr>
+                            <tr><td class="id-lbl">Jabatan</td><td class="id-sep">:</td><td>{{ $p1['jabatan'] !== '' ? $p1['jabatan'] : '-' }}</td></tr>
+                        </table>
+                    @elseif ($jamak)
+                        <div style="text-align: left;">Para Pejabat/Staf yang tercantum pada lampiran Surat<br>Tugas ini.</div>
+                    @else
+                        {!! $pratinjau ? '<span class="kosong">[pilih peserta]</span>' : '' !!}
+                    @endif
+                </td>
+            </tr>
+        </table>
+
+        {{-- ================= UNTUK ================= --}}
+        <table class="blok m-untuk">
+            <tr>
+                <td class="lbl">Untuk</td>
+                <td class="sep">:</td>
+                <td>
+                    <table class="nomoran untuk">
+                        <tr>
+                            <td class="no">1.</td>
+                            <td class="teks">Melakukan Perjalanan Dinas dalam rangka {!! $ada($d['kegiatan'], '[kegiatan]') !!} pada{{ $tunggal ? '' : ' tanggal' }} {!! $ada($d['rentang'], '[tanggal]') !!}@if ($d['tempat'] !== '') di {{ $d['tempat'] }}@endif;</td>
+                        </tr>
+                        <tr>
+                            <td class="no">2.</td>
+                            <td class="teks">Selesai melaksanakan tugas agar menyampaikan laporan tertulis sesuai dengan ketentuan yang berlaku;</td>
+                        </tr>
+                        <tr>
+                            <td class="no">3.</td>
+                            <td class="teks">Biaya yang diperlukan untuk kegiatan tersebut dibebankan pada Anggaran Satuan Kerja Kementerian Koordinator Bidang Pangan Tahun {{ $d['tahun'] }}.</td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+
+        <div class="ttd-wrap">
+            @include('surat-tugas._ttd', ['d' => $d])
+        </div>
+    </div>
+
+    {{-- ================= LAMPIRAN (>1 peserta) ================= --}}
+    @if ($jamak)
+        @if ($pratinjau)
+            <div class="pemisah-halaman"></div>
+        @else
+            <div style="page-break-before: always;"></div>
+        @endif
+
+        <div class="lampiran-atas">
+            <table class="lampiran-info">
+                <tr><td colspan="3"><b>Lampiran Surat Tugas</b></td></tr>
+                <tr><td class="li-lbl">Nomor</td><td class="li-sep">:</td><td>{{ $d['nomor'] }}</td></tr>
+                <tr><td class="li-lbl">Tanggal</td><td class="li-sep">:</td><td>{{ $d['tanggal_surat'] }}</td></tr>
+            </table>
+        </div>
+
+        <div class="judul-daftar">DAFTAR PESERTA YANG DITUGASKAN</div>
+
         <table class="daftar">
             <thead>
-                <tr><th style="width:26px;">No</th><th>Nama/NIP</th><th style="width:78px;">Gol</th><th style="width:130px;">Jabatan</th><th style="width:92px;">Tanggal</th></tr>
+                <tr>
+                    <th class="k-no">No</th>
+                    <th class="k-nm">Nama/NIP</th>
+                    <th class="k-gol">Gol</th>
+                    <th class="k-jab">Jabatan</th>
+                    <th class="k-tgl">Tanggal</th>
+                </tr>
             </thead>
             <tbody>
                 @foreach ($d['peserta'] as $i => $p)
                     <tr>
-                        <td class="c">{{ $i + 1 }}</td>
-                        <td>{{ $p['nama'] }}@if ($p['nip'] !== '')<br>NIP. {{ $p['nip'] }}@endif</td>
-                        <td class="c">{{ $p['golongan'] }}</td>
-                        <td class="c">{{ $p['jabatan'] }}</td>
-                        <td class="c">{{ $p['tanggal'] }}</td>
+                        <td>{{ $i + 1 }}</td>
+                        <td class="nama">{{ $p['nama'] }}@if ($p['nip'] !== '')<br><span class="nip">NIP. {{ $p['nip'] }}</span>@endif</td>
+                        <td>@if ($p['golongan'] !== ''){{ $p['golongan'] }}@else<b>-</b>@endif</td>
+                        <td>{{ $p['jabatan'] !== '' ? $p['jabatan'] : '-' }}</td>
+                        <td>{{ $p['tanggal'] }}</td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
-        @include('surat-tugas._ttd', ['d' => $d, 'tanpaTanggal' => true])
+
+        <div class="isi">
+            <div class="ttd-wrap lampiran">
+                @include('surat-tugas._ttd', ['d' => $d, 'tanpaTanggal' => true])
+            </div>
+        </div>
     @endif
 </body>
 
