@@ -98,6 +98,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'unduh')->name('zip');
             Route::get('excel', 'excel')->name('excel');
+            Route::get('tanda-terima', 'tandaTerima')->name('tanda-terima');
         });
 
     /*
@@ -374,6 +375,11 @@ Route::middleware('auth')->group(function () {
         ->group(function () {
             Route::get('/', 'index')->name('index');
 
+            // Salin agenda (teks WhatsApp) untuk TU di tab Daftar
+            Route::get('salin-agenda', 'salinAgenda')
+                ->middleware('role:tu_unit,tu_sekretariat,admin,super_admin')
+                ->name('salin-agenda');
+
             Route::middleware('role:tu_unit,eselon2,admin,super_admin')->group(function () {
                 Route::get('surat/create', 'create')->name('create');
                 Route::post('surat/baca-undangan', 'bacaUndangan')->middleware('throttle:10,1')->name('baca-undangan');
@@ -414,6 +420,10 @@ Route::middleware('auth')->group(function () {
             Route::post('sasaran', 'storeSasaran')->name('sasaran.store');
             Route::put('sasaran/{sasaran}', 'updateSasaran')->whereNumber('sasaran')->name('sasaran.update');
             Route::delete('sasaran/{sasaran}', 'destroySasaran')->whereNumber('sasaran')->name('sasaran.destroy');
+
+            Route::post('kegiatan', 'storeKegiatan')->name('kegiatan.store');
+            Route::put('kegiatan/{kegiatan}', 'updateKegiatan')->whereNumber('kegiatan')->name('kegiatan.update');
+            Route::delete('kegiatan/{kegiatan}', 'destroyKegiatan')->whereNumber('kegiatan')->name('kegiatan.destroy');
 
             Route::post('/', 'store')->name('store');
             Route::put('{iku}', 'update')->whereNumber('iku')->name('update');
@@ -495,7 +505,6 @@ Route::middleware('auth')->group(function () {
                 Route::get('{pk}/edit', 'edit')->whereNumber('pk')->name('edit');
                 Route::put('{pk}', 'update')->whereNumber('pk')->name('update');
                 Route::delete('{pk}', 'destroy')->whereNumber('pk')->name('destroy');
-                Route::post('{pk}/duplikat', 'duplikat')->whereNumber('pk')->name('duplikat');
                 Route::get('{pk}/pdf', 'pdf')->whereNumber('pk')->name('pdf');
             });
         });

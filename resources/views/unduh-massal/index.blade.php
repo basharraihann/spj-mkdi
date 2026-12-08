@@ -9,12 +9,8 @@
         $btn = 'inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-md text-sm font-medium border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition';
         $btnPrimary = 'inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-md text-sm font-medium bg-blue-700 text-white hover:bg-blue-800 transition disabled:opacity-40 disabled:cursor-not-allowed';
         $card = 'bg-white border border-gray-200 rounded-xl';
-        $dotStatus = [
-            'outstanding' => 'bg-amber-500',
-            'sakti' => 'bg-blue-600',
-            'sp2d' => 'bg-green-500',
-            'batal' => 'bg-gray-400',
-        ];
+        // Warna status dari satu sumber (App\Support\Warna)
+        $dotStatus = array_map(fn($w) => $w['dot'], \App\Support\Warna::PETA['status']);
         $semuaKeys = $grup->flatMap(fn($g) => $g['docs']->pluck('key'))->values()->all();
     @endphp
 
@@ -143,7 +139,17 @@
                     <button type="button" @click="lanjut = !lanjut"
                         class="h-9 px-3 rounded-xl text-sm font-medium text-blue-600 hover:bg-blue-50 transition"
                         x-text="lanjut ? 'Sembunyikan filter lanjutan' : 'Filter lanjutan'"></button>
-                    <a href="{{ route('unduh.excel', request()->query()) }}" class="{{ $btn }} sm:ml-auto">
+                    {{-- Tanda Terima Berkas (kontrol fisik): memo yang sudah punya nomor SPP/SPM, ikut filter di atas --}}
+                    <div class="flex items-center gap-2 sm:ml-auto" title="Memo yang sudah punya nomor SPP/SPM (diisi Keuangan saat Input SAKTI), ikut filter di atas">
+                        <a href="{{ route('unduh.tanda-terima', request()->except('page')) }}" target="_blank" class="{{ $btn }} {{ $jumlahTandaTerima ? '' : 'pointer-events-none opacity-50' }}" @unless ($jumlahTandaTerima) aria-disabled="true" @endunless>
+                            <svg class="h-4 w-4 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25ZM6.75 12h.008v.008H6.75V12Zm0 3h.008v.008H6.75V15Zm0 3h.008v.008H6.75V18Z" />
+                            </svg>
+                            Tanda Terima Berkas ({{ $jumlahTandaTerima }})
+                        </a>
+                        <a href="{{ route('unduh.tanda-terima', array_merge(request()->except('page'), ['format' => 'xlsx'])) }}" class="{{ $btn }} !px-3 {{ $jumlahTandaTerima ? '' : 'pointer-events-none opacity-50' }}" title="Unduh Tanda Terima Berkas versi Excel">xlsx</a>
+                    </div>
+                    <a href="{{ route('unduh.excel', request()->query()) }}" class="{{ $btn }}">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round"
                                 d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />

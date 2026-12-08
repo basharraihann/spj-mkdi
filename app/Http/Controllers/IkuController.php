@@ -10,7 +10,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
-/** Master Sasaran Kegiatan (SK) dan IKU per tahun. Hanya admin. */
+/**
+ * Master Sasaran Kegiatan (SK), IKU, dan Kegiatan & Anggaran per unit per tahun. Hanya admin.
+ * Semua bisa diubah langsung di tabel ala dokumen PK (tombol "Ubah tabel" per unit).
+ * Kode SK unik per (tahun, unit), nomor IKU unik per sasaran (sesuai index di database).
+ */
 class IkuController extends Controller
 {
     public function index(Request $request)
@@ -48,16 +52,19 @@ class IkuController extends Controller
         $this->izin($request);
         $tahun = (int) $request->input('tahun');
 
+        $unitId = $request->integer('unit_id') ?: null;
+
         $data = $request->validate([
             'tahun' => ['required', 'integer', 'between:2020,2100'],
-            'kode' => ['required', 'string', 'max:20', Rule::unique('sasaran_kegiatan', 'kode')->where('tahun', $tahun)],
+            'unit_id' => ['required', 'integer', 'exists:units,id'],
+            'kode' => ['required', 'string', 'max:20', Rule::unique('sasaran_kegiatan', 'kode')->where('tahun', $tahun)->where('unit_id', $unitId)],
             'nama' => ['required', 'string', 'max:1000'],
             'urutan' => ['nullable', 'integer', 'min:0', 'max:999'],
-        ], ['kode.unique' => 'Kode SK itu sudah ada di tahun ini.']);
+        ], ['kode.unique' => 'Kode SK itu sudah ada di unit ini untuk tahun ini.', 'unit_id.required' => 'Pilih unit kerjanya dulu ya.']);
 
         SasaranKegiatan::create($data + ['urutan' => $data['urutan'] ?? 0, 'aktif' => true]);
 
-        return $this->kembali($tahun, 'Sasaran kegiatan ditambahkan.');
+        return $this->kembali($tahun, 'Sasaran kegiatan ditambahkan.', 'success', $unitId);
     }
 
     public function updateSasaran(Request $request, SasaranKegiatan $sasaran)
@@ -65,15 +72,15 @@ class IkuController extends Controller
         $this->izin($request);
 
         $data = $request->validate([
-            'kode' => ['required', 'string', 'max:20', Rule::unique('sasaran_kegiatan', 'kode')->where('tahun', $sasaran->tahun)->ignore($sasaran->id)],
+            'kode' => ['required', 'string', 'max:20', Rule::unique('sasaran_kegiatan', 'kode')->where('tahun', $sasaran->tahun)->where('unit_id', $sasaran->unit_id)->ignore($sasaran->id)],
             'nama' => ['required', 'string', 'max:1000'],
             'urutan' => ['nullable', 'integer', 'min:0', 'max:999'],
             'aktif' => ['required', 'boolean'],
-        ], ['kode.unique' => 'Kode SK itu sudah ada di tahun ini.']);
+        ], ['kode.unique' => 'Kode SK itu sudah ada di unit ini untuk tahun ini.']);
 
-        $sasaran->update($data + ['urutan' => $data['urutan'] ?? 0]);
+        $sasaran->update($data + ['urutan' => $data['urutan'] ?? $sasaran->urutan ?? 0]);
 
-        return $this->kembali($sasaran->tahun, 'Sasaran kegiatan disimpan.');
+        return $this->kembali($sasaran->tahun, 'Sip, sasaran kegiatan disimpan.', 'success', $sasaran->unit_id);
     }
 
     public function destroySasaran(Request $request, SasaranKegiatan $sasaran)
@@ -81,11 +88,11 @@ class IkuController extends Controller
         $this->izin($request);
 
         if ($sasaran->iku()->exists()) {
-            return $this->kembali($sasaran->tahun, 'Hapus dulu IKU di dalam sasaran ini, atau nonaktifkan saja.', 'error');
+            return $this->kembali($sasaran->tahun, 'Hapus dulu IKU di dalam sasaran ini, atau nonaktifkan saja.', 'error', $sasaran->unit_id);
         }
         $sasaran->delete();
 
-        return $this->kembali($sasaran->tahun, 'Sasaran kegiatan dihapus.');
+        return $this->kembali($sasaran->tahun, 'Sasaran kegiatan dihapus.', 'success', $sasaran->unit_id);
     }
 
     // ---------------------------------------------------------------- IKU
@@ -98,15 +105,15 @@ class IkuController extends Controller
 
         $data = $request->validate([
             'sasaran_id' => ['required', 'integer'],
-            'nomor' => ['required', 'integer', 'between:1,99', Rule::unique('iku', 'nomor')->where('tahun', $sasaran->tahun)],
+            'nomor' => ['required', 'integer', 'between:1,99', Rule::unique('iku', 'nomor')->where('sasaran_id', $sasaran->id)],
             'nama' => ['required', 'string', 'max:1000'],
             'target' => ['nullable', 'string', 'max:50'],
             'urutan' => ['nullable', 'integer', 'min:0', 'max:999'],
-        ], ['nomor.unique' => 'Nomor IKU itu sudah dipakai di tahun ini.']);
+        ], ['nomor.unique' => 'Nomor IKU itu sudah dipakai di sasaran ini.']);
 
         Iku::create($data + ['tahun' => $sasaran->tahun, 'urutan' => $data['urutan'] ?? $data['nomor'], 'aktif' => true]);
 
-        return $this->kembali($sasaran->tahun, 'IKU ditambahkan.');
+        return $this->kembali($sasaran->tahun, 'IKU ditambahkan.', 'success', $sasaran->unit_id);
     }
 
     public function update(Request $request, Iku $iku)
@@ -114,16 +121,16 @@ class IkuController extends Controller
         $this->izin($request);
 
         $data = $request->validate([
-            'nomor' => ['required', 'integer', 'between:1,99', Rule::unique('iku', 'nomor')->where('tahun', $iku->tahun)->ignore($iku->id)],
+            'nomor' => ['required', 'integer', 'between:1,99', Rule::unique('iku', 'nomor')->where('sasaran_id', $iku->sasaran_id)->ignore($iku->id)],
             'nama' => ['required', 'string', 'max:1000'],
             'target' => ['nullable', 'string', 'max:50'],
             'urutan' => ['nullable', 'integer', 'min:0', 'max:999'],
             'aktif' => ['required', 'boolean'],
-        ], ['nomor.unique' => 'Nomor IKU itu sudah dipakai di tahun ini.']);
+        ], ['nomor.unique' => 'Nomor IKU itu sudah dipakai di sasaran ini.']);
 
         $iku->update($data + ['urutan' => $data['urutan'] ?? $data['nomor']]);
 
-        return $this->kembali($iku->tahun, 'IKU disimpan.');
+        return $this->kembali($iku->tahun, 'Sip, IKU disimpan.', 'success', $iku->sasaran?->unit_id);
     }
 
     public function destroy(Request $request, Iku $iku)
@@ -132,11 +139,74 @@ class IkuController extends Controller
 
         $n = DB::table('disposisi_surat')->where('iku_id', $iku->id)->count();
         if ($n > 0) {
-            return $this->kembali($iku->tahun, "IKU ini sudah dipakai {$n} surat, tidak bisa dihapus. Nonaktifkan saja.", 'error');
+            return $this->kembali($iku->tahun, "IKU ini sudah dipakai {$n} surat, tidak bisa dihapus. Nonaktifkan saja.", 'error', $iku->sasaran?->unit_id);
         }
+        $unitId = $iku->sasaran?->unit_id;
         $iku->delete();
 
-        return $this->kembali($iku->tahun, 'IKU dihapus.');
+        return $this->kembali($iku->tahun, 'IKU dihapus.', 'success', $unitId);
+    }
+
+    // ---------------------------------------------------------------- Kegiatan & Anggaran
+
+    public function storeKegiatan(Request $request)
+    {
+        $this->izin($request);
+
+        $data = $request->validate([
+            'tahun' => ['required', 'integer', 'between:2020,2100'],
+            'unit_id' => ['required', 'integer', 'exists:units,id'],
+            'uraian' => ['required', 'string', 'max:1000'],
+            'anggaran' => ['nullable', 'string', 'max:30'],
+        ], ['uraian.required' => 'Uraian kegiatan wajib diisi.']);
+
+        $urutan = (int) KegiatanAnggaran::where('tahun', $data['tahun'])->where('unit_id', $data['unit_id'])->max('urutan') + 1;
+
+        KegiatanAnggaran::create([
+            'tahun' => (int) $data['tahun'],
+            'unit_id' => (int) $data['unit_id'],
+            'urutan' => $urutan,
+            'uraian' => trim($data['uraian']),
+            'anggaran' => $this->angka($data['anggaran'] ?? ''),
+            'aktif' => true,
+        ]);
+
+        return $this->kembali((int) $data['tahun'], 'Kegiatan ditambahkan.', 'success', (int) $data['unit_id']);
+    }
+
+    public function updateKegiatan(Request $request, KegiatanAnggaran $kegiatan)
+    {
+        $this->izin($request);
+
+        $data = $request->validate([
+            'uraian' => ['required', 'string', 'max:1000'],
+            'anggaran' => ['nullable', 'string', 'max:30'],
+            'aktif' => ['required', 'boolean'],
+        ], ['uraian.required' => 'Uraian kegiatan wajib diisi.']);
+
+        $kegiatan->update([
+            'uraian' => trim($data['uraian']),
+            'anggaran' => $this->angka($data['anggaran'] ?? ''),
+            'aktif' => (bool) $data['aktif'],
+        ]);
+
+        return $this->kembali($kegiatan->tahun, 'Sip, kegiatan disimpan.', 'success', $kegiatan->unit_id);
+    }
+
+    public function destroyKegiatan(Request $request, KegiatanAnggaran $kegiatan)
+    {
+        $this->izin($request);
+        $kegiatan->delete();
+
+        return $this->kembali($kegiatan->tahun, 'Kegiatan dihapus.', 'success', $kegiatan->unit_id);
+    }
+
+    /** "Rp1.683.124.000,-" / "1683124000" -> 1683124000 */
+    private function angka(string $teks): int
+    {
+        $teks = preg_replace('/,-?\s*$/', '', trim($teks));
+
+        return (int) preg_replace('/\D/', '', $teks);
     }
 
     /** Salin SK + IKU dari tahun sebelumnya ke tahun ini (hanya kalau tahun tujuan masih kosong). */
@@ -173,8 +243,15 @@ class IkuController extends Controller
         abort_unless($request->user()?->isAdmin(), 403, 'Hanya admin yang boleh mengelola master IKU.');
     }
 
-    private function kembali(int $tahun, string $pesan, string $jenis = 'success')
+    /**
+     * Balik ke Master IKU, tetap di tahun & filter yang sama. Kalau $unitId diisi,
+     * halaman melompat ke unit itu (#unit-ID) dan unit tersebut langsung terbuka.
+     */
+    private function kembali(int $tahun, string $pesan, string $jenis = 'success', ?int $unitId = null)
     {
-        return redirect()->route('iku.index', ['tahun' => $tahun])->with($jenis, $pesan);
+        $param = array_filter(['tahun' => $tahun, 'unit' => request('_unit'), 'q' => request('_q')], fn($v) => filled($v));
+        $url = route('iku.index', $param) . ($unitId ? '#unit-' . $unitId : '');
+
+        return redirect()->to($url)->with($jenis, $pesan)->with('ikuUbahUnit', $jenis === 'error' ? $unitId : null);
     }
 }

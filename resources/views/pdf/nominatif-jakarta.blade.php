@@ -59,7 +59,7 @@
 
         .ttd-wrap {
             width: 100%;
-            margin-top: 25px;
+            margin-top: 14px;
         }
 
         .ttd-wrap table {
@@ -82,7 +82,7 @@
         }
 
         .ttd-space {
-            height: 80px;
+            height: 60px;
             display: block;
         }
     </style>

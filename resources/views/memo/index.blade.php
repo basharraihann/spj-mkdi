@@ -10,23 +10,10 @@
         $statusLabel = ['outstanding' => 'Outstanding', 'sakti' => 'SAKTI', 'sp2d' => 'SP2D', 'batal' => 'Batal'];
         $urutStatus = ['outstanding' => 0, 'sakti' => 1, 'sp2d' => 2];
         $maju = ['sakti' => 'sp2d']; // satu-satunya perpindahan manual tanpa alasan
-        $statusBadge = fn($s) => match ($s) {
-            'sakti' => 'bg-blue-50 text-blue-700 border-blue-200',
-            'sp2d' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-            'batal' => 'bg-gray-100 text-gray-500 border-gray-200',
-            default => 'bg-amber-50 text-amber-700 border-amber-200',
-        };
-        $statusDot = fn($s) => match ($s) {
-            'sakti' => 'bg-blue-500',
-            'sp2d' => 'bg-emerald-500',
-            'batal' => 'bg-gray-400',
-            default => 'bg-amber-500',
-        };
-        $statusBar = fn($s) => match ($s) {
-            'sakti' => 'bg-blue-500',
-            'sp2d' => 'bg-emerald-500',
-            default => 'bg-amber-400',
-        };
+        // Warna status: satu sumber untuk seluruh aplikasi (App\Support\Warna)
+        $statusBadge = fn($s) => \App\Support\Warna::badge('status', $s ?: 'outstanding');
+        $statusDot = fn($s) => \App\Support\Warna::dot('status', $s ?: 'outstanding');
+        $statusBar = fn($s) => \App\Support\Warna::dot('status', $s ?: 'outstanding');
 
         // ---- Tahap alur memo ----
         $tahapLabel = [
@@ -38,20 +25,8 @@
             'ppspm' => 'PPSPM',
             'dikembalikan' => 'Dikembalikan',
         ];
-        $tahapDot = fn($t) => match ($t) {
-            'dikirim' => 'bg-blue-500',
-            'lolos_spk' => 'bg-indigo-500',
-            'sakti' => 'bg-sky-500',
-            'otp_ppk' => 'bg-violet-500',
-            'ppspm' => 'bg-emerald-500',
-            'dikembalikan' => 'bg-red-500',
-            default => 'bg-gray-400',
-        };
-        $tahapText = fn($t) => match ($t) {
-            'dikembalikan' => 'text-red-600',
-            'ppspm' => 'text-emerald-700',
-            default => 'text-gray-600',
-        };
+        $tahapDot = fn($t) => \App\Support\Warna::dot('tahap', $t ?: 'draft');
+        $tahapText = fn($t) => in_array($t, ['dikembalikan', 'ppspm'], true) ? \App\Support\Warna::teks('tahap', $t) : 'text-gray-600';
 
         // Opsi dropdown status manual. Harus sejalan dengan MemoTahapService::ubahStatusManual().
         // SAKTI dari outstanding tidak ada di sini: hanya lewat tombol "Input SAKTI".
@@ -136,9 +111,8 @@
         // Opsi filter unit (hanya dipakai Keuangan)
         $unitOptions = $groups->pluck('unit')->filter(fn($u) => filled($u) && $u !== '-')->unique()->sort()->values();
 
-        $statusClass = fn($status) => $status === 'PNS'
-            ? 'bg-blue-50 text-blue-700 border-blue-200'
-            : 'bg-orange-50 text-orange-700 border-orange-200';
+        // PNS biru, Non PNS oranye (sama di Agenda, Memorandum, Monitoring)
+        $statusClass = fn($status) => \App\Support\Warna::badge('pegawai', $status === 'PNS' ? 'pns' : 'non_pns');
     @endphp
 
     <div class="py-6 px-4 sm:px-6 lg:px-8 max-w-[96rem] mx-auto space-y-5">
@@ -581,7 +555,7 @@
                                             @if ($spp)
                                                 <p class="flex items-start gap-1.5 text-[11px] leading-snug">
                                                     <span
-                                                        class="shrink-0 rounded border px-1.5 py-px text-[10px] font-semibold {{ ($spp->jenis_dokumen ?? '') === 'SPBy' ? 'bg-orange-50 text-orange-700 border-orange-200' : 'bg-sky-50 text-sky-700 border-sky-200' }}">{{ $spp->jenis_dokumen ?? '-' }}</span>
+                                                        class="shrink-0 rounded border px-1.5 py-px text-[10px] font-semibold {{ \App\Support\Warna::badge('dokumen', $spp->jenis_dokumen ?? 'SPP') }}">{{ $spp->jenis_dokumen ?? '-' }}</span>
                                                     <span class="font-mono text-gray-700 break-all">{{ $spp->nomor_spp_spby }}</span>
                                                 </p>
                                             @endif
@@ -589,12 +563,7 @@
                                             {{-- Berkas fisik: posisi berdiri sendiri, tidak terkait tahap memo --}}
                                             @php
                                                 $posisiBerkas = $berkasMap[$memo['id']] ?? '';
-                                                $warnaBerkas = match ($posisiBerkas) {
-                                                    'Tim Keuangan' => 'bg-blue-50 text-blue-700 border-blue-200',
-                                                    'PPSPM' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                                                    'Unit' => 'bg-gray-50 text-gray-700 border-gray-200',
-                                                    default => 'bg-gray-50 text-gray-400 border-gray-200',
-                                                };
+                                                $warnaBerkas = \App\Support\Warna::badge('berkas', $posisiBerkas);
                                             @endphp
                                             <div class="w-full max-w-[12rem]">
                                                 <p class="mb-0.5 text-[9px] font-semibold uppercase tracking-wide text-gray-400">Berkas fisik</p>

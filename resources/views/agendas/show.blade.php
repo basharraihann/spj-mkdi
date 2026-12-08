@@ -285,7 +285,7 @@
                         'memorandum_route' => 'pns',
                         'memorandum_label' => 'Memorandum PNS',
                         'memo_siap' => !empty($agenda->mak) && !empty($agenda->nomor_memo_pns),
-                        'dot' => 'bg-blue-600',
+                        'dot' => \App\Support\Warna::dot('pegawai', 'pns'),
                     ],
                     [
                         'key' => 'nonpns',
@@ -296,7 +296,8 @@
                         'memorandum_route' => 'non-pns',
                         'memorandum_label' => 'Memorandum Non PNS',
                         'memo_siap' => !empty($agenda->mak) && !empty($agenda->nomor_memo_non_pns),
-                        'dot' => 'bg-slate-400',
+                        // Non PNS oranye, sama dengan badge Non PNS di Memorandum
+                        'dot' => \App\Support\Warna::dot('pegawai', 'non_pns'),
                     ],
                 ];
 

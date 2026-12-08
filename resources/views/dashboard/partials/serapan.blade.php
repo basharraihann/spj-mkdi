@@ -6,12 +6,14 @@
     $keliling = 2 * M_PI * $r;
     $persen = max(0, min(100, $serapan['persen']));
     $isi = $keliling * $persen / 100;
+    // Warna sama dengan halaman Realisasi Anggaran (App\Support\Warna, kelompok 'anggaran')
+    $w = fn($k) => \App\Support\Warna::data('anggaran', $k);
     $baris = [
-        ['Pagu', $serapan['pagu'], 'bg-blue-600', 'text-blue-900'],
-        ['Realisasi', $serapan['realisasi'], 'bg-teal-600', 'text-teal-800'],
-        ['Sisa', $serapan['sisa'], 'bg-amber-600', 'text-amber-800'],
-        ['Outstanding', $serapan['outstanding'], 'bg-purple-600', 'text-purple-700'],
-        ['Sisa Efektif', $serapan['sisa_efektif'], 'bg-green-600', 'text-green-800'],
+        ['Pagu', $serapan['pagu'], $w('pagu')['dot'], $w('pagu')['teks']],
+        ['Realisasi', $serapan['realisasi'], $w('realisasi')['dot'], $w('realisasi')['teks']],
+        ['Sisa', $serapan['sisa'], $w('sisa')['dot'], $w('sisa')['teks']],
+        ['Outstanding', $serapan['outstanding'], $w('outstanding')['dot'], $w('outstanding')['teks']],
+        ['Sisa Efektif', $serapan['sisa_efektif'], $w('sisa_efektif')['dot'], $w('sisa_efektif')['teks']],
     ];
     $pohon = collect($serapan['tree']);
     $barisCari = $pohon->map(fn ($t) => [
@@ -70,7 +72,7 @@
                 <div class="relative h-32 w-32 shrink-0">
                     <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90">
                         <circle cx="60" cy="60" r="{{ $r }}" fill="none" stroke="#e5e7eb" stroke-width="12" />
-                        <circle cx="60" cy="60" r="{{ $r }}" fill="none" stroke="#2563eb" stroke-width="12"
+                        <circle cx="60" cy="60" r="{{ $r }}" fill="none" stroke="{{ \App\Support\Warna::hex('anggaran', 'realisasi') }}" stroke-width="12"
                             stroke-linecap="round" stroke-dasharray="{{ $isi }} {{ $keliling }}" />
                     </svg>
                     <div class="absolute inset-0 flex items-center justify-center text-sm font-semibold text-gray-900">

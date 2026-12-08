@@ -103,7 +103,7 @@
                 <tr>
                     <td>{{ $i + 1 }}</td>
                     <td>{{ $it->uraian }}</td>
-                    <td class="r">{{ $f($it->harga) }}</td>
+                    <td class="r">{{ $f($it->harga_bruto) }}</td>
                     <td class="c">{{ rtrim(rtrim(number_format($it->jumlah, 2, '.', ''), '0'), '.') }} {{ $it->satuan }}
                     </td>
                     <td class="r">{{ $f($it->subtotal) }}</td>

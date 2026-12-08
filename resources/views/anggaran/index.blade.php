@@ -260,11 +260,11 @@
                         <div class="space-y-3">
                             <div class="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
                                 <div id="t-seg-real" class="h-full w-0 bg-indigo-500 transition-all duration-700"></div>
-                                <div id="t-seg-out" class="h-full w-0 border-l-2 border-white bg-amber-400 transition-all duration-700"></div>
-                                <div id="t-seg-ef" class="h-full w-0 border-l-2 border-white bg-teal-400 transition-all duration-700"></div>
+                                <div id="t-seg-out" class="h-full w-0 border-l-2 border-white bg-amber-500 transition-all duration-700"></div>
+                                <div id="t-seg-ef" class="h-full w-0 border-l-2 border-white bg-teal-500 transition-all duration-700"></div>
                             </div>
                             <ul class="space-y-1.5 text-xs">
-                                @foreach ([['t-real', 'Realisasi', 'bg-indigo-500'], ['t-out', 'Outstanding memo', 'bg-amber-400'], ['t-ef', 'Sisa efektif', 'bg-teal-400']] as [$tid, $tlbl, $tdot])
+                                @foreach ([['t-real', 'Realisasi', 'bg-indigo-500'], ['t-out', 'Outstanding memo', 'bg-amber-500'], ['t-ef', 'Sisa efektif', 'bg-teal-500']] as [$tid, $tlbl, $tdot])
                                     <li class="flex items-center justify-between gap-3">
                                         <span class="flex items-center gap-2 text-slate-500"><span class="h-2.5 w-2.5 rounded-sm {{ $tdot }}"></span>{{ $tlbl }}</span>
                                         <span class="tabular-nums"><b id="{{ $tid }}" class="font-semibold text-slate-800">-</b> <span id="{{ $tid }}-pct" class="text-slate-400"></span></span>
@@ -540,7 +540,9 @@
             const short = (n) => 'Rp ' + rp(n);
             // Palet grafik anggaran: lembut tapi tetap jelas (sudah dicek aman untuk buta warna).
             //   Realisasi = indigo, Outstanding = amber, Sisa Efektif = teal, Pagu/Sisa = abu-abu.
-            const PALET = { real: '#6366f1', out: '#f59e0b', efektif: '#14b8a6', pagu: '#94a3b8', sisa: '#cbd5e1', jalur: '#e2e8f0' };
+            // Warna dari satu sumber (App\Support\Warna, kelompok 'anggaran'), sama dengan Dashboard & Monitoring
+            const W = @json(\App\Support\Warna::hexMap('anggaran'));
+            const PALET = { real: W.realisasi, out: W.outstanding, efektif: W.sisa_efektif, pagu: W.pagu, sisa: W.sisa, jalur: '#e2e8f0' };
             const tone = () => PALET.real;
 
             let items = [];

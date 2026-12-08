@@ -232,7 +232,7 @@ Variabel: $st, $disposisi, $disposisiAwal, $pegawai, $penandatangan, $pesertaAwa
                                     <div class="flex items-center gap-1.5">
                                         <span class="truncate text-[13px] font-semibold text-gray-800" x-text="p.nama"></span>
                                         <span x-show="p.status" class="flex-none rounded-full px-1.5 py-px text-[10px] font-bold"
-                                            :class="p.status === 'PNS' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'" x-text="p.status"></span>
+                                            :class="p.status === 'PNS' ? 'bg-blue-50 text-blue-700' : 'bg-orange-50 text-orange-700'" x-text="p.status"></span>
                                     </div>
                                     <div class="truncate text-[11px] text-gray-400" x-text="[p.nip, p.jabatan].filter(Boolean).join(' · ') || '—'"></div>
                                 </div>

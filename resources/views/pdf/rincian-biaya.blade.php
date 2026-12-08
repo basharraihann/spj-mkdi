@@ -14,13 +14,13 @@
             #rincian-biaya-page {
                 font-family: Arial, sans-serif;
                 font-size: 12px;
-                line-height: 1.5;
+                line-height: 1.25;
             }
 
             #rincian-biaya-page .kop {
                 text-align: center;
-                margin-bottom: 10px;
-                padding-bottom: 6px;
+                margin-bottom: 6px;
+                padding-bottom: 4px;
                 border-bottom: 1px solid #000;
             }
 
@@ -36,13 +36,13 @@
             #rincian-biaya-page .kop .l3 {
                 font-size: 12px;
                 font-weight: bold;
-                margin-top: 4px;
+                margin-top: 2px;
             }
 
             #rincian-biaya-page .info-table {
                 width: 100%;
                 border-collapse: collapse;
-                margin-bottom: 8px;
+                margin-bottom: 4px;
             }
 
             #rincian-biaya-page .info-table td {
@@ -61,18 +61,18 @@
             #rincian-biaya-page table.main {
                 width: 100%;
                 border-collapse: collapse;
-                margin-top: 10px;
+                margin-top: 4px;
             }
 
             #rincian-biaya-page table.main thead th {
                 border-top: 1px solid #000;
                 border-bottom: 1px solid #000;
-                padding: 4px 6px;
+                padding: 3px 6px;
                 font-weight: bold;
             }
 
             #rincian-biaya-page table.main tbody td {
-                padding: 2px 6px;
+                padding: 1px 6px;
                 border: none;
             }
 
@@ -158,24 +158,24 @@
             #rincian-biaya-page .row-jumlah td {
                 border-top: 1px solid #000;
                 font-weight: bold;
-                padding-top: 4px;
+                padding-top: 3px;
             }
 
             #rincian-biaya-page .row-terbilang td {
                 background: #d9d9d9;
-                padding: 3px 6px;
+                padding: 2px 6px;
                 font-weight: bold;
             }
 
             #rincian-biaya-page .spacer td {
-                height: 8px;
+                height: 4px;
                 padding: 0;
             }
 
             #rincian-biaya-page .ttd-table {
                 width: 100%;
                 border-collapse: collapse;
-                margin-top: 30px;
+                margin-top: 14px;
             }
 
             #rincian-biaya-page .ttd-table td {
@@ -189,14 +189,14 @@
             }
 
             #rincian-biaya-page .sign-gap {
-                height: 80px;
+                height: 60px;
             }
 
             #rincian-biaya-page .perhitungan-title {
                 text-align: center;
                 font-weight: bold;
-                margin-top: 25px;
-                margin-bottom: 10px;
+                margin-top: 14px;
+                margin-bottom: 4px;
             }
 
             #rincian-biaya-page .perhitungan-table {
@@ -207,7 +207,7 @@
 
             #rincian-biaya-page .perhitungan-table td {
                 border: none;
-                padding: 2px 0;
+                padding: 1px 0;
             }
 
             #rincian-biaya-page .perhitungan-table .lbl {
@@ -225,7 +225,7 @@
             #rincian-biaya-page .ppk-table {
                 width: 100%;
                 border-collapse: collapse;
-                margin-top: 25px;
+                margin-top: 12px;
             }
 
             #rincian-biaya-page .ppk-table td {
@@ -236,6 +236,10 @@
 
             #rincian-biaya-page .ppk-table td:nth-child(2) {
                 padding-left: 50px;
+            }
+
+            #rincian-biaya-page .ppk-gap {
+                height: 60px;
             }
         </style>
 
@@ -363,6 +367,47 @@
                 $terbilangText = '(gagal memuat terbilang)';
             }
         @endphp
+
+        @php
+            // Rincian Biaya WAJIB 1 halaman. Makin banyak baris rincian, makin rapat jaraknya
+            // (huruf tetap 12px, yang dipangkas cuma spasi & ruang tanda tangan).
+            $jumlahBarisRb = count($baris) + collect($baris)->sum(fn($b) => count($b['sub'] ?? []));
+            $tingkatRapat = $jumlahBarisRb > 40 ? 3 : ($jumlahBarisRb > 22 ? 2 : ($jumlahBarisRb > 14 ? 1 : 0));
+        @endphp
+        @if ($tingkatRapat >= 1)
+            <style>
+                #rincian-biaya-page { line-height: 1.15; }
+                #rincian-biaya-page table.main tbody td { padding: 0 6px; }
+                #rincian-biaya-page .spacer td { height: 2px; }
+                #rincian-biaya-page .ttd-table { margin-top: 8px; }
+                #rincian-biaya-page .sign-gap,
+                #rincian-biaya-page .ppk-gap { height: 48px; }
+                #rincian-biaya-page .perhitungan-title { margin-top: 8px; margin-bottom: 2px; }
+                #rincian-biaya-page .ppk-table { margin-top: 6px; }
+            </style>
+        @endif
+        @if ($tingkatRapat >= 2)
+            <style>
+                #rincian-biaya-page { line-height: 1.08; }
+                #rincian-biaya-page .kop { margin-bottom: 3px; padding-bottom: 2px; }
+                #rincian-biaya-page table.main thead th { padding: 1px 6px; }
+                #rincian-biaya-page .sign-gap,
+                #rincian-biaya-page .ppk-gap { height: 40px; }
+                #rincian-biaya-page .perhitungan-table td { padding: 0; }
+            </style>
+        @endif
+        @if ($tingkatRapat >= 3)
+            <style>
+                #rincian-biaya-page { line-height: 1.0; }
+                #rincian-biaya-page .info-table td { padding: 0; }
+                #rincian-biaya-page .spacer td { height: 1px; }
+                #rincian-biaya-page .ttd-table { margin-top: 5px; }
+                #rincian-biaya-page .sign-gap,
+                #rincian-biaya-page .ppk-gap { height: 34px; }
+                #rincian-biaya-page .perhitungan-title { margin-top: 5px; margin-bottom: 1px; }
+                #rincian-biaya-page .ppk-table { margin-top: 3px; }
+            </style>
+        @endif
 
         <table class="main">
             <thead>
@@ -500,7 +545,7 @@
                 <td width="50%"></td>
                 <td width="50%">
                     Pejabat Pembuat Komitmen Kegiatan
-                    <br><br><br><br><br>
+                    <div class="ppk-gap"></div>
                     <strong>{{ $ppk->nama_gelar ?? $ppk->nama ?? '(...........................)' }}</strong><br>
                     NIP {{ $ppk->nip ?? '-' }}
                 </td>

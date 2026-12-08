@@ -43,7 +43,7 @@
             {{-- Realisasi --}}
             <div class="bg-white shadow-sm rounded-2xl border border-gray-100 p-5">
                 <p class="text-sm text-gray-500">Realisasi</p>
-                <p class="mt-1.5 text-lg xl:text-xl font-semibold text-teal-700 break-words">{{ $rp($kpi['realisasi']) }}
+                <p class="mt-1.5 text-lg xl:text-xl font-semibold {{ \App\Support\Warna::teks('anggaran', 'realisasi') }} break-words">{{ $rp($kpi['realisasi']) }}
                 </p>
                 <p class="mt-1 text-xs text-gray-400">{{ $pc($kpi['persen']) }} dari pagu</p>
             </div>
@@ -68,7 +68,7 @@
             {{-- Outstanding --}}
             <div class="bg-white shadow-sm rounded-2xl border border-gray-100 p-5">
                 <p class="text-sm text-gray-500">Outstanding</p>
-                <p class="mt-1.5 text-lg xl:text-xl font-semibold text-purple-600 break-words">
+                <p class="mt-1.5 text-lg xl:text-xl font-semibold {{ \App\Support\Warna::teks('anggaran', 'outstanding') }} break-words">
                     {{ $rp($kpi['outstanding']) }}</p>
                 <p class="mt-1 text-xs text-gray-400">Pengajuan yang belum terealisasi</p>
             </div>

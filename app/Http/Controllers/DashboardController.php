@@ -17,9 +17,10 @@ use Illuminate\Http\Request;
 class DashboardController extends Controller
 {
     /**
-     * Satu route, isi dashboard menyesuaikan role.
-     * Controller hanya mengirim data yang dipakai blok (partial) milik role tersebut,
-     * jadi query berat milik role lain tidak ikut jalan.
+     * Satu route, tampilan dashboard menyesuaikan role.
+     * Tiap role punya file sendiri di resources/views/dashboard/ (admin, eselon2, sekretariat,
+     * tu-unit, staf), jadi tampilannya bebas dibedakan tanpa saling ganggu.
+     * Controller hanya mengirim data yang dipakai role tersebut, jadi query berat milik role lain tidak ikut jalan.
      */
     public function index(Request $request)
     {
@@ -32,7 +33,6 @@ class DashboardController extends Controller
         if ($user->isAdmin()) {
             $jenis = 'admin';
             $sapaan = 'Pantau kondisi sistem, data anggaran, dan aktivitas seluruh unit.';
-            $blok = ['ringkasan-admin', 'stat-spj', 'serapan', 'tren-kalender'];
             $aksi = [
                 ['label' => 'Agenda Baru', 'route' => 'agendas.create', 'primary' => true],
                 ['label' => 'Buat Nomor Memo', 'route' => 'memo.create'],
@@ -44,8 +44,7 @@ class DashboardController extends Controller
             $data += $this->dataSpj($request) + $this->dataAdmin();
         } elseif ($user->isEselon2()) {
             $jenis = 'eselon2';
-            $sapaan = 'Ringkasan serapan anggaran unit Anda.';
-            $blok = ['eselon2-chart', 'serapan'];
+            $sapaan = 'Ringkasan serapan anggaran unit kamu.';
             $aksi = [
                 ['label' => 'Realisasi Anggaran', 'route' => 'anggaran.index', 'primary' => true],
             ];
@@ -53,7 +52,6 @@ class DashboardController extends Controller
         } elseif ($user->isTuSekretariat()) {
             $jenis = 'sekretariat';
             $sapaan = 'Pantau serapan anggaran dan proses memo seluruh unit.';
-            $blok = ['serapan'];
             $aksi = [
                 ['label' => 'Monitoring Memo', 'route' => 'monitoring.index', 'primary' => true],
                 ['label' => 'Realisasi Anggaran', 'route' => 'anggaran.index'],
@@ -63,8 +61,7 @@ class DashboardController extends Controller
             ];
         } elseif ($user->isTu()) {
             $jenis = 'tu_unit';
-            $sapaan = 'Kelola data pegawai dan Nomor MAK, serta pantau anggaran unit Anda.';
-            $blok = ['ringkasan-tu', 'serapan'];
+            $sapaan = 'Kelola data pegawai dan Nomor MAK, serta pantau anggaran unit kamu.';
             $aksi = [
                 ['label' => 'Pegawai', 'route' => 'pegawais.index', 'primary' => true],
                 ['label' => 'Nomor MAK', 'route' => 'mak-options.index'],
@@ -78,8 +75,7 @@ class DashboardController extends Controller
             ];
         } else {
             $jenis = 'staf';
-            $sapaan = 'Selamat datang kembali. Berikut ringkasan aktivitas perjalanan dinas unit Anda.';
-            $blok = ['stat-spj', 'serapan', 'tren-kalender'];
+            $sapaan = 'Selamat datang kembali. Berikut ringkasan aktivitas perjalanan dinas unit kamu.';
             $aksi = [
                 ['label' => 'Agenda Baru', 'route' => 'agendas.create', 'primary' => true],
                 ['label' => 'Buat Nomor Memo', 'route' => 'memo.create'],
@@ -89,7 +85,8 @@ class DashboardController extends Controller
             $data += $this->dataSpj($request);
         }
 
-        return view('dashboard.index', $data + compact('jenis', 'sapaan', 'blok', 'aksi'));
+        // dashboard/admin, dashboard/eselon2, dashboard/sekretariat, dashboard/tu-unit, dashboard/staf
+        return view('dashboard.' . str_replace('_', '-', $jenis), $data + compact('jenis', 'sapaan', 'aksi'));
     }
 
     /**

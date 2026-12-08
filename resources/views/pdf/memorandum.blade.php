@@ -11,7 +11,7 @@
 
         body {
             font-family: Arial, sans-serif;
-            font-size: 12px;
+            font-size: 13px;
             color: #000;
         }
 
@@ -35,26 +35,26 @@
         .org-name {
             text-align: center;
             font-weight: bold;
-            font-size: 12px;
+            font-size: 16px;
             line-height: 1.3;
         }
 
         .org-address {
             text-align: center;
-            font-size: 12px;
+            font-size: 13px;
             line-height: 1.5;
         }
 
         .title {
             text-align: center;
             font-weight: bold;
-            font-size: 12px;
+            font-size: 13px;
             margin: 14px 0 2px;
         }
 
         .subtitle {
             text-align: center;
-            font-size: 12px;
+            font-size: 13px;
             font-weight: bold;
             margin-bottom: 14px;
         }
@@ -121,7 +121,7 @@
         table.lampiran td {
             border: 1px solid #000;
             padding: 4px 6px;
-            font-size: 12px;
+            font-size: 13px;
         }
 
         table.lampiran th {
@@ -168,6 +168,7 @@
         .ttd-row {
             width: 100%;
             margin-top: 30px;
+            margin-right: 20px;
         }
 
         .ttd-row td {
@@ -206,7 +207,7 @@
         table.lamp3 td {
             border: 1px solid #000;
             padding: 3px 5px;
-            font-size: 12px;
+            font-size: 13px;
         }
 
         table.lamp3 th {
@@ -218,7 +219,7 @@
             border: 1px solid #000;
             border-top: none;
             padding: 18px 6px;
-            font-size: 12px;
+            font-size: 13px;
         }
     </style>
 </head>
@@ -309,7 +310,7 @@
     <div class="page-break"></div>
 
     {{-- ================= HALAMAN 2: LAMPIRAN SURAT ================= --}}
-    <div style="font-weight:bold; font-size: 12px; margin-bottom:10px;">LAMPIRAN SURAT</div>
+    <div style="font-weight:bold; font-size:14px; margin-bottom:10px;">LAMPIRAN SURAT</div>
 
     <table class="info" style="margin-bottom: 6px;">
         <tr>
@@ -458,10 +459,10 @@
     @if(!empty($lampiran))
         <div class="page-break"></div>
 
-        <div style="text-align:center; font-weight:bold; font-size: 12px; margin-bottom:10px;">
+        <div style="text-align:center; font-weight:bold; font-size:13px; margin-bottom:10px;">
             LAMPIRAN MEMORANDUM
         </div>
-        <div style="text-align:center; font-weight:bold; font-size: 12px; margin-bottom:2px;">
+        <div style="text-align:center; font-weight:bold; font-size:13px; margin-bottom:2px;">
             {{ $lampiran['perihal'] }}
         </div>
 
@@ -476,7 +477,7 @@
                 <tr>
                     @if($i === 0)
                         <td rowspan="{{ count($lampiran['items']) }}" class="text-center"
-                            style="vertical-align:middle; font-size: 12px; font-weight:bold;">
+                            style="vertical-align:middle; font-size:13px; font-weight:bold;">
                             {{ $agenda->mak }}
                         </td>
                     @endif

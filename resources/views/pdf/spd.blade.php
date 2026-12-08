@@ -7,8 +7,7 @@
 </head>
 
 <body>
-    @include('pdf._tanda-sistem')
-
+    {{-- SPD sengaja tanpa tanda "dibuat melalui Sistem SPJ" (permintaan zip 13). --}}
     <div id="spd-page">
         <style>
             #spd-page {
@@ -477,8 +476,9 @@
         </table>
         <table class="ttd-table">
             <tr>
-                <td style="width:55%"></td>
-                <td style="width:45%;">
+                {{-- Blok tanda tangan digeser sedikit ke kanan (dulu 55% / 45%) --}}
+                <td style="width:62%"></td>
+                <td style="width:38%;">
                     <table class="ttd-info-table">
                         <tr>
                             <td class="lbl">Dikeluarkan di</td>

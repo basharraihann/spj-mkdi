@@ -151,6 +151,31 @@ class DisposisiController extends Controller
         return view('disposisi.index', compact('q', 'filter', 'surat', 'bolehCatat', 'daftarUnit') + ['tampil' => 'daftar']);
     }
 
+    // ================================================================ salin agenda (WA)
+
+    /**
+     * Teks agenda siap kirim ke WhatsApp, untuk TU (tombol "Salin agenda" di tab Daftar).
+     * GET ?dari=Y-m-d&sampai=Y-m-d&unit=1  ->  {teks, jumlah}
+     */
+    public function salinAgenda(Request $request)
+    {
+        $data = $request->validate([
+            'dari' => ['required', 'date_format:Y-m-d'],
+            'sampai' => ['required', 'date_format:Y-m-d', 'after_or_equal:dari'],
+            'unit' => ['nullable', 'boolean'],
+        ]);
+
+        $dari = \Illuminate\Support\Carbon::parse($data['dari']);
+        $sampai = \Illuminate\Support\Carbon::parse($data['sampai']);
+        if ($dari->diffInDays($sampai) > 31) {
+            return response()->json(['message' => 'Rentangnya maksimal 31 hari ya.'], 422);
+        }
+
+        return response()->json(\App\Services\SalinAgenda::buat(
+            $request->user(), $dari, $sampai, (bool) ($data['unit'] ?? true)
+        ));
+    }
+
     // ================================================================ catat surat
 
     public function create(Request $request)

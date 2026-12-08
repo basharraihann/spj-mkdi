@@ -116,6 +116,9 @@
         };
 
         // Pola garis miring untuk kartu surat yang sudah selesai
+
+        // Tombol "Salin agenda" (teks WhatsApp): TU Unit, TU Sekretariat, admin
+        $bolehSalin = auth()->user()->isTu() || auth()->user()->isAdmin();
     @endphp
 
     {{-- CSS popup (kelas pp-*, kd-*) --}}
@@ -133,7 +136,8 @@
         {{-- Tab + pencarian + filter + daftar dalam satu kartu --}}
         <x-disposisi.kartu-atas tampil="daftar"
             :q="$q" placeholder="Cari nomor surat, perihal, asal surat, nomor agenda, nama penerima…"
-            :lanjut="$adaFilterLanjut" :reset-url="$resetUrl" :boleh-catat="$bolehCatat">
+            :lanjut="$adaFilterLanjut" :reset-url="$resetUrl" :boleh-catat="$bolehCatat"
+            :salin-agenda="$bolehSalin">
 
             <x-disposisi.pilih name="status" label="Status">
                 <option value="">Semua status</option>
@@ -368,4 +372,9 @@
 
     {{-- Popup detail + feedback (sama dengan tab Kalender). Terbuka otomatis kalau ada ?buka=ID --}}
     @include('disposisi._popup', ['dari' => 'daftar'])
+
+    {{-- Popup salin agenda untuk WhatsApp (TU) --}}
+    @if ($bolehSalin)
+        @include('disposisi._salin-agenda')
+    @endif
 </x-app-layout>

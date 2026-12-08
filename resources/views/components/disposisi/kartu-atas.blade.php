@@ -9,6 +9,7 @@
       resetUrl    URL tombol Reset (null = tombol tidak muncul)
       lanjut      true bila ada filter lanjutan yang aktif (panel terbuka + titik biru)
       bolehCatat  tampilkan tombol "Input disposisi"
+      salinAgenda tampilkan tombol "Salin agenda" (TU, tab Daftar). Popupnya: disposisi._salin-agenda
       action      URL form (default: disposisi.index)
       formId      id untuk <form> (opsional)
       cari        false = sembunyikan seluruh form pencarian + filter (default: true)
@@ -26,6 +27,7 @@
     'resetUrl' => null,
     'lanjut' => false,
     'bolehCatat' => false,
+    'salinAgenda' => false,
     'action' => null,
     'formId' => null,
     'cari' => true,
@@ -49,11 +51,22 @@
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 p-2">
         @include('disposisi.kalender._tab', ['tampil' => $tampil, 'menyatu' => true])
 
+        @if ($salinAgenda || $bolehCatat)
+        <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto max-sm:[&>*]:flex-1">
+        @if ($salinAgenda)
+            <button type="button" x-data @click="$dispatch('buka-salin-agenda')"
+                class="kartu-input inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 shadow-sm shadow-slate-200/60 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40">
+                <svg class="h-4 w-4 shrink-0 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke-width="1.9" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75" /></svg>
+                <span>Salin agenda</span>
+            </button>
+        @endif
         @if ($bolehCatat)
             <a href="{{ route('disposisi.create') }}"
                 class="kartu-input inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-blue-700 bg-blue-700 px-4 text-sm font-medium text-white no-underline transition-colors hover:border-blue-800 hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-1">
                 <span class="inline-flex items-center justify-center gap-1.5"><svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span>Input disposisi</span></span>
             </a>
+        @endif
+        </div>
         @endif
     </div>
 

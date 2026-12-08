@@ -16,7 +16,8 @@
 </head>
 
 <body>
-    @include('pdf._tanda-sistem')
+    {{-- Tanda sistem TIDAK dipasang di sini: SPD (halaman 1) harus bersih.
+         Tanda baru muncul mulai halaman Rincian Biaya, lewat include di rincian-biaya. --}}
 
     <div class="page-break">
         @include('pdf.spd', ['agenda' => $agenda, 'pegawai' => $pegawai, 'ppk' => $ppk, 'nomorSt' => $nomorSt])

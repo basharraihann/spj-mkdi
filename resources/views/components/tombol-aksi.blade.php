@@ -12,7 +12,7 @@ Contoh:
 <x-tombol-aksi jenis="ubah" @click="edit = !edit">Ubah IKU</x-tombol-aksi>
 
 Props:
-- jenis   : lihat | detail | ubah | edit | pdf | unduh | salin | hapus | batal | simpan | tambah | netral
+- jenis   : lihat | detail | ubah | edit | pdf | unduh | salin | log | hapus | batal | simpan | tambah | netral
 - href    : bila diisi jadi <a>, bila kosong jadi <button type="button">
 - ikon    : false = tanpa ikon sama sekali (juga untuk hanya-ikon)
 - hanyaIkon : true = hanya ikon (label jadi title/aria-label), untuk tempat sempit
@@ -40,6 +40,7 @@ Untuk hapus dengan form DELETE pakai <x-delete-button>, gayanya sama.
         'pdf' => 'border-slate-300 bg-white text-slate-700 shadow-sm shadow-slate-200/60 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-800',
         'unduh' => 'border-slate-300 bg-white text-slate-700 shadow-sm shadow-slate-200/60 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800',
         'salin' => 'border-slate-300 bg-white text-slate-700 shadow-sm shadow-slate-200/60 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-800',
+        'log' => 'border-slate-300 bg-white text-slate-700 shadow-sm shadow-slate-200/60 hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900',
         'tambah' => 'border-blue-700 bg-blue-700 text-white shadow-sm hover:border-blue-800 hover:bg-blue-800',
         'hapus' => 'border-slate-300 bg-white text-red-600 shadow-sm shadow-slate-200/60 hover:border-red-300 hover:bg-red-50 hover:text-red-700',
         'simpan' => 'border-blue-700 bg-blue-700 text-white hover:border-blue-800 hover:bg-blue-800',
@@ -47,14 +48,14 @@ Untuk hapus dengan form DELETE pakai <x-delete-button>, gayanya sama.
     ][$jenis] ?? $netral;
 
     $labelBawaan = [
-        'lihat' => 'Lihat', 'ubah' => 'Ubah', 'pdf' => 'PDF', 'unduh' => 'Unduh', 'salin' => 'Duplikat',
+        'lihat' => 'Lihat', 'ubah' => 'Ubah', 'pdf' => 'PDF', 'unduh' => 'Unduh', 'salin' => 'Duplikat', 'log' => 'Log',
         'simpan' => 'Simpan', 'hapus' => 'Hapus', 'batal' => 'Batal', 'tambah' => 'Tambah', 'netral' => '',
     ][$jenis] ?? '';
 
     // Warna ikon: lembut, satu nada per jenis aksi.
     $warnaIkon = [
         'lihat' => 'text-sky-600', 'ubah' => 'text-amber-600', 'pdf' => 'text-rose-600',
-        'unduh' => 'text-emerald-600', 'salin' => 'text-violet-600', 'hapus' => 'text-red-500',
+        'unduh' => 'text-emerald-600', 'salin' => 'text-violet-600', 'log' => 'text-slate-500', 'hapus' => 'text-red-500',
     ][$jenis] ?? '';
 
     // Heroicons outline 24px
@@ -64,6 +65,7 @@ Untuk hapus dengan form DELETE pakai <x-delete-button>, gayanya sama.
         'pdf' => 'M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m.75 12 3 3m0 0 3-3m-3 3v-6m-1.5-9H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z',
         'unduh' => 'M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3',
         'salin' => 'M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75',
+        'log' => 'M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
         'simpan' => 'm4.5 12.75 6 6 9-13.5',
         'hapus' => 'm14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0',
         'batal' => 'M6 18 18 6M6 6l12 12',

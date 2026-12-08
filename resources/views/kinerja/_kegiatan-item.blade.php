@@ -18,7 +18,7 @@
     $rpA = fn($n) => 'Rp ' . number_format((int) $n, 0, ',', '.');
     $outAng = $ang ? collect($ang['baris'])->where('status', 'outstanding') : collect();
     $labelStatus = ['sp2d' => 'SP2D', 'sakti' => 'SAKTI', 'outstanding' => 'Outstanding'];
-    $warnaStatus = ['sp2d' => 'bg-emerald-50 text-emerald-700', 'sakti' => 'bg-blue-50 text-blue-700', 'outstanding' => 'bg-amber-50 text-amber-700'];
+    $warnaStatus = array_map(fn($w) => $w['badge'], \App\Support\Warna::PETA['status']);
 @endphp
 
 <div x-data="{ buka: false }" @keg-buka.window="buka = true" @keg-tutup.window="buka = false"
@@ -105,11 +105,11 @@
             <div class="rounded-md border border-slate-200 bg-white px-3 py-2">
                 <dl class="grid grid-cols-3 gap-2 text-xs">
                     <div>
-                        <dt class="flex items-center gap-1.5 text-slate-500"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Realisasi</dt>
+                        <dt class="flex items-center gap-1.5 text-slate-500"><x-status-dot kunci="sp2d" ukuran="h-2 w-2" />Realisasi</dt>
                         <dd class="mt-0.5 font-semibold tabular-nums text-slate-900">{{ $rpA($ang['realisasi']) }}</dd>
                     </div>
                     <div>
-                        <dt class="flex items-center gap-1.5 text-slate-500"><span class="h-2 w-2 rounded-full bg-amber-400"></span>Dalam proses</dt>
+                        <dt class="flex items-center gap-1.5 text-slate-500"><x-status-dot kunci="outstanding" ukuran="h-2 w-2" />Dalam proses</dt>
                         <dd class="mt-0.5 font-semibold tabular-nums text-slate-900">{{ $rpA($ang['proses']) }}</dd>
                     </div>
                     <div>

@@ -77,7 +77,8 @@
             const TARGET = {{ (float) $target }};
 
             // Warna disamakan dengan kartu KPI
-            const WARNA = { realisasi: '#0f766e', outstanding: '#9333ea', sisa: '#4ade80' };
+            const W = @json(\App\Support\Warna::hexMap('anggaran'));
+            const WARNA = { realisasi: W.realisasi, outstanding: W.outstanding, sisa: W.sisa_efektif };
 
             // Klik bar -> tabel Serapan Anggaran membuka dan menyorot baris terkait
             const fokus = (kode, depth) =>

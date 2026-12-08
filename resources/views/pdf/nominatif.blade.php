@@ -13,8 +13,7 @@
 
         body {
             font-family: Arial, sans-serif;
-            font-size: 12px;
-            /* 12px (permintaan: semua 12px) */
+            font-size: 11px;
         }
 
         .kop {
@@ -24,15 +23,13 @@
 
         .kop h4 {
             margin: 0;
-            font-size: 12px;
-            /* 12px (permintaan: semua 12px) */
+            font-size: 11px;
         }
 
         .rupiah {
             text-align: right;
             margin-bottom: 2px;
-            font-size: 12px;
-            /* 12px (permintaan: semua 12px) */
+            font-size: 11px;
         }
 
         table {
@@ -54,17 +51,15 @@
             /* Compact padding to fit all rows on page 1 */
             text-align: center;
             vertical-align: middle;
-            font-size: 12px;
-            /* 12px (permintaan: semua 12px); baris dirapatkan supaya tetap muat */
+            font-size: 11px;
             line-height: 1.12;
             word-wrap: normal;
             overflow-wrap: normal;
             word-break: normal;
         }
 
-        /* Teks 12px: kata yang lebih panjang dari kolomnya (nama, judul kolom) boleh dipatah
+        /* Teks 11px: kata yang lebih panjang dari kolomnya (nama, isi teks) boleh dipatah
            supaya tidak keluar garis. Kolom angka tetap utuh. */
-        th,
         td.col-nama,
         td.col-teks {
             word-wrap: break-word;
@@ -73,8 +68,10 @@
 
         th {
             background: #eee;
-            font-size: 12px;
-            /* 12px (permintaan: semua 12px) */
+            font-size: 11px;
+            word-wrap: normal;
+            overflow-wrap: normal;
+            word-break: normal;
         }
 
         .text-left {
@@ -112,7 +109,7 @@
 
         .ttd-wrap {
             width: 100%;
-            margin-top: 12px;
+            margin-top: 11px;
             /* Slightly reduced top margin */
             page-break-inside: avoid !important;
             break-inside: avoid !important;
@@ -129,8 +126,7 @@
             text-align: left;
             vertical-align: top;
             padding: 0 10px;
-            font-size: 12px;
-            /* 12px (permintaan: semua 12px) */
+            font-size: 11px;
             line-height: 1.3;
         }
 
@@ -200,16 +196,16 @@
 
         $jumlahKolomBiaya = $kolomAktif->count();
 
-        // Huruf 12px: kolom Nama/Jabatan/Lama dilebarkan, kolom angka dirapatkan sedikit
+        // Huruf 11px: kolom Nama/Jabatan dilebarkan, kolom angka dirapatkan sedikit
         // kalau komponen biayanya banyak, supaya total tetap 100% (tidak ada yang kepotong di kanan).
         $lebarKolomBiayaDefault = match (true) {
             $jumlahKolomBiaya === 1 => 11,
-            $jumlahKolomBiaya >= 5 => 6.5,
-            default => 7,
+            $jumlahKolomBiaya >= 5 => 6.3,
+            default => 6.8,
         };
         $lebarKolomBiayaOverride = [
             'dukungan_transportasi' => $jumlahKolomBiaya === 1 ? 12 : 8.5,
-            'representatif' => 9,
+            'representatif' => $jumlahKolomBiaya === 1 ? 12 : 11,
         ];
 
         $lebarPerKolomBiaya = $kolomAktif->mapWithKeys(
@@ -218,13 +214,13 @@
         $totalLebarKolomBiaya = $lebarPerKolomBiaya->sum();
 
         // No, Nama, Jabatan, Gol., Tujuan, Lama, Jumlah
-        $lebarTetap = ['no' => 2.5, 'nama' => 9, 'jabatan' => 8, 'gol' => 3, 'tujuan' => 6.5, 'lama' => 4, 'jumlah' => 6.5];
+        $lebarTetap = ['no' => 2.5, 'nama' => 9, 'jabatan' => 8, 'gol' => 3, 'tujuan' => 6.5, 'lama' => 3.5, 'jumlah' => 6.5];
         $lebarTetapLain = array_sum($lebarTetap);
 
         $sisaLebar = 100 - $lebarTetapLain - $totalLebarKolomBiaya;
 
         $lebarTanggal = max(round($sisaLebar * 0.4, 2), 7.5);
-        $lebarKeterangan = max(round($sisaLebar - $lebarTanggal, 2), 10);
+        $lebarKeterangan = max(round($sisaLebar - $lebarTanggal, 2), 9.5);
 
         $tujuanTampil = trim(
             collect([$agenda->kota_tujuan ?? null, $agenda->tujuan ?? null])

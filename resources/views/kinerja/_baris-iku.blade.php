@@ -96,14 +96,14 @@
             <dl class="min-w-0 flex-1 space-y-2">
                 <div>
                     <dt class="flex items-center gap-1.5 text-xs text-slate-500">
-                        <span class="h-2 w-2 rounded-full bg-emerald-500"></span>Realisasi
+                        <x-status-dot kunci="sp2d" ukuran="h-2 w-2" />Realisasi
                     </dt>
                     <dd class="truncate text-sm font-semibold tabular-nums {{ $real > 0 ? 'text-slate-900' : 'text-slate-400' }}"
                         title="{{ $rp($real) }}">{{ $rpRingkas($real) }}</dd>
                 </div>
                 <div>
                     <dt class="flex items-center gap-1.5 text-xs text-slate-500">
-                        <span class="h-2 w-2 rounded-full bg-amber-400"></span>Dalam proses
+                        <x-status-dot kunci="outstanding" ukuran="h-2 w-2" />Dalam proses
                     </dt>
                     <dd class="truncate text-sm font-semibold tabular-nums {{ $proses > 0 ? 'text-slate-900' : 'text-slate-400' }}"
                         title="{{ $rp($proses) }}">{{ $rpRingkas($proses) }}</dd>
@@ -118,7 +118,7 @@
         // Memo yang belum SP2D (outstanding / SAKTI): ditampilkan supaya kelihatan apa yang masih tertunda
         $outRows = collect($r['baris'] ?? [])->where('status', '!=', 'sp2d')->values();
         $labelOut = ['sakti' => 'SAKTI', 'outstanding' => 'Outstanding'];
-        $warnaOut = ['sakti' => 'bg-blue-50 text-blue-700', 'outstanding' => 'bg-amber-50 text-amber-700'];
+        $warnaOut = array_map(fn($w) => $w['badge'], \App\Support\Warna::PETA['status']);
     @endphp
     @if ($outRows->isNotEmpty())
         <div x-data="{ out: false }" class="mt-3 border-t border-slate-100 pt-3">

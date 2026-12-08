@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\KegiatanAnggaran;
 use App\Models\Pejabat;
 use App\Models\PerjanjianKinerja;
+use App\Models\PerjanjianKinerjaLog;
 use App\Models\SasaranKegiatan;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -20,6 +21,7 @@ use Illuminate\Support\Str;
  *   tempat/tanggal, dan tabel lampiran (sasaran -> indikator -> target, kegiatan -> anggaran).
  * - Tabel lampiran dikirim dari form sebagai JSON (sasaran_json, kegiatan_json).
  * - PDF dibuka di browser.
+ * - Tiap buat / ubah / hapus dicatat di log (PerjanjianKinerjaLog), tampil lewat tombol Log di daftar.
  * - Di form, memilih unit mengisi Pihak Pertama (pejabat unit), Pihak Kedua (pejabat atasan),
  *   dan Master IKU unit tersebut. Dropdown unit hanya pembantu isian, tidak ikut disimpan.
  */
@@ -44,6 +46,19 @@ class PerjanjianKinerjaController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        // Log aktivitas: per PK (tombol Log di tiap baris) + 50 aktivitas terakhir (tombol Log aktivitas).
+        $logPerPk = collect();
+        $logTerbaru = collect();
+        if (Schema::hasTable('perjanjian_kinerja_log')) {
+            $logPerPk = PerjanjianKinerjaLog::with('user:id,name')
+                ->whereIn('perjanjian_kinerja_id', $daftar->pluck('id'))
+                ->latest('id')->get()
+                ->groupBy('perjanjian_kinerja_id')
+                ->map(fn($rows) => $rows->take(30)->map(fn($l) => $this->barisLog($l))->values());
+            $logTerbaru = PerjanjianKinerjaLog::with('user:id,name')->latest('id')->limit(50)->get()
+                ->map(fn($l) => $this->barisLog($l))->values();
+        }
+
         $daftarTahun = PerjanjianKinerja::query()
             ->select('tahun')->distinct()->orderByDesc('tahun')->pluck('tahun');
 
@@ -53,6 +68,8 @@ class PerjanjianKinerjaController extends Controller
             'q' => $q,
             'tahun' => $tahun,
             'jumlahPejabat' => Pejabat::count(),
+            'logPerPk' => $logPerPk,
+            'logTerbaru' => $logTerbaru,
         ]);
     }
 
@@ -83,6 +100,7 @@ class PerjanjianKinerjaController extends Controller
         $data['unit_id'] = $request->user()->unit_id;
 
         $pk = PerjanjianKinerja::create($data);
+        PerjanjianKinerjaLog::catat($pk, 'dibuat');
 
         return redirect()->route('pk.edit', $pk)->with('success', 'Sip, Perjanjian Kinerja sudah tersimpan!');
     }
@@ -94,27 +112,23 @@ class PerjanjianKinerjaController extends Controller
 
     public function update(Request $request, PerjanjianKinerja $pk)
     {
-        $pk->update($this->validasi($request));
+        $pk->fill($this->validasi($request));
+        $berubah = $this->bagianBerubah($pk);
+        $pk->save();
+
+        if ($berubah) {
+            PerjanjianKinerjaLog::catat($pk, 'diubah', $berubah);
+        }
 
         return redirect()->route('pk.edit', $pk)->with('success', 'Sip, Perjanjian Kinerja sudah diperbarui.');
     }
 
     public function destroy(PerjanjianKinerja $pk)
     {
+        PerjanjianKinerjaLog::catat($pk, 'dihapus');
         $pk->delete();
 
         return redirect()->route('pk.index')->with('success', 'Perjanjian Kinerja sudah dihapus.');
-    }
-
-    /** Salin PK (isi tabel ikut tersalin), lalu buka form edit salinannya. */
-    public function duplikat(Request $request, PerjanjianKinerja $pk)
-    {
-        $baru = $pk->replicate(['created_at', 'updated_at']);
-        $baru->dibuat_oleh = $request->user()->id;
-        $baru->save();
-
-        return redirect()->route('pk.edit', $baru)
-            ->with('success', 'PK sudah diduplikat! Tinggal ubah nama, jabatan, dan isian tabelnya.');
     }
 
     /** Lihat PDF di browser. */
@@ -124,6 +138,51 @@ class PerjanjianKinerjaController extends Controller
     }
 
     // ================================================================ helper
+
+    /** Nama bagian (bahasa manusia) yang berubah, dari atribut yang dirty. */
+    private function bagianBerubah(PerjanjianKinerja $pk): array
+    {
+        $label = [
+            'tahun' => 'Tahun',
+            'judul_jabatan' => 'Jabatan pada judul',
+            'pihak1_pejabat_id' => 'Pihak Pertama',
+            'pihak1_nama' => 'Pihak Pertama',
+            'pihak1_jabatan' => 'Pihak Pertama',
+            'pihak2_pejabat_id' => 'Pihak Kedua',
+            'pihak2_nama' => 'Pihak Kedua',
+            'pihak2_jabatan' => 'Pihak Kedua',
+            'tempat' => 'Tempat & tanggal',
+            'tanggal' => 'Tempat & tanggal',
+            'sasaran' => 'Tabel sasaran & indikator',
+            'kegiatan' => 'Tabel kegiatan & anggaran',
+        ];
+
+        $hasil = [];
+        foreach (array_keys($pk->getDirty()) as $kolom) {
+            // Kolom JSON: bandingkan isinya, bukan teks JSON-nya
+            if (in_array($kolom, ['sasaran', 'kegiatan'], true)
+                && json_encode($pk->getOriginal($kolom)) === json_encode($pk->getAttribute($kolom))) {
+                continue;
+            }
+            if (isset($label[$kolom])) {
+                $hasil[] = $label[$kolom];
+            }
+        }
+
+        return array_values(array_unique($hasil));
+    }
+
+    private function barisLog(PerjanjianKinerjaLog $l): array
+    {
+        return [
+            'aksi' => $l->aksi,
+            'aksi_label' => PerjanjianKinerjaLog::AKSI[$l->aksi] ?? ucfirst($l->aksi),
+            'judul' => $l->judul,
+            'oleh' => $l->user?->name ?? 'Sistem',
+            'waktu' => $l->created_at?->timezone(config('app.timezone'))->locale('id')->translatedFormat('d M Y, H:i'),
+            'perubahan' => $l->perubahan ?? [],
+        ];
+    }
 
     private function buatPdf(PerjanjianKinerja $pk)
     {

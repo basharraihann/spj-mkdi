@@ -19,10 +19,10 @@
 
         // Warna badge per status (Custom dibedakan dengan warna ungu)
         $badgeClass = fn($status) => match ($status) {
-            'PNS' => 'bg-blue-50 text-blue-700 border-blue-200',
+            'PNS' => \App\Support\Warna::badge('pegawai', 'pns'),
             'Honorarium' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
             'Custom' => 'bg-violet-50 text-violet-700 border-violet-200',
-            default => 'bg-amber-50 text-amber-700 border-amber-200', // Non PNS
+            default => \App\Support\Warna::badge('pegawai', 'non_pns'), // Non PNS (oranye, sama di semua halaman)
         };
 
         $statusLabel = fn($status) => $status === 'Honorarium' ? 'Honorarium' : $status;

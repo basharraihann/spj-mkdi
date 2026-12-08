@@ -8,7 +8,8 @@
     @endphp
 
 
-<div class="min-h-full">        <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+<div class="min-h-full" x-data="{ log: null, judulLog: '' }" @keydown.escape.window="log = null">
+        <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
 
             {{-- Satu wrapper besar: bar filter + tombol di atas, daftar menyatu di bawah (gaya sama dengan Disposisi / Kinerja) --}}
             <section class="overflow-clip rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -29,6 +30,7 @@
                     </form>
 
                     <div class="max-sm:[&>a]:flex-[1_1_100%] max-sm:[&>a]:justify-center flex w-full flex-wrap gap-2 sm:w-auto">
+                        <x-tombol-aksi jenis="log" ukuran="md" x-on:click="judulLog = 'Aktivitas terakhir'; log = {{ \Illuminate\Support\Js::from($logTerbaru) }}">Log aktivitas</x-tombol-aksi>
                         @if ($bolehKelolaPejabat)
                             <a href="{{ route('pk.pejabat.index') }}" class="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-4 text-sm font-medium no-underline transition-colors border-slate-300 bg-white text-slate-700 hover:bg-slate-50">
                                 Data Pejabat <span class="inline-block rounded-full bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700">{{ $jumlahPejabat }}</span>
@@ -81,10 +83,8 @@
                                         <div class="flex flex-wrap justify-end gap-1.5">
                                             <x-tombol-aksi jenis="ubah" :href="route('pk.edit', $pk)" />
                                             <x-tombol-aksi jenis="pdf" :href="route('pk.pdf', $pk)" target="_blank" />
-                                            <form method="POST" action="{{ route('pk.duplikat', $pk) }}">
-                                                @csrf
-                                                <x-tombol-aksi jenis="salin" type="submit" />
-                                            </form>
+                                            <x-tombol-aksi jenis="log"
+                                                x-on:click="judulLog = {{ \Illuminate\Support\Js::from('PK ' . $pk->tahun . ' · ' . $pk->judul_jabatan) }}; log = {{ \Illuminate\Support\Js::from($logPerPk->get($pk->id, collect())) }}" />
                                             <x-delete-button :action="route('pk.destroy', $pk)"
                                                 :label="'PK ' . $pk->tahun . ' ' . $pk->judul_jabatan" :id="'pk-' . $pk->id" />
                                         </div>
@@ -106,6 +106,44 @@
                     <div class="border-t border-slate-100 p-3">{{ $daftar->links() }}</div>
                 @endif
             </section>
+        </div>
+
+        {{-- Popup log: siapa membuat / mengubah / menghapus, kapan, dan bagian apa yang berubah --}}
+        <div x-show="log !== null" x-cloak x-transition.opacity class="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 sm:items-center sm:p-4" @click.self="log = null" role="dialog" aria-modal="true" aria-labelledby="judul-log">
+            <div class="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:rounded-2xl">
+                <div class="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
+                    <div class="min-w-0">
+                        <h3 id="judul-log" class="text-base font-semibold text-slate-900">Log Perjanjian Kinerja</h3>
+                        <p class="mt-0.5 truncate text-xs text-slate-500" x-text="judulLog"></p>
+                    </div>
+                    <x-tombol-aksi jenis="batal" :hanya-ikon="true" x-on:click="log = null">Tutup</x-tombol-aksi>
+                </div>
+
+                <div class="overflow-y-auto px-5 py-4">
+                    <template x-if="log && log.length === 0">
+                        <p class="py-8 text-center text-sm text-slate-400">Belum ada catatan. Log mulai terisi setelah PK dibuat atau diubah.</p>
+                    </template>
+                    <ol class="relative space-y-4 border-l border-slate-200 pl-5">
+                        <template x-for="(l, i) in (log || [])" :key="i">
+                            <li class="relative">
+                                <span class="absolute -left-[26px] top-1 h-2.5 w-2.5 rounded-full ring-4 ring-white"
+                                    :class="{ 'bg-emerald-500': l.aksi === 'dibuat', 'bg-blue-500': l.aksi === 'diubah', 'bg-red-500': l.aksi === 'dihapus' }"></span>
+                                <p class="text-sm text-slate-800">
+                                    <span class="font-semibold" x-text="l.oleh"></span>
+                                    <span class="text-slate-500" x-text="l.aksi_label.toLowerCase()"></span>
+                                    <span x-show="judulLog === 'Aktivitas terakhir'" class="font-medium" x-text="l.judul"></span>
+                                </p>
+                                <p class="mt-0.5 text-xs text-slate-400" x-text="l.waktu"></p>
+                                <div x-show="l.perubahan.length" class="mt-1.5 flex flex-wrap gap-1">
+                                    <template x-for="b in l.perubahan" :key="b">
+                                        <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600" x-text="b"></span>
+                                    </template>
+                                </div>
+                            </li>
+                        </template>
+                    </ol>
+                </div>
+            </div>
         </div>
     </div>
 </x-app-layout>

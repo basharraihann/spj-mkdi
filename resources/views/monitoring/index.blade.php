@@ -12,18 +12,9 @@
         $th = 'px-2 py-2.5 text-[10px] font-semibold uppercase tracking-wide text-gray-500 bg-gray-50 border-b border-gray-200';
 
         $statusLabel = ['outstanding' => 'Outstanding', 'sakti' => 'SAKTI', 'sp2d' => 'SP2D', 'batal' => 'Batal'];
-        $statusBadge = fn($s) => match ($s) {
-            'sakti' => 'bg-blue-50 text-blue-700 border-blue-200',
-            'sp2d' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-            'batal' => 'bg-gray-100 text-gray-500 border-gray-200',
-            default => 'bg-amber-50 text-amber-700 border-amber-200',
-        };
-        $statusDot = fn($s) => match ($s) {
-            'sakti' => 'bg-blue-500',
-            'sp2d' => 'bg-emerald-500',
-            'batal' => 'bg-gray-400',
-            default => 'bg-amber-500',
-        };
+        // Warna status: satu sumber untuk seluruh aplikasi (App\Support\Warna)
+        $statusBadge = fn($s) => \App\Support\Warna::badge('status', $s ?: 'outstanding');
+        $statusDot = fn($s) => \App\Support\Warna::dot('status', $s ?: 'outstanding');
 
         $bisaKelola = auth()->user()?->can('kelola-anggaran');
 
@@ -39,16 +30,7 @@
             'sp2d' => 'SP2D, uang sudah cair',
             'dikembalikan' => 'Dikembalikan ke unit',
         ];
-        $tahapDot = fn($t) => match ($t) {
-            'dikirim' => 'bg-blue-500',
-            'lolos_spk' => 'bg-indigo-500',
-            'sakti' => 'bg-sky-500',
-            'otp_ppk' => 'bg-violet-500',
-            'ppspm' => 'bg-emerald-500',
-            'sp2d' => 'bg-emerald-500',
-            'dikembalikan' => 'bg-red-500',
-            default => 'bg-gray-400',
-        };
+        $tahapDot = fn($t) => \App\Support\Warna::dot('tahap', $t ?: 'draft');
 
         $antreanSp2d = $antreanSp2d ?? collect();
         $unitRingkasan = $unitRingkasan ?? collect();
@@ -101,9 +83,9 @@
         @if ($unitRingkasan->isNotEmpty())
             @php
                 $ringkasStatus = [
-                    'outstanding' => ['Outstanding', '#f59e0b', $unitRingkasan->sum('outstanding_jumlah'), $unitRingkasan->sum('outstanding_total')],
-                    'sakti' => ['SAKTI', '#3b82f6', $unitRingkasan->sum('sakti_jumlah'), $unitRingkasan->sum('sakti_total')],
-                    'sp2d' => ['SP2D bulan ini', '#10b981', $unitRingkasan->sum('sp2d_jumlah'), $unitRingkasan->sum('sp2d_total')],
+                    'outstanding' => ['Outstanding', \App\Support\Warna::hex('status', 'outstanding'), $unitRingkasan->sum('outstanding_jumlah'), $unitRingkasan->sum('outstanding_total')],
+                    'sakti' => ['SAKTI', \App\Support\Warna::hex('status', 'sakti'), $unitRingkasan->sum('sakti_jumlah'), $unitRingkasan->sum('sakti_total')],
+                    'sp2d' => ['SP2D bulan ini', \App\Support\Warna::hex('status', 'sp2d'), $unitRingkasan->sum('sp2d_jumlah'), $unitRingkasan->sum('sp2d_total')],
                 ];
                 $grandJumlah = max(1, collect($ringkasStatus)->sum(2));
                 $grandTotal = max(1, collect($ringkasStatus)->sum(3));
@@ -159,7 +141,7 @@
                                     </div>
                                     <div class="mt-1 h-2.5 rounded-full bg-gray-100">
                                         <div class="flex h-2.5 overflow-hidden rounded-full" style="width: {{ max(2, $persenDari($u['total'], $maksUnit)) }}%;">
-                                            @foreach (['outstanding' => '#f59e0b', 'sakti' => '#3b82f6', 'sp2d' => '#10b981'] as $st => $wr)
+                                            @foreach (\Illuminate\Support\Arr::only(\App\Support\Warna::hexMap('status'), ['outstanding', 'sakti', 'sp2d']) as $st => $wr)
                                                 @if ($u[$st . '_total'] > 0)
                                                     <div style="width: {{ $persenDari($u[$st . '_total'], $u['total']) }}%; background: {{ $wr }};"></div>
                                                 @endif
@@ -426,7 +408,7 @@
                                                                                         </p>
                                                                                         @if (!empty($m['label']))
                                                                                             <span
-                                                                                                class="mt-1 inline-flex px-2 py-0.5 rounded-full border text-[10px] font-semibold {{ $m['label'] === 'PNS' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-orange-50 text-orange-700 border-orange-200' }}">{{ $m['label'] }}</span>
+                                                                                                class="mt-1 inline-flex px-2 py-0.5 rounded-full border text-[10px] font-semibold {{ \App\Support\Warna::badge('pegawai', $m['label'] === 'PNS' ? 'pns' : 'non_pns') }}">{{ $m['label'] }}</span>
                                                                                         @endif
                                                                                         <div class="mt-1">
                                                                                             <span
@@ -483,7 +465,7 @@
                                                                                         @if ($adaSpp)
                                                                                             <p class="mt-1.5 flex items-start gap-1.5 text-[11px] leading-snug">
                                                                                                 <span
-                                                                                                    class="shrink-0 rounded border px-1.5 py-px text-[10px] font-semibold {{ ($spp->jenis_dokumen ?? '') === 'SPBy' ? 'bg-orange-50 text-orange-700 border-orange-200' : 'bg-sky-50 text-sky-700 border-sky-200' }}">{{ $spp->jenis_dokumen ?? '-' }}</span>
+                                                                                                    class="shrink-0 rounded border px-1.5 py-px text-[10px] font-semibold {{ \App\Support\Warna::badge('dokumen', $spp->jenis_dokumen ?? 'SPP') }}">{{ $spp->jenis_dokumen ?? '-' }}</span>
                                                                                                 <span
                                                                                                     class="font-mono text-gray-700 break-all">{{ $spp->nomor_spp_spby }}</span>
                                                                                             </p>
@@ -596,11 +578,7 @@
                                                                                         <select aria-label="Berkas fisik memo {{ $m['nomor_memo'] }}"
                                                                                             data-url="{{ route('memo.berkas-fisik', $m['id']) }}"
                                                                                             data-awal="{{ $berkas }}" data-memo="{{ $m['nomor_memo'] }}"
-                                                                                            @disabled(!$bisaKelola) class="js-berkas w-full min-w-0 rounded-md border py-1 pl-1.5 pr-6 text-[11px] font-semibold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 {{ match ($berkas) {
-                                                            'Tim Keuangan' => 'bg-blue-50 text-blue-700 border-blue-200',
-                                                            'PPSPM' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                                                            default => 'bg-gray-50 text-gray-700 border-gray-200',
-                                                        } }}">
+                                                                                            @disabled(!$bisaKelola) class="js-berkas w-full min-w-0 rounded-md border py-1 pl-1.5 pr-6 text-[11px] font-semibold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 {{ \App\Support\Warna::badge('berkas', $berkas) }}">
                                                                                             <option value="" disabled @selected($berkas === '')>Belum diatur
                                                                                             </option>
                                                                                             @foreach (['Tim Keuangan', 'PPSPM', 'Unit'] as $o)

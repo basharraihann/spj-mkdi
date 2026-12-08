@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Agenda;
 use App\Models\MemoEntry;
 use App\Models\Pegawai;
+use App\Models\Unit;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
@@ -52,7 +55,125 @@ class UnduhMassalController extends Controller
             'opsiMak' => $semua->pluck('mak')->filter()->unique()->sort()->values(),
             'opsiTahap' => $semua->pluck('tahap')->filter()->unique()->sort()->values(),
             'lintasUnit' => $this->lintasUnit(),
+            'jumlahTandaTerima' => $this->barisTandaTerima($request, $semua)->count(),
         ]);
+    }
+
+    /**
+     * Tanda Terima Berkas (kontrol fisik), mengikuti template TTD_PPSPM_horizontal:
+     * No | Nomor SPP/SPM | Deskripsi Kegiatan | Nominal | PPK | PPSPM | Kembali dari PPSPM | Bendahara Pengeluaran.
+     * Satu baris per memo yang SUDAH punya nomor SPP/SPBy (diisi Keuangan saat Input SAKTI di Monitoring Memo),
+     * mengikuti filter di halaman Unduh Massal. Kolom PPK s.d. Bendahara dikosongkan untuk paraf/tanggal.
+     * Satu halaman (atau lebih) per unit kerja.
+     * ?format=pdf (default, dibuka di browser) | xlsx
+     */
+    public function tandaTerima(Request $request)
+    {
+        $baris = $this->barisTandaTerima($request);
+
+        if ($baris->isEmpty()) {
+            return back()->with('error', 'Belum ada memo dengan nomor SPP/SPM di filter ini. Nomor SPP/SPM diisi Keuangan saat Input SAKTI di Monitoring Memo.');
+        }
+
+        $namaUnit = Unit::query()->pluck('nama', 'kode');
+        $perUnit = $baris->groupBy(fn($m) => $m['unit'] ?: '-')
+            ->sortKeys()
+            ->map(fn($rows, $kode) => [
+                'unit' => $namaUnit[$kode] ?? ($kode !== '-' ? $kode : 'Tanpa unit'),
+                'baris' => $rows->values(),
+            ])->values();
+
+        $namaFile = 'Tanda-Terima-Berkas-' . now()->format('Ymd-His');
+
+        if ($request->query('format') === 'xlsx') {
+            return response($this->excelTandaTerima($perUnit), 200, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Content-Disposition' => 'attachment; filename="' . $namaFile . '.xlsx"',
+            ]);
+        }
+
+        return Pdf::loadView('pdf.tanda-terima-berkas', ['perUnit' => $perUnit])
+            ->setPaper('a4', 'landscape')
+            ->stream($namaFile . '.pdf');
+    }
+
+    /** Memo (bukan dokumen) hasil filter halaman ini yang sudah punya nomor SPP/SPBy, urut nomor. */
+    private function barisTandaTerima(Request $request, $semua = null)
+    {
+        // Filter "jenis dokumen" tidak berlaku di sini: yang ditarik selalu memonya.
+        $req = Request::create('', 'GET', collect($request->query())->except(['dok', 'format'])->all());
+        $memo = $this->saring($semua ?? $this->dokumen(), $req)->where('jenis_dok', 'Memorandum')->values();
+
+        if ($memo->isEmpty()) {
+            return collect();
+        }
+
+        $spp = DB::table('memo_progres')
+            ->whereIn('memo_key', $memo->pluck('memo_id')->all())
+            ->whereNotNull('nomor_spp_spby')->where('nomor_spp_spby', '!=', '')
+            ->get(['memo_key', 'jenis_dokumen', 'nomor_spp_spby'])
+            ->keyBy('memo_key');
+
+        return $memo
+            ->filter(fn($m) => $spp->has($m['memo_id']))
+            ->map(fn($m) => $m + [
+                'nomor_spp' => trim($spp[$m['memo_id']]->nomor_spp_spby),
+                'jenis_spp' => $spp[$m['memo_id']]->jenis_dokumen,
+                'deskripsi' => trim(($m['uraian'] ?? '-') . ($m['label'] ? ' (' . $m['label'] . ')' : '')),
+            ])
+            ->sortBy('nomor_spp', SORT_NATURAL)
+            ->values();
+    }
+
+    private function excelTandaTerima($perUnit): string
+    {
+        $ss = new Spreadsheet();
+        $ws = $ss->getActiveSheet();
+        $ws->setTitle('Tanda Terima');
+        $kolom = ['No', 'Nomor SPP/SPM', 'Deskripsi Kegiatan', 'Nominal', 'PPK', 'PPSPM', 'Kembali dari PPSPM', 'Bendahara Pengeluaran'];
+
+        $r = 1;
+        foreach ($perUnit as $g) {
+            $ws->setCellValue("A{$r}", 'Tanda Terima Berkas');
+            $ws->mergeCells("A{$r}:H{$r}");
+            $ws->getStyle("A{$r}")->getFont()->setBold(true)->setSize(13);
+            $ws->getStyle("A{$r}")->getAlignment()->setHorizontal('center');
+            $r++;
+            $ws->setCellValue("A{$r}", 'Unit Kerja: ' . $g['unit']);
+            $ws->mergeCells("A{$r}:H{$r}");
+            $ws->getStyle("A{$r}")->getFont()->setBold(true);
+            $ws->getStyle("A{$r}")->getAlignment()->setHorizontal('center');
+            $r++;
+            $ws->fromArray($kolom, null, "A{$r}");
+            $ws->getStyle("A{$r}:H{$r}")->getFont()->setBold(true);
+            $ws->getStyle("A{$r}:H{$r}")->getFill()->setFillType('solid')->getStartColor()->setRGB('E5E7EB');
+            $awal = $r;
+            $r++;
+            foreach ($g['baris'] as $i => $m) {
+                $ws->setCellValue("A{$r}", $i + 1);
+                $ws->setCellValueExplicit("B{$r}", $m['nomor_spp'], DataType::TYPE_STRING);
+                $ws->setCellValue("C{$r}", $m['deskripsi']);
+                $ws->setCellValue("D{$r}", (int) $m['nominal_memo']);
+                $ws->getRowDimension($r)->setRowHeight(30);
+                $r++;
+            }
+            $ws->getStyle('A' . $awal . ':H' . ($r - 1))->getBorders()->getAllBorders()->setBorderStyle('thin');
+            $ws->getStyle('A' . $awal . ':H' . ($r - 1))->getAlignment()->setVertical('center')->setWrapText(true);
+            $ws->getStyle('D' . ($awal + 1) . ':D' . ($r - 1))->getNumberFormat()->setFormatCode('"Rp"#,##0');
+            $r += 2;
+        }
+
+        foreach (['A' => 5, 'B' => 16, 'C' => 45, 'D' => 16, 'E' => 14, 'F' => 14, 'G' => 18, 'H' => 22] as $c => $w) {
+            $ws->getColumnDimension($c)->setWidth($w);
+        }
+        $ws->getPageSetup()->setOrientation('landscape')->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4);
+
+        $path = tempnam(sys_get_temp_dir(), 'ttb');
+        (new Xlsx($ss))->save($path);
+        $isi = file_get_contents($path);
+        @unlink($path);
+
+        return $isi;
     }
 
     /** Excel seluruh hasil filter (tanpa batas centang). */

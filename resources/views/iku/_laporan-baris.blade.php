@@ -2,7 +2,7 @@
 @php
     $rp = fn($n) => 'Rp ' . number_format((int) $n, 0, ',', '.');
     $labelStatus = ['outstanding' => 'Outstanding', 'sakti' => 'SAKTI', 'sp2d' => 'SP2D'];
-    $warnaStatus = ['outstanding' => 'bg-slate-100 text-slate-600', 'sakti' => 'bg-amber-100 text-amber-800', 'sp2d' => 'bg-emerald-100 text-emerald-800'];
+    $warnaStatus = array_map(fn($w) => $w['badge'], \App\Support\Warna::PETA['status']);
 @endphp
 <details class="group px-5 py-3 {{ !empty($peringatan) && $r['jumlah'] ? 'bg-red-50/40' : '' }}">
     <summary class="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3">

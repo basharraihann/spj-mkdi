@@ -121,14 +121,14 @@
                         'hoverLink' => 'hover:text-blue-600',
                         'focus' => 'focus:border-blue-500 focus:ring-blue-500/25',
                     ],
-                    'amber' => [
-                        'head' => 'bg-amber-50/60',
-                        'icon' => 'bg-amber-100 text-amber-600',
-                        'pill' => 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-100',
-                        'link' => 'text-amber-600',
-                        'hoverBtn' => 'hover:border-amber-400 hover:text-amber-600',
-                        'hoverLink' => 'hover:text-amber-600',
-                        'focus' => 'focus:border-amber-500 focus:ring-amber-500/25',
+                    'orange' => [
+                        'head' => 'bg-orange-50/60',
+                        'icon' => 'bg-orange-100 text-orange-600',
+                        'pill' => 'bg-orange-50 text-orange-700 ring-1 ring-inset ring-orange-100',
+                        'link' => 'text-orange-600',
+                        'hoverBtn' => 'hover:border-orange-400 hover:text-orange-600',
+                        'hoverLink' => 'hover:text-orange-600',
+                        'focus' => 'focus:border-orange-500 focus:ring-orange-500/25',
                     ],
                 ];
 
@@ -246,7 +246,7 @@
 
                 @foreach ([
                         ['key' => 'pns', 'label' => 'Pegawai PNS', 'list' => $pnsList, 'accent' => 'blue'],
-                        ['key' => 'nonpns', 'label' => 'Pegawai Non PNS', 'list' => $nonPnsList, 'accent' => 'amber'],
+                        ['key' => 'nonpns', 'label' => 'Pegawai Non PNS', 'list' => $nonPnsList, 'accent' => 'orange'],
                     ] as $group)
                         @php $ac = $accents[$group['accent']]; @endphp
                         <div class="bg-white shadow-sm rounded-2xl border border-slate-200 overflow-hidden mb-6 mt-6">
