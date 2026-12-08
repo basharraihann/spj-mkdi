@@ -11,7 +11,7 @@
 
         body {
             font-family: Arial, sans-serif;
-            font-size: 13px;
+            font-size: 12px;
             color: #000;
         }
 
@@ -35,26 +35,26 @@
         .org-name {
             text-align: center;
             font-weight: bold;
-            font-size: 16px;
+            font-size: 12px;
             line-height: 1.3;
         }
 
         .org-address {
             text-align: center;
-            font-size: 13px;
+            font-size: 12px;
             line-height: 1.5;
         }
 
         .title {
             text-align: center;
             font-weight: bold;
-            font-size: 13px;
+            font-size: 12px;
             margin: 14px 0 2px;
         }
 
         .subtitle {
             text-align: center;
-            font-size: 13px;
+            font-size: 12px;
             font-weight: bold;
             margin-bottom: 14px;
         }
@@ -85,14 +85,14 @@
         .isi {
             text-align: justify;
             text-indent: 2em;
-            margin: 14px 0 6px;
-            line-height: 1.6;
+            margin: 10px 0 6px;
+            line-height: 1.4;
         }
 
         .isi-closing {
             text-indent: 2em;
-            margin: 0 0 20px;
-            line-height: 1.6;
+            margin: 0 0 14px;
+            line-height: 1.4;
         }
 
         /* Blok tanda tangan: rata kanan */
@@ -102,11 +102,11 @@
             margin-left: auto;
             margin-right: 0;
             text-align: left;
-            line-height: 1.5;
+            line-height: 1.35;
         }
 
         .ttd-block .signer-name {
-            padding-top: 80px;
+            padding-top: 64px;
             font-weight: bold;
             text-decoration: underline;
         }
@@ -120,8 +120,8 @@
         table.lampiran th,
         table.lampiran td {
             border: 1px solid #000;
-            padding: 4px 6px;
-            font-size: 13px;
+            padding: 2px 6px;
+            font-size: 12px;
         }
 
         table.lampiran th {
@@ -137,7 +137,7 @@
 
         table.terbilang td {
             border: none;
-            padding: 6px 8px;
+            padding: 4px 8px;
             font-size: 12px;
         }
 
@@ -168,7 +168,6 @@
         .ttd-row {
             width: 100%;
             margin-top: 30px;
-            margin-right: 20px;
         }
 
         .ttd-row td {
@@ -180,7 +179,7 @@
 
         /* Jarak baris kedua ke baris pertama tanda tangan */
         .ttd-row tr:nth-child(2) td {
-            padding-top: 50px;
+            padding-top: 30px;
         }
 
         .ttd-jabatan {
@@ -192,7 +191,7 @@
         }
 
         .ttd-name {
-            margin-top: 80px;
+            margin-top: 64px;
             text-decoration: underline;
         }
 
@@ -207,7 +206,7 @@
         table.lamp3 td {
             border: 1px solid #000;
             padding: 3px 5px;
-            font-size: 13px;
+            font-size: 12px;
         }
 
         table.lamp3 th {
@@ -218,8 +217,8 @@
         .lamp3-box {
             border: 1px solid #000;
             border-top: none;
-            padding: 18px 6px;
-            font-size: 13px;
+            padding: 12px 6px;
+            font-size: 12px;
         }
     </style>
 </head>
@@ -310,7 +309,7 @@
     <div class="page-break"></div>
 
     {{-- ================= HALAMAN 2: LAMPIRAN SURAT ================= --}}
-    <div style="font-weight:bold; font-size:14px; margin-bottom:10px;">LAMPIRAN SURAT</div>
+    <div style="font-weight:bold; font-size: 12px; margin-bottom:10px;">LAMPIRAN SURAT</div>
 
     <table class="info" style="margin-bottom: 6px;">
         <tr>
@@ -459,10 +458,10 @@
     @if(!empty($lampiran))
         <div class="page-break"></div>
 
-        <div style="text-align:center; font-weight:bold; font-size:13px; margin-bottom:10px;">
+        <div style="text-align:center; font-weight:bold; font-size: 12px; margin-bottom:10px;">
             LAMPIRAN MEMORANDUM
         </div>
-        <div style="text-align:center; font-weight:bold; font-size:13px; margin-bottom:2px;">
+        <div style="text-align:center; font-weight:bold; font-size: 12px; margin-bottom:2px;">
             {{ $lampiran['perihal'] }}
         </div>
 
@@ -477,7 +476,7 @@
                 <tr>
                     @if($i === 0)
                         <td rowspan="{{ count($lampiran['items']) }}" class="text-center"
-                            style="vertical-align:middle; font-size:13px; font-weight:bold;">
+                            style="vertical-align:middle; font-size: 12px; font-weight:bold;">
                             {{ $agenda->mak }}
                         </td>
                     @endif
