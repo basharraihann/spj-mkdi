@@ -17,14 +17,14 @@
                 line-height: 1.3;
             }
 
-            /* <p> bawaan DomPDF punya jarak atas-bawah 1 baris penuh; dirapatkan */
+            /* Jarak antar paragraf (kira-kira setengah sampai satu enter) */
             #pengeluaran-riil-page p {
-                margin: 0 0 5px;
+                margin: 0 0 12px;
             }
 
             #pengeluaran-riil-page .kop {
                 text-align: center;
-                margin-bottom: 8px;
+                margin-bottom: 16px;
             }
 
             #pengeluaran-riil-page .kop .l1 {
@@ -34,18 +34,19 @@
 
             #pengeluaran-riil-page .kop .l2 {
                 font-size: 12px;
+                margin-top: 2px;
             }
 
             #pengeluaran-riil-page .kop .l3 {
                 font-size: 12px;
                 font-weight: bold;
-                margin-top: 3px;
+                margin-top: 7px;
             }
 
             #pengeluaran-riil-page .info-table {
                 width: 100%;
                 border-collapse: collapse;
-                margin: 0 0 5px;
+                margin: 0 0 12px;
             }
 
             #pengeluaran-riil-page .info-table td {
@@ -62,19 +63,18 @@
 
             #pengeluaran-riil-page .isi {
                 text-align: justify;
-                margin-bottom: 5px;
             }
 
             #pengeluaran-riil-page table.rincian {
                 width: 100%;
                 border-collapse: collapse;
-                margin: 4px 0 6px;
+                margin: 0 0 14px;
             }
 
             #pengeluaran-riil-page table.rincian th,
             #pengeluaran-riil-page table.rincian td {
                 border: 1px solid #000;
-                padding: 2px 6px;
+                padding: 5px 6px;
             }
 
             #pengeluaran-riil-page table.rincian th {
@@ -95,7 +95,7 @@
             #pengeluaran-riil-page .ttd-table {
                 width: 100%;
                 border-collapse: collapse;
-                margin-top: 14px;
+                margin-top: 24px;
             }
 
             #pengeluaran-riil-page .ttd-table td {
@@ -109,7 +109,7 @@
             }
 
             #pengeluaran-riil-page .sign-gap {
-                height: 60px;
+                height: 80px;
             }
         </style>
 
@@ -146,32 +146,101 @@
             $pengRiilTotal = collect($pengRiilEntries)->sum(fn($e) => (int) ($e['value'] ?? 0));
         @endphp
 
+        @if (count($pengRiilEntries) > 10)
+            {{-- Mulai banyak baris: tabel dirapatkan sedikit supaya tetap 1 halaman --}}
+            <style>
+                #pengeluaran-riil-page table.rincian th,
+                #pengeluaran-riil-page table.rincian td {
+                    padding: 2px 6px;
+                }
+
+                #pengeluaran-riil-page .sign-gap {
+                    height: 65px;
+                }
+            </style>
+        @endif
         @if (count($pengRiilEntries) > 18)
             {{-- Banyak baris: rapatkan lagi supaya tetap 1 halaman (huruf tetap 12px) --}}
             <style>
-                #pengeluaran-riil-page { line-height: 1.15; }
+                #pengeluaran-riil-page {
+                    line-height: 1.15;
+                }
+
+                #pengeluaran-riil-page p {
+                    margin: 0 0 5px;
+                }
+
+                #pengeluaran-riil-page .kop {
+                    margin-bottom: 8px;
+                }
+
+                #pengeluaran-riil-page .kop .l3 {
+                    margin-top: 3px;
+                }
+
+                #pengeluaran-riil-page .info-table {
+                    margin: 0 0 5px;
+                }
+
+                #pengeluaran-riil-page table.rincian {
+                    margin: 0 0 6px;
+                }
+
                 #pengeluaran-riil-page table.rincian th,
-                #pengeluaran-riil-page table.rincian td { padding: 1px 6px; }
-                #pengeluaran-riil-page .ttd-table { margin-top: 8px; }
-                #pengeluaran-riil-page .sign-gap { height: 48px; }
+                #pengeluaran-riil-page table.rincian td {
+                    padding: 1px 6px;
+                }
+
+                #pengeluaran-riil-page .ttd-table {
+                    margin-top: 8px;
+                }
+
+                #pengeluaran-riil-page .sign-gap {
+                    height: 48px;
+                }
             </style>
         @endif
         @if (count($pengRiilEntries) > 30)
             <style>
-                #pengeluaran-riil-page { line-height: 1.08; }
-                #pengeluaran-riil-page p { margin: 0 0 3px; }
-                #pengeluaran-riil-page .kop { margin-bottom: 4px; }
+                #pengeluaran-riil-page {
+                    line-height: 1.08;
+                }
+
+                #pengeluaran-riil-page p {
+                    margin: 0 0 3px;
+                }
+
+                #pengeluaran-riil-page .kop {
+                    margin-bottom: 4px;
+                }
+
                 #pengeluaran-riil-page table.rincian th,
-                #pengeluaran-riil-page table.rincian td { padding: 0 6px; }
-                #pengeluaran-riil-page .sign-gap { height: 40px; }
+                #pengeluaran-riil-page table.rincian td {
+                    padding: 0 6px;
+                }
+
+                #pengeluaran-riil-page .sign-gap {
+                    height: 40px;
+                }
             </style>
         @endif
         @if (count($pengRiilEntries) > 42)
             <style>
-                #pengeluaran-riil-page { line-height: 1.0; }
-                #pengeluaran-riil-page .info-table td { padding: 0; }
-                #pengeluaran-riil-page .ttd-table { margin-top: 5px; }
-                #pengeluaran-riil-page .sign-gap { height: 34px; }
+                #pengeluaran-riil-page {
+                    line-height: 1.0;
+                }
+
+                #pengeluaran-riil-page .info-table td {
+                    padding: 0;
+                }
+
+                #pengeluaran-riil-page .ttd-table {
+                    margin-top: 5px;
+                }
+
+                #pengeluaran-riil-page .sign-gap {
+                    height: 34px;
+                }
             </style>
         @endif
 
