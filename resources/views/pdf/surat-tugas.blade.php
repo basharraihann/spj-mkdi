@@ -117,19 +117,19 @@
         table.lampiran-info td.li-sep { width: 6pt; }
         .judul-daftar { text-align: center; font-weight: bold; margin: 27.9pt 0 0; }
 
-        /* Tabel dilebarkan: 521 pt (hampir selebar garis kop), huruf 10 pt. Lebar kolom di bawah = lebar isi (total - padding 8 pt - garis). */
-        table.daftar { width: 521pt; margin: 15.3pt 0 0 12pt; font-size: 10pt; line-height: {{ $lh(11.7, 0.918) }}; }
+        /* Tabel selebar area cetak (545 pt), huruf 11 pt seperti contoh. Lebar kolom di bawah = lebar isi (total - padding 8 pt - garis). */
+        table.daftar { width: 545pt; margin: 15.3pt 0 0; font-size: 11pt; line-height: {{ $lh(12.9, 0.918) }}; }
         table.daftar th, table.daftar td {
-            border: 0.48pt solid #000; padding: 2.5pt 4pt; vertical-align: middle; text-align: center;
+            border: 0.48pt solid #000; padding: 2pt 4pt; vertical-align: middle; text-align: center;
         }
-        table.daftar th { font-weight: bold; padding-top: 2pt; padding-bottom: 2pt; }
+        table.daftar th { font-weight: bold; }
         table.daftar td.nama { text-align: left; }
         table.daftar .nip { white-space: nowrap; }
-        table.daftar .k-no  { width: 15.52pt; }
-        table.daftar .k-nm  { width: 181.52pt; }
-        table.daftar .k-gol { width: 53.52pt; }
-        table.daftar .k-jab { width: 131.52pt; }
-        table.daftar .k-tgl { width: 96.52pt; }
+        table.daftar .k-no  { width: 19.52pt; }
+        table.daftar .k-nm  { width: 163.52pt; }
+        table.daftar .k-gol { width: 68.52pt; }
+        table.daftar .k-jab { width: 159.52pt; }
+        table.daftar .k-tgl { width: 91.52pt; }
     </style>
 </head>
 
@@ -274,7 +274,8 @@
                     <tr>
                         <td>{{ $i + 1 }}</td>
                         <td class="nama">{{ $p['nama'] }}@if ($p['nip'] !== '')<br><span class="nip">NIP. {{ $p['nip'] }}</span>@endif</td>
-                        <td>@if ($p['golongan'] !== ''){{ $p['golongan'] }}@else<b>-</b>@endif</td>
+                        {{-- "Pembina (IV/a)" dipecah dua baris seperti contoh --}}
+                        <td>@if ($p['golongan'] !== ''){!! str_replace(' (', '<br>(', e($p['golongan'])) !!}@else<b>-</b>@endif</td>
                         <td>{{ $p['jabatan'] !== '' ? $p['jabatan'] : '-' }}</td>
                         <td>{{ $p['tanggal'] }}</td>
                     </tr>
