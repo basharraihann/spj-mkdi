@@ -37,7 +37,7 @@ use Illuminate\Validation\ValidationException;
  *
  * Tidak memakai global scope unit, akses dicek lewat DisposisiSurat::scopeTerlihatOleh().
  *
- * Halaman Disposisi punya tiga tab (?tampil=): daftar, kalender, jadwal.
+ * Halaman Disposisi punya tab (?tampil=): perlu (Eselon II), daftar, kalender, jadwal, matriks (admin / TU Unit / Eselon II).
  * - Daftar: hanya untuk pengelola (TU Unit, Eselon II, admin).
  * - Kalender, Jadwal Pegawai: semua akun yang terlibat.
  *
@@ -72,7 +72,7 @@ class DisposisiController extends Controller
         if ($tampil === 'hari-ini') {
             $tampil = 'kalender';
         }
-        if (!in_array($tampil, ['perlu', 'daftar', 'kalender', 'jadwal'], true)) {
+        if (!in_array($tampil, ['perlu', 'daftar', 'kalender', 'jadwal', 'matriks'], true)) {
             $tampil = ($es2 && !$adaFilterDaftar) ? 'perlu' : 'daftar';
         }
         // Tab Perlu Disposisi hanya untuk Eselon II
@@ -91,6 +91,17 @@ class DisposisiController extends Controller
                 'bolehKelola' => $pengelola,
                 'bolehCatat' => $bolehCatat,
             ]);
+        }
+
+        // Link lama "Matriks tim" di Jadwal Pegawai -> tab Matriks Disposisi
+        if ($tampil === 'jadwal' && $request->query('mode') === 'matriks' && JadwalPegawaiController::bolehMatriks($user)) {
+            return redirect()->route('disposisi.index', ['tampil' => 'matriks'] + $request->except(['tampil', 'mode', 'pegawai']));
+        }
+        if ($tampil === 'matriks' && !JadwalPegawaiController::bolehMatriks($user)) {
+            $tampil = 'jadwal';
+        }
+        if ($tampil === 'matriks') {
+            return view('disposisi.matriks', app(JadwalPegawaiController::class)->dataMatriksTab($request) + ['bolehCatat' => $bolehCatat]);
         }
 
         if ($tampil === 'jadwal') {

@@ -130,7 +130,7 @@
                     </span>
                     <p class="min-w-0 truncate text-xs font-medium text-slate-500">{{ $k['label'] }}</p>
                 </div>
-                <p class="mt-3 truncate text-xl font-semibold tabular-nums tracking-tight text-slate-900 sm:text-2xl" title="{{ $k['judul'] }}">{{ $k['nilai'] }}</p>
+                <p class="mt-3 truncate text-xl font-semibold tabular-nums tracking-tight text-slate-900" title="{{ $k['judul'] }}">{{ $k['nilai'] }}</p>
                 @if ($k['bar'] !== null)
                     <div class="mt-2.5 h-1 overflow-hidden rounded-full bg-slate-100">
                         <div class="h-full rounded-full {{ $k['barWarna'] }}" style="width: {{ min(100, $k['bar']) }}%"></div>

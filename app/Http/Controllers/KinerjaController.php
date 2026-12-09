@@ -138,7 +138,11 @@ class KinerjaController extends Controller
                     ->all();
             }
         } elseif ($tab === 'perdin') {
-            $rekapPerdin = $this->rekapPerdin($tahun, $batasiUnit, $unitId);
+            $rekapPerdin = $this->rekapPerdin($tahun, $batasiUnit, $unitId, $this->periodePerdin($request, $tahun));
+            // Filter periode tanpa muat ulang halaman: kirim isi tab saja
+            if ($request->header('X-Perdin-Isi')) {
+                return view('kinerja._perdin-isi', ['tahun' => $tahun, 'rekapPerdin' => $rekapPerdin]);
+            }
         } else { // rapat: daftar ringkasan tersimpan
             $ringkasan = KinerjaRingkasan::with('pembuat')
                 ->where('tahun', $tahun)
@@ -184,14 +188,67 @@ class KinerjaController extends Controller
 
     /**
      * Rekap perjalanan dinas per pegawai untuk satu tahun (tahun agenda = tahun tanggal mulai).
-     * Biaya = komponen biaya peserta di agenda itu (sama dengan rincian biaya / memo).
-     * Disposisi = jumlah disposisi yang diterima akun yang terhubung ke pegawai (users.pegawai_id).
+    /**
+     * Periode filter tab Rekap Perdin: ?bulan=1..12 atau ?dari=Y-m-d&sampai=Y-m-d (dibatasi ke tahun terpilih).
+     * dari/sampai null = sepanjang tahun.
      */
-    private function rekapPerdin(int $tahun, bool $batasiUnit, ?int $unitId): array
+    private function periodePerdin(Request $request, int $tahun): array
     {
+        $awalTahun = Carbon::create($tahun, 1, 1)->startOfDay();
+        $akhirTahun = Carbon::create($tahun, 12, 31)->endOfDay();
+        $bulan = (int) $request->query('bulan');
+        $tgl = function ($v) {
+            try {
+                return preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $v) ? Carbon::parse($v) : null;
+            } catch (\Throwable) {
+                return null;
+            }
+        };
+        $dari = $tgl($request->query('dari'));
+        $sampai = $tgl($request->query('sampai'));
+        $kosong = ['dari' => null, 'sampai' => null, 'label' => 'Tahun ' . $tahun, 'bulan' => 0, 'dariStr' => '', 'sampaiStr' => ''];
+
+        if ($bulan >= 1 && $bulan <= 12 && !$dari && !$sampai) {
+            $dari = Carbon::create($tahun, $bulan, 1)->startOfDay();
+            return ['dari' => $dari, 'sampai' => $dari->copy()->endOfMonth(), 'label' => $dari->translatedFormat('F Y'), 'bulan' => $bulan] + $kosong;
+        }
+        if (!$dari && !$sampai) {
+            return $kosong;
+        }
+
+        $dari = ($dari ?: $awalTahun)->copy()->startOfDay();
+        $sampai = ($sampai ?: $akhirTahun)->copy()->endOfDay();
+        if ($dari->gt($sampai)) {
+            [$dari, $sampai] = [$sampai->copy()->startOfDay(), $dari->copy()->endOfDay()];
+        }
+        $dari = $dari->max($awalTahun);
+        $sampai = $sampai->min($akhirTahun);
+        if ($dari->gt($sampai)) { // rentang di luar tahun terpilih
+            return $kosong;
+        }
+
+        return [
+            'dari' => $dari,
+            'sampai' => $sampai,
+            'label' => $dari->translatedFormat('j M Y') . ' – ' . $sampai->translatedFormat('j M Y'),
+            'bulan' => 0,
+            'dariStr' => $request->query('dari') ? $dari->toDateString() : '',
+            'sampaiStr' => $request->query('sampai') ? $sampai->toDateString() : '',
+        ];
+    }
+
+    /**
+     * Rekap perjalanan dinas per pegawai (tahun / periode mengikuti tanggal mulai).
+     * Biaya = komponen biaya peserta di agenda itu (sama dengan rincian biaya / memo).
+     */
+    private function rekapPerdin(int $tahun, bool $batasiUnit, ?int $unitId, array $periode = []): array
+    {
+        $pDari = $periode['dari'] ?? null;
+        $pSampai = $periode['sampai'] ?? null;
+
         $agendas = \App\Models\Agenda::query()
             ->withoutGlobalScope('unit')
-            ->with('pegawai')
+            ->with(['pegawai', 'indukJakarta'])
             ->where('is_legacy', false)
             ->whereYear('tanggal_mulai', $tahun)
             ->when($batasiUnit, fn($q) => $unitId ? $q->where('unit_id', $unitId) : $q->whereRaw('1 = 0'))
@@ -200,9 +257,14 @@ class KinerjaController extends Controller
 
         $baris = collect();
         foreach ($agendas as $a) {
+            // Agenda nyusul perdin Jakarta tidak punya nomor memo sendiri: nomor & status memo ikut agenda induknya.
+            $memo = $a->induk_jakarta_id && $a->indukJakarta ? $a->indukJakarta : $a;
             foreach ($a->pegawai as $p) {
                 $mulai = $p->pivot->tanggal_mulai ? Carbon::parse($p->pivot->tanggal_mulai) : $a->tanggal_mulai;
                 $selesai = $p->pivot->tanggal_selesai ? Carbon::parse($p->pivot->tanggal_selesai) : $a->tanggal_selesai;
+                if ($pDari && (!$mulai || $mulai->lt($pDari) || $mulai->gt($pSampai))) {
+                    continue;
+                }
                 $pns = ($p->status_kepegawaian ?? 'PNS') === 'PNS';
                 $baris->push([
                     'pegawai_id' => $p->id,
@@ -213,8 +275,9 @@ class KinerjaController extends Controller
                     'selesai' => $selesai,
                     'hari' => $mulai && $selesai ? $mulai->diffInDays($selesai) + 1 : 0,
                     'biaya' => (int) round($a->biayaPeserta($p)),
-                    'status' => ($pns ? $a->status_pns : $a->status_non_pns) ?: 'outstanding',
-                    'nomor_memo' => $pns ? $a->nomor_memo_pns : $a->nomor_memo_non_pns,
+                    'status' => ($pns ? $memo->status_pns : $memo->status_non_pns) ?: 'outstanding',
+                    'nomor_memo' => $pns ? $memo->nomor_memo_pns : $memo->nomor_memo_non_pns,
+                    'gabungan' => (bool) $a->induk_jakarta_id,
                     'bulan' => $mulai ? (int) $mulai->month : null,
                 ]);
             }
@@ -222,19 +285,30 @@ class KinerjaController extends Controller
 
         $pegawai = \App\Models\Pegawai::query()->whereIn('id', $baris->pluck('pegawai_id')->unique())->get()->keyBy('id');
 
-        // Disposisi per pegawai (lewat akun yang terhubung), tahun mengikuti tanggal kegiatan / terima surat.
-        $userKePegawai = \App\Models\User::query()->whereIn('pegawai_id', $pegawai->keys())->pluck('pegawai_id', 'id');
-        $disposisi = $userKePegawai->isEmpty() ? collect() : DB::table('disposisi as d')
-            ->join('disposisi_surat as s', 's.id', '=', 'd.surat_id')
-            ->whereIn('d.kepada_user_id', $userKePegawai->keys())
-            ->whereRaw('YEAR(COALESCE(s.tanggal_kegiatan, s.tanggal_terima)) = ?', [$tahun])
-            ->selectRaw('d.kepada_user_id as uid, COUNT(*) as jml, SUM(d.selesai_at IS NOT NULL) as selesai')
-            ->groupBy('d.kepada_user_id')
-            ->get()
-            ->groupBy(fn($r) => $userKePegawai[$r->uid])
-            ->map(fn($g) => ['jumlah' => (int) $g->sum('jml'), 'selesai' => (int) $g->sum('selesai')]);
+        // Akun tiap pegawai (untuk foto profil): akun yang dihubungkan di User Manajemen (users.pegawai_id);
+        // kalau belum dihubungkan, akun yang namanya sama persis (aturan yang sama dengan User::jabatanTampil()).
+        $namaKePegawai = [];
+        foreach ($pegawai as $p) {
+            foreach ([$p->nama, $p->nama_gelar] as $n) {
+                if (filled($n)) {
+                    $namaKePegawai[mb_strtolower(trim($n))] ??= $p->id;
+                }
+            }
+        }
+        $akun = \App\Models\User::query()->get()->keyBy('id');
+        $userKePegawai = $akun->mapWithKeys(function ($u) use ($pegawai, $namaKePegawai) {
+            $pid = $u->pegawai_id ?: ($namaKePegawai[mb_strtolower(trim((string) $u->name))] ?? null);
+            return $pid && $pegawai->has($pid) ? [$u->id => $pid] : [];
+        });
+        // Yang dihubungkan langsung (users.pegawai_id) didahulukan
+        $akunPegawai = [];
+        foreach ($userKePegawai as $uid => $pid) {
+            if (!isset($akunPegawai[$pid]) || $akun[$uid]->pegawai_id) {
+                $akunPegawai[$pid] = $akun[$uid];
+            }
+        }
 
-        $perPegawai = $baris->groupBy('pegawai_id')->map(function ($g, $id) use ($pegawai, $disposisi) {
+        $perPegawai = $baris->groupBy('pegawai_id')->map(function ($g, $id) use ($pegawai, $akunPegawai) {
             $p = $pegawai[$id] ?? null;
             $bulan = array_fill(0, 12, 0);
             foreach ($g as $b) {
@@ -245,6 +319,7 @@ class KinerjaController extends Controller
             return [
                 'id' => (int) $id,
                 'nama' => $p?->nama_gelar ?: ($p?->nama ?? 'Pegawai #' . $id),
+                'user' => $akunPegawai[$id] ?? null,
                 'nip' => $p?->nip,
                 'jabatan' => $p?->jabatan,
                 'unit_kerja' => $p?->unit_kerja,
@@ -253,8 +328,6 @@ class KinerjaController extends Controller
                 'hari' => (int) $g->sum('hari'),
                 'biaya' => (int) $g->sum('biaya'),
                 'realisasi' => (int) $g->where('status', 'sp2d')->sum('biaya'),
-                'disposisi' => $disposisi[$id]['jumlah'] ?? 0,
-                'disposisi_selesai' => $disposisi[$id]['selesai'] ?? 0,
                 'bulan' => $bulan,
                 'perdin' => $g->sortByDesc(fn($b) => $b['mulai']?->timestamp ?? 0)->values(),
             ];
@@ -269,8 +342,9 @@ class KinerjaController extends Controller
         }
 
         return [
+            'periode' => $periode + ['dari' => null, 'sampai' => null, 'label' => 'Tahun ' . $tahun, 'bulan' => 0, 'dariStr' => '', 'sampaiStr' => ''],
             'pegawai' => $perPegawai,
-            'jumlahAgenda' => $agendas->count(),
+            'jumlahAgenda' => $baris->pluck('agenda_id')->unique()->count(),
             'jumlahPerjalanan' => $baris->count(),
             'totalHari' => (int) $baris->sum('hari'),
             'totalBiaya' => (int) $baris->sum('biaya'),

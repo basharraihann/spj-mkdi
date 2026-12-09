@@ -22,7 +22,7 @@
         $bisaTim = $daftar->count() > 1;
 
         $resetUrl = $jumlahFilter
-            ? route('disposisi.index', ['pegawai' => $pegawai->id, 'tampil' => 'jadwal', 'mode' => $mode, 'dari' => $dari, 'sampai' => $sampai])
+            ? route('disposisi.index', ['pegawai' => $pegawai->id, 'tampil' => 'jadwal', 'dari' => $dari, 'sampai' => $sampai])
             : null;
     @endphp
 
@@ -37,7 +37,6 @@
 
             <x-slot name="hidden">
                 <input type="hidden" name="tampil" value="jadwal">
-                <input type="hidden" name="mode" value="{{ $mode }}">
             </x-slot>
 
             <x-slot name="tambahan">
@@ -54,19 +53,8 @@
 
                     <x-disposisi.kolom name="dari" label="Dari tanggal" type="date" id="j-dari" :value="$dari" />
 
-                    @if ($mode === 'agenda')
-                        <x-disposisi.kolom name="sampai" label="Sampai tanggal" type="date" id="j-sampai"
-                            :value="$sampai" />
-                    @endif
-                </div>
-
-                <div class="kd-seg">
-                    <a href="{{ route('disposisi.index', $param + ['mode' => 'agenda']) }}"
-                        class="kd-btn-{{ $mode === 'agenda' ? 'primary' : 'soft' }} kd-kecil">Aktivitas</a>
-                    @if ($bisaTim)
-                        <a href="{{ route('disposisi.index', $param + ['mode' => 'matriks']) }}"
-                            class="kd-btn-{{ $mode === 'matriks' ? 'primary' : 'soft' }} kd-kecil">Matriks tim</a>
-                    @endif
+                    <x-disposisi.kolom name="sampai" label="Sampai tanggal" type="date" id="j-sampai"
+                        :value="$sampai" />
                 </div>
             </x-slot>
 
@@ -99,7 +87,7 @@
                 <div class="grid gap-5 p-3 sm:p-4">
 
                     {{-- ================= TAMPILAN AKTIVITAS ================= --}}
-                    @if ($mode === 'agenda')
+                    {{-- Matriks banyak pegawai pindah ke tab Matriks Disposisi (disposisi/matriks.blade.php) --}}
 
                         <div class="jp-orang">
                             <x-avatar :user="$pegawai" class="h-11 w-11 text-sm"
@@ -213,59 +201,6 @@
                             @endif
                         </div>
 
-                        {{-- ================= TAMPILAN MATRIKS ================= --}}
-                    @else
-                        <div class="kd-card" style="overflow:hidden">
-                            <div class="jp-scroll">
-                                <table class="jp-matriks">
-                                    <thead>
-                                        <tr>
-                                            <th class="jp-nm">Pegawai</th>
-                                            @foreach ($hariKolom as $h)
-                                                <th class="{{ $h->isWeekend() ? 'jp-libur' : '' }}" @if ($h->toDateString() === $hariIni) style="color:#2563eb" @endif>
-                                                    {{ $h->translatedFormat('D') }}<br>{{ $h->format('d/m') }}
-                                                </th>
-                                            @endforeach
-                                            <th title="Jumlah disposisi diterima pada 14 hari yang tampil">Periode</th>
-                                            <th title="Seluruh disposisi yang pernah diterima">Total diterima</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach ($baris as $p)
-                                            <tr>
-                                                <td class="jp-nm">
-                                                    <a
-                                                        href="{{ route('disposisi.index', ['pegawai' => $p->id, 'mode' => 'agenda'] + $param) }}">{{ $p->name }}</a>
-                                                    <small>{{ $p->unit?->kode ?? $p->unit?->nama }}</small>
-                                                </td>
-                                                @foreach ($hariKolom as $h)
-                                                    @php $c = $sel[$p->id][$h->toDateString()] ?? 0; @endphp
-                                                    <td class="{{ $h->isWeekend() ? 'jp-libur' : '' }}">
-                                                        @if ($c)
-                                                            <span class="jp-sel {{ $c >= 3 ? 'jp-sel-kuning' : 'jp-sel-hijau' }}">{{ $c }}</span>
-                                                        @endif
-                                                    </td>
-                                                @endforeach
-                                                <td><b>{{ collect($sel[$p->id] ?? [])->sum() }}</b></td>
-                                                <td><b>{{ $diterima[$p->id] ?? 0 }}</b></td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div class="jp-legenda">
-                                <span><i style="background:#dcfce7"></i> 1-2 disposisi diterima</span>
-                                <span><i style="background:#fef3c7"></i> 3+ disposisi diterima (padat)</span>
-                                <span>Angka di sel = jumlah disposisi yang diterima pegawai pada tanggal itu (selesai atau belum
-                                    tidak dibedakan) · Periode = jumlah 14 hari yang tampil · Total diterima = seluruh disposisi
-                                    yang pernah diterima</span>
-                            </div>
-                        </div>
-                        @if ($terpotong)
-                            <p class="jp-sub">Hanya {{ $baris->count() }} pegawai pertama yang ditampilkan. Pilih pegawai
-                                tertentu untuk melihat aktivitas lengkap.</p>
-                        @endif
-                    @endif
                 </div>
             </x-slot>
         </x-disposisi.kartu-atas>

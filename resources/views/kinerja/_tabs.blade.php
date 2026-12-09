@@ -16,7 +16,7 @@
 @endphp
 
 {{-- Ukuran tab disamakan dengan resources/views/disposisi/_tabs.blade.php (mode menyatu) --}}
-<div class="border-b border-slate-200 bg-slate-50 p-2">
+<div class="rounded-t-2xl border-b border-slate-200 bg-slate-50 p-2">
     <div class="flex flex-wrap items-center justify-between gap-2">
         <nav class="flex w-full gap-1 overflow-x-auto sm:inline-flex sm:w-auto" aria-label="Tampilan kinerja">
             @foreach ($daftarTab as $kunci => $t)

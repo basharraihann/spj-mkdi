@@ -46,6 +46,11 @@ Tab 'perlu' (Perlu Disposisi) hanya muncul untuk Eselon II.
     $tabs[] = ['daftar', 'Daftar', route('disposisi.index', ['tampil' => 'daftar']), 'M4 6h16M4 12h16M4 18h16', ($tabBadge === 'daftar' && !$adalahEs2) ? $baruMasuk : 0];
     $tabs[] = ['kalender', 'Kalender', route('disposisi.index', ['tampil' => 'kalender']), 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z', 0];
     $tabs[] = ['jadwal', 'Jadwal Pegawai', route('disposisi.index', ['tampil' => 'jadwal']), 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z', $tabBadge === 'jadwal' ? $baruMasuk : 0];
+
+    // Matriks disposisi (banyak pegawai x tanggal + grafik): admin, TU Unit, Eselon II
+    if (\App\Http\Controllers\JadwalPegawaiController::bolehMatriks(auth()->user())) {
+        $tabs[] = ['matriks', 'Matriks Disposisi', route('disposisi.index', ['tampil' => 'matriks']), 'M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5M9 11.25v1.5M12 9v3.75m3-6v6', 0];
+    }
 @endphp
 
 <nav @class([

@@ -17,9 +17,8 @@ use Illuminate\Support\Str;
  * Berfungsi sebagai LOG AKTIVITAS pegawai: kegiatan yang berkaitan dengan dia
  * (hari ini, mendatang, yang sudah lewat, dan yang sudah ditandai selesai).
  *
- * Mode (parameter ?mode=):
- * - agenda  : aktivitas SATU pegawai, dikelompokkan per tanggal (default)
- * - matriks : jumlah disposisi yang diterima banyak pegawai x 14 hari (hanya kalau boleh melihat > 1 pegawai)
+ * Isinya aktivitas SATU pegawai, dikelompokkan per tanggal. Matriks banyak pegawai ada di tab sendiri
+ * (?tampil=matriks, dataMatriksTab()).
  *
  * Rentang default mode agenda: 30 hari ke belakang sampai 30 hari ke depan.
  *
@@ -48,7 +47,8 @@ class JadwalPegawaiController extends Controller
         'nota_pimpinan' => 'Nota Dinas ke Pimpinan',
     ];
 
-    private const HARI_MATRIKS = 14;
+    private const HARI_MATRIKS = 14;      // rentang default tab Matriks
+    private const MAKS_HARI_MATRIKS = 31; // rentang terpanjang tab Matriks
     private const MAKS_PEGAWAI_MATRIKS = 80;
     private const HARI_MUNDUR = 30;
     private const HARI_MAJU = 30;
@@ -72,11 +72,10 @@ class JadwalPegawaiController extends Controller
         abort_unless($pegawai, 403, 'Anda tidak boleh melihat jadwal pegawai ini.');
 
         $f = $this->filter($request);
-        $mode = ($request->query('mode') === 'matriks' && $daftar->count() > 1) ? 'matriks' : 'agenda';
+        $mode = 'agenda';
 
-        // Matriks mulai dari hari ini; agenda mulai 30 hari ke belakang supaya riwayat ikut tampil
-        $dari = $this->tgl($request->query('dari'))
-            ?? ($mode === 'matriks' ? $hariIni : Carbon::parse($hariIni)->subDays(self::HARI_MUNDUR)->toDateString());
+        // Mulai 30 hari ke belakang supaya riwayat ikut tampil
+        $dari = $this->tgl($request->query('dari')) ?? Carbon::parse($hariIni)->subDays(self::HARI_MUNDUR)->toDateString();
 
         $sampaiDefault = Carbon::parse($hariIni)->addDays(self::HARI_MAJU)->toDateString();
         if ($sampaiDefault < $dari) {
@@ -91,9 +90,7 @@ class JadwalPegawaiController extends Controller
             $sampai = $batas;
         }
 
-        $data = $mode === 'matriks'
-            ? $this->dataMatriks($daftar, $dari, $f, $hariIni)
-            : $this->dataAgenda($pegawai, $dari, $sampai, $f, $hariIni);
+        $data = $this->dataAgenda($pegawai, $dari, $sampai, $f, $hariIni);
 
         return [
             'tampil' => 'jadwal',
@@ -179,36 +176,125 @@ class JadwalPegawaiController extends Controller
         ];
     }
 
-    private function dataMatriks(Collection $daftar, string $dari, array $f, string $hariIni): array
+    /** Boleh membuka tab Matriks Disposisi: yang boleh melihat lebih dari satu pegawai. */
+    public static function bolehMatriks(?User $user): bool
     {
-        $ids = $daftar->pluck('id')->take(self::MAKS_PEGAWAI_MATRIKS)->all();
-        $hariKolom = collect(range(0, self::HARI_MATRIKS - 1))->map(fn($i) => Carbon::parse($dari)->addDays($i));
-        $akhir = $hariKolom->last()->toDateString();
+        return $user && ($user->isAdmin()
+            || (in_array($user->role, [User::ROLE_TU_UNIT, User::ROLE_ESELON2], true) && $user->unit_id));
+    }
 
-        $baris = $this->dasar($ids, $f)
-            ->select('disposisi.kepada_user_id', DB::raw(self::TGL . ' as tgl_kal'))
-            ->whereRaw(self::TGL . ' >= ?', [$dari])
-            ->whereRaw(self::TGL . ' <= ?', [$akhir])
-            ->get();
+    /**
+     * Data tab "Matriks Disposisi" (?tampil=matriks): matriks pegawai x tanggal + ringkasan + grafik.
+     *
+     * Yang dihitung = disposisi yang DITERIMA pegawai, tanggalnya mengikuti aturan kalender (TGL).
+     * Eselon II menerima hampir semua surat masuk, jadi disposisi miliknya hanya dihitung kalau
+     * ia menandai "Saya ikut" saat mendisposisikan (kolom disposisi.ikut).
+     */
+    public function dataMatriksTab(Request $request): array
+    {
+        $user = $request->user();
+        abort_unless(self::bolehMatriks($user), 403, 'Matriks disposisi hanya untuk admin, TU Unit, dan Eselon II.');
 
-        // Hanya menghitung disposisi yang DITERIMA tiap pegawai (status selesai / proses tidak dibedakan)
-        $sel = [];
-        foreach ($baris as $r) {
-            $k = Carbon::parse($r->tgl_kal)->toDateString();
-            $sel[$r->kepada_user_id][$k] = ($sel[$r->kepada_user_id][$k] ?? 0) + 1;
+        $hariIni = now()->toDateString();
+        $f = $this->filter($request);
+        $daftar = $this->pegawaiBoleh($user);
+
+        $dari = $this->tgl($request->query('dari')) ?? $hariIni;
+        $sampai = $this->tgl($request->query('sampai'))
+            ?? Carbon::parse($dari)->addDays(self::HARI_MATRIKS - 1)->toDateString();
+        if ($sampai < $dari) {
+            $sampai = $dari;
+        }
+        $batas = Carbon::parse($dari)->addDays(self::MAKS_HARI_MATRIKS - 1)->toDateString();
+        $dipotong = $sampai > $batas;
+        if ($dipotong) {
+            $sampai = $batas;
         }
 
-        // Total seluruh disposisi yang pernah diterima pegawai (tanpa filter tanggal)
-        $diterima = Disposisi::whereIn('kepada_user_id', $ids)
+        $baris = $daftar->take(self::MAKS_PEGAWAI_MATRIKS)->values();
+        $ids = $baris->pluck('id')->all();
+        $hariKolom = collect(range(0, Carbon::parse($dari)->diffInDays(Carbon::parse($sampai))))
+            ->map(fn($i) => Carbon::parse($dari)->addDays($i));
+
+        $rows = $this->hanyaDihitung($this->dasar($ids, $f))
+            ->select('disposisi.kepada_user_id', 'disposisi.status', DB::raw(self::TGL . ' as tgl_kal'))
+            ->whereRaw(self::TGL . ' >= ?', [$dari])
+            ->whereRaw(self::TGL . ' <= ?', [$sampai])
+            ->get();
+
+        $sel = [];
+        $perHari = array_fill_keys($hariKolom->map->toDateString()->all(), 0);
+        $perStatus = array_fill_keys(array_keys(Disposisi::STATUS), 0);
+        $perOrang = [];
+        foreach ($rows as $r) {
+            $k = Carbon::parse($r->tgl_kal)->toDateString();
+            $uid = $r->kepada_user_id;
+            $sel[$uid][$k] = ($sel[$uid][$k] ?? 0) + 1;
+            $perHari[$k] = ($perHari[$k] ?? 0) + 1;
+            $perStatus[$r->status] = ($perStatus[$r->status] ?? 0) + 1;
+            $perOrang[$uid]['total'] = ($perOrang[$uid]['total'] ?? 0) + 1;
+            $perOrang[$uid]['selesai'] = ($perOrang[$uid]['selesai'] ?? 0) + ($r->status === 'selesai' ? 1 : 0);
+        }
+
+        // Total seluruh disposisi yang pernah diterima (tanpa filter tanggal), aturan Eselon II sama
+        $diterima = $this->hanyaDihitung(Disposisi::query()->whereIn('kepada_user_id', $ids ?: [0]))
             ->selectRaw('kepada_user_id, COUNT(*) as n')->groupBy('kepada_user_id')->pluck('n', 'kepada_user_id');
 
+        $total = $rows->count();
+        $selesai = $perStatus['selesai'] ?? 0;
+        $aktif = count($perOrang);
+        $hariPadat = collect($perHari)->filter()->sortDesc()->keys()->first();
+
+        // Grafik per pegawai: 12 terbanyak
+        $grafikOrang = collect($perOrang)
+            ->map(fn($v, $uid) => [
+                'nama' => $baris->firstWhere('id', $uid)?->name ?? ('#' . $uid),
+                'selesai' => $v['selesai'],
+                'belum' => $v['total'] - $v['selesai'],
+                'total' => $v['total'],
+            ])
+            ->sortByDesc('total')->take(12)->values()->all();
+
         return [
+            'tampil' => 'matriks',
+            'f' => $f,
+            'dari' => $dari,
+            'sampai' => $sampai,
+            'dipotong' => $dipotong,
+            'hariIni' => $hariIni,
+            'jenisList' => self::JENIS,
+            'adaJenis' => $this->adaJenis(),
             'hariKolom' => $hariKolom,
             'sel' => $sel,
             'diterima' => $diterima,
-            'baris' => $daftar->take(self::MAKS_PEGAWAI_MATRIKS),
+            'baris' => $baris,
             'terpotong' => $daftar->count() > self::MAKS_PEGAWAI_MATRIKS,
+            'ringkasan' => [
+                'total' => $total,
+                'aktif' => $aktif,
+                'pegawai' => $baris->count(),
+                'rata' => $aktif ? round($total / $aktif, 1) : 0,
+                'selesai' => $selesai,
+                'persenSelesai' => $total ? (int) round($selesai / $total * 100) : 0,
+                'hariPadat' => $hariPadat,
+                'hariPadatN' => $hariPadat ? $perHari[$hariPadat] : 0,
+            ],
+            'grafik' => [
+                'hari' => ['label' => $hariKolom->map(fn($h) => $h->translatedFormat('d M'))->all(), 'nilai' => array_values($perHari)],
+                'status' => collect($perStatus)->map(fn($n, $k) => ['label' => Disposisi::STATUS[$k] ?? $k, 'kunci' => $k, 'n' => $n])->values()->all(),
+                'orang' => $grafikOrang,
+            ],
         ];
+    }
+
+    /** Disposisi yang diterima Eselon II hanya dihitung kalau ia menandai "Saya ikut". */
+    private function hanyaDihitung($q)
+    {
+        $es2 = User::query()->where('role', User::ROLE_ESELON2)->pluck('id')->all();
+
+        return $es2
+            ? $q->where(fn($w) => $w->whereNotIn('disposisi.kepada_user_id', $es2)->orWhere('disposisi.ikut', true))
+            : $q;
     }
 
     // ================================================================ helper
