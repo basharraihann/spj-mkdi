@@ -47,7 +47,7 @@ Ikon: Heroicons v2 outline (stroke 1.6).
                         @if ($jabatanSaya)
                             <span class="mt-0.5 line-clamp-2 block text-[11.5px] leading-snug text-slate-500">{{ $jabatanSaya }}</span>
                         @else
-                            <span class="mt-0.5 block truncate text-[11.5px] leading-snug text-slate-400">{{ $saya->roleLabel() }}</span>
+                            <span class="mt-0.5 block truncate text-[11.5px] leading-snug text-slate-400">{{ \App\Models\User::ROLE_LABELS[\App\Support\MenuAkses::roleAsli($saya)] ?? $saya->roleLabel() }}</span>
                         @endif
                     </span>
                 </a>
@@ -157,7 +157,7 @@ Ikon: Heroicons v2 outline (stroke 1.6).
 
             // Filter item sesuai role user yang login, lalu buang kelompok yang kosong.
             // Role tiap menu bisa diatur super admin (Menu per Role, App\Support\MenuAkses); 'roles' di atas = bawaan.
-            $role = Auth::user()?->role;
+            $role = \App\Support\MenuAkses::roleAsli(Auth::user()); // role asli, bukan role acuan yang dipinjam
             $groups = collect($groups)
                 ->map(function ($group) use ($role) {
                     $group['items'] = collect($group['items'])

@@ -850,6 +850,10 @@ class AgendaController extends Controller
         }
 
         // Nomor Memo PNS/Non PNS wajib sesuai status peserta yang dipilih.
+        // Induk memo gabungan Jakarta: peserta agenda nyusul ikut dihitung.
+        if ($agenda->isJakarta()) {
+            $pegawaiIds = $agenda->kelompokJakarta()->flatMap(fn($a) => $a->pegawai()->pluck('pegawai.id'))->unique()->all();
+        }
         $this->ensureNomorMemoFilled($pegawaiIds, $adminData['nomor_memo_pns'] ?? null, $adminData['nomor_memo_non_pns'] ?? null);
 
         // Nomor Memo harus unik antar agenda; agenda ini sendiri dikecualikan.
@@ -1395,11 +1399,14 @@ class AgendaController extends Controller
             return $tolak('Agenda ini sudah punya nomor memo sendiri. Kosongkan nomor memonya dulu di halaman Anggaran & Memo.');
         }
 
-        // Status peserta agenda ini harus punya memo di induk (PNS dan Non PNS tidak dicampur)
+        // PNS dan Non PNS tetap memo terpisah. Kalau agenda ini membawa status yang belum ada
+        // memonya di induk (mis. induk cuma PNS, agenda nyusul Non PNS), tetap boleh digabung:
+        // nomor memo status itu tinggal diisi di halaman Anggaran agenda induk.
         $agenda->load('pegawai');
+        $memoKurang = [];
         foreach (['PNS' => 'nomor_memo_pns', 'Non PNS' => 'nomor_memo_non_pns'] as $label => $kolom) {
             if ($agenda->pegawai->where('status_kepegawaian', $label)->isNotEmpty() && !filled($induk->{$kolom})) {
-                return $tolak("Agenda induk belum punya memo {$label}, padahal agenda ini ada peserta {$label}.");
+                $memoKurang[] = $label;
             }
         }
 
@@ -1417,8 +1424,13 @@ class AgendaController extends Controller
         ))->save();
         $this->segarkanSnapshotMemo($induk);
 
-        return redirect()->route($ke, $agenda)
+        $hasil = redirect()->route($ke, $agenda)
             ->with('success', 'Agenda ikut memo gabungan Jakarta "' . $induk->uraian_kegiatan . '". Anggaran & nomor memo mengikuti agenda induk.');
+
+        return $memoKurang
+            ? $hasil->with('warning', 'Agenda induk belum punya Nomor Memo ' . implode(' & ', $memoKurang)
+                . '. Isi di halaman Anggaran agenda induk supaya peserta ' . implode(' & ', $memoKurang) . ' ikut masuk memo.')
+            : $hasil;
     }
 
     /** Keluarkan agenda dari memo gabungan (selama memo induk masih terbuka). */
@@ -1451,6 +1463,7 @@ class AgendaController extends Controller
             'nominal_memo_non_pns' => null,
         ]))->save();
         $induk->unsetRelation('anakJakarta');
+        $this->kosongkanMemoTanpaPeserta($induk);
         $this->segarkanSnapshotMemo($induk);
 
         $tujuan = $request->input('kembali') === 'gabungan'
@@ -1486,6 +1499,28 @@ class AgendaController extends Controller
             'tahap' => $tahap,
             'totalDokumenKategori' => count(Agenda::KATEGORI_DOKUMEN),
         ]);
+    }
+
+    /**
+     * Setelah agenda nyusul dilepas: nomor memo induk untuk status yang tidak punya peserta lagi
+     * (mis. memo Non PNS yang hanya dipakai agenda nyusul) dikosongkan, selama memonya masih draft.
+     */
+    private function kosongkanMemoTanpaPeserta(Agenda $induk): void
+    {
+        $peserta = $induk->kelompokJakarta()->flatMap(fn($a) => $a->load('pegawai')->pegawai);
+        $ubah = [];
+        foreach (['PNS' => 'pns', 'Non PNS' => 'non_pns'] as $label => $st) {
+            if (!filled($induk->{"nomor_memo_{$st}"}) || $peserta->contains(fn($p) => ($p->status_kepegawaian ?? 'PNS') === $label)) {
+                continue;
+            }
+            if (in_array(\App\Services\MemoTahapService::tahapSaatIni("agenda-{$induk->id}-{$st}"), ['draft', 'dikembalikan'], true)) {
+                $ubah["nomor_memo_{$st}"] = null;
+                $ubah["nominal_memo_{$st}"] = null;
+            }
+        }
+        if ($ubah) {
+            $induk->forceFill($ubah)->save();
+        }
     }
 
     /** Tutup / buka lagi memo gabungan Jakarta (agenda induk). */

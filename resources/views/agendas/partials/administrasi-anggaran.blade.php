@@ -14,7 +14,11 @@
         ->values();
 
     // Nomor memo cuma relevan untuk status peserta yang ada di agenda ini.
-    $statusPeserta = $agenda ? $agenda->pegawai->map(fn($p) => $p->status_kepegawaian ?? 'PNS') : collect();
+    // Induk memo gabungan Jakarta: status peserta agenda nyusul ikut dihitung (mis. induk PNS, nyusul Non PNS).
+    $pesertaMemoAnggaran = $agenda && $agenda->exists && $agenda->isJakarta() && !$agenda->induk_jakarta_id
+        ? $agenda->kelompokJakarta()->flatMap(fn($a) => $a->pegawai)
+        : ($agenda?->pegawai ?? collect());
+    $statusPeserta = $pesertaMemoAnggaran->map(fn($p) => $p->status_kepegawaian ?? 'PNS');
     $adaPns = $statusPeserta->isEmpty() || $statusPeserta->contains('PNS');
     $adaNonPns = $statusPeserta->isEmpty() || $statusPeserta->contains('Non PNS');
 

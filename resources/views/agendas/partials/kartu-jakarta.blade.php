@@ -83,7 +83,7 @@
                 <div class="min-w-0">
                     <p class="{{ $labelMeta }}">Agenda induk</p>
                     <a href="{{ route('agendas.show', $induk) }}" class="mt-0.5 block truncate text-sm font-semibold text-blue-700 hover:underline">{{ $induk->uraian_kegiatan }}</a>
-                    <a href="{{ route('agendas.jakarta.gabungan', $induk) }}" class="text-xs font-medium text-indigo-700 hover:underline">Lihat semua agenda di gabungan ini â†’</a>
+                    <a href="{{ route('agendas.jakarta.gabungan', $induk) }}" class="text-xs font-medium text-indigo-700 hover:underline">Lihat semua agenda di gabungan ini &rarr;</a>
                     <p class="text-xs text-slate-500">{{ $tglAgenda($induk) }}
                         @if ($induk->nomor_memo_pns) · Memo PNS {{ $induk->nomor_memo_pns }} @endif
                         @if ($induk->nomor_memo_non_pns) · Memo Non PNS {{ $induk->nomor_memo_non_pns }} @endif
@@ -144,6 +144,20 @@
                     </tfoot>
                 </table>
             </div>
+            @php
+                $memoKurang = collect(['PNS' => 'nomor_memo_pns', 'Non PNS' => 'nomor_memo_non_pns'])
+                    ->filter(fn($kolom, $label) => !filled($agenda->{$kolom})
+                        && $kelompok->contains(fn($a) => $a->pegawai->where('status_kepegawaian', $label)->isNotEmpty()))
+                    ->keys();
+            @endphp
+            @if ($memoKurang->isNotEmpty())
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                    <span>Ada peserta {{ $memoKurang->implode(' & ') }} dari agenda nyusul, tapi Nomor Memo {{ $memoKurang->implode(' & ') }} di agenda induk ini belum diisi.</span>
+                    @if ($kembali !== 'anggaran')
+                        <a href="{{ route('agendas.anggaran', $agenda) }}" class="font-semibold underline">Isi di Anggaran</a>
+                    @endif
+                </div>
+            @endif
         @elseif ($indukTerbuka->isNotEmpty())
             <form method="POST" action="{{ route('agendas.jakarta.gabung', $agenda) }}" class="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end"
                 data-konfirmasi="Gabungkan ke memo Jakarta ini?" data-konfirmasi-ok="Ya, gabungkan"

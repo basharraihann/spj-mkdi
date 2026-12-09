@@ -286,7 +286,7 @@
                                         </td>
                                         <td class="px-2 py-3 js-no-toggle">
                                             <div class="flex flex-col items-center justify-center gap-1.5">
-                                                <x-tombol-aksi jenis="lihat" :href="route('agendas.jakarta.gabungan', $induk)" class="w-full">Gabungan</x-tombol-aksi>
+                                                <x-tombol-aksi jenis="lihat" :href="route('agendas.jakarta.gabungan', $induk)" class="w-full" title="Lihat memo gabungan" />
                                             </div>
                                         </td>
                                     </tr>

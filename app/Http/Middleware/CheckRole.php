@@ -18,12 +18,16 @@ class CheckRole
         $user = $request->user();
         $namaRoute = $request->route()?->getName();
 
-        $boleh = $user && (
-            in_array($user->role, $roles, true)
-            || MenuAkses::ditambahkan($namaRoute, $user->role, $roles)
-        );
+        $bawaan = $user && in_array($user->role, $roles, true);
+        $ditambahkan = $user && !$bawaan && MenuAkses::ditambahkan($namaRoute, $user->role, $roles);
 
-        abort_unless($boleh, 403, 'Anda tidak memiliki akses ke halaman ini.');
+        abort_unless($bawaan || $ditambahkan, 403, 'Anda tidak memiliki akses ke halaman ini.');
+
+        // Role dicentang super admin untuk menu ini: pakai hak role acuan menu selama request ini,
+        // supaya cek di dalam halaman (isAdmin, Gate, dll.) tidak menolak lagi.
+        if ($ditambahkan) {
+            MenuAkses::pinjamRoleAcuan($user, $namaRoute);
+        }
 
         return $next($request);
     }

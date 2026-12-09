@@ -2,7 +2,7 @@
 @php
     // Item bottom bar mengikuti role (aturannya sama dengan sidebar & middleware route),
     // jadi tidak ada tombol yang membuka halaman 403. Maksimal 4 item + tombol Menu.
-    $bnRole = auth()->user()?->role;
+    $bnRole = \App\Support\MenuAkses::roleAsli(auth()->user());
     $bnSemua = [
         ['route' => 'dashboard', 'active' => request()->routeIs('dashboard*'), 'label' => 'Beranda',
             'roles' => null,

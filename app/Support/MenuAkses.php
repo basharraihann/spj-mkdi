@@ -127,6 +127,39 @@ class MenuAkses
     }
 
     /**
+     * Role asli user yang login. Saat membuka halaman menu yang DITAMBAHKAN untuk rolenya, role user
+     * dipinjamkan sementara (hanya di request itu) ke role acuan menu, lihat pinjamRoleAcuan().
+     */
+    public static function roleAsli(?User $user): ?string
+    {
+        if (!$user) {
+            return null;
+        }
+
+        return app()->bound('menu_akses.role_asli') && $user->is(auth()->user()) ? app('menu_akses.role_asli') : $user->role;
+    }
+
+    /**
+     * Supaya halaman yang dicentang benar-benar bisa dibuka, role yang ditambahkan memakai hak role
+     * acuan menu selama request ini (cek isAdmin(), Gate, dsb. di controller ikut lolos).
+     * Hanya di memori: kolom role di database tidak berubah (original ikut disamakan, jadi save() aman).
+     */
+    public static function pinjamRoleAcuan(User $user, ?string $namaRoute): void
+    {
+        $kunci = self::kunciRoute($namaRoute);
+        $acuan = $kunci ? self::MENU[$kunci]['acuan'] : null;
+        if (!$acuan || $user->role === $acuan) {
+            return;
+        }
+
+        if (!app()->bound('menu_akses.role_asli')) {
+            app()->instance('menu_akses.role_asli', $user->role);
+        }
+        $user->setAttribute('role', $acuan);
+        $user->syncOriginalAttribute('role');
+    }
+
+    /**
      * Role ditambahkan ke menu yang membawahi route, dan route ini boleh dibuka role acuan menu itu.
      * $rolesRoute = role yang diizinkan middleware route (role:...).
      */
