@@ -14,11 +14,11 @@ use Illuminate\Support\Facades\DB;
 /** Halaman Kinerja: IKU dan Anggaran (kegiatan per IKU berupa folder), Ringkasan Rapat. */
 class KinerjaController extends Controller
 {
-    private const TAB = ['iku', 'rapat'];
+    private const TAB = ['iku', 'rapat', 'perdin'];
 
     public function index(Request $request)
     {
-        $tahun = (int) $request->query('tahun', now()->year);
+        $tahun = (int) $request->query('tahun', \App\Support\TahunAnggaran::aktif());
         $tab = in_array($request->query('tampil'), self::TAB, true) ? $request->query('tampil') : 'iku';
 
         $user = $request->user();
@@ -137,6 +137,8 @@ class KinerjaController extends Controller
                     ])
                     ->all();
             }
+        } elseif ($tab === 'perdin') {
+            $rekapPerdin = $this->rekapPerdin($tahun, $batasiUnit, $unitId);
         } else { // rapat: daftar ringkasan tersimpan
             $ringkasan = KinerjaRingkasan::with('pembuat')
                 ->where('tahun', $tahun)
@@ -177,7 +179,103 @@ class KinerjaController extends Controller
             'ringkasan',
             'suratMap',
             'batasiUnit'
-        ));
+        ) + ['rekapPerdin' => $rekapPerdin ?? null]);
+    }
+
+    /**
+     * Rekap perjalanan dinas per pegawai untuk satu tahun (tahun agenda = tahun tanggal mulai).
+     * Biaya = komponen biaya peserta di agenda itu (sama dengan rincian biaya / memo).
+     * Disposisi = jumlah disposisi yang diterima akun yang terhubung ke pegawai (users.pegawai_id).
+     */
+    private function rekapPerdin(int $tahun, bool $batasiUnit, ?int $unitId): array
+    {
+        $agendas = \App\Models\Agenda::query()
+            ->withoutGlobalScope('unit')
+            ->with('pegawai')
+            ->where('is_legacy', false)
+            ->whereYear('tanggal_mulai', $tahun)
+            ->when($batasiUnit, fn($q) => $unitId ? $q->where('unit_id', $unitId) : $q->whereRaw('1 = 0'))
+            ->orderBy('tanggal_mulai')
+            ->get();
+
+        $baris = collect();
+        foreach ($agendas as $a) {
+            foreach ($a->pegawai as $p) {
+                $mulai = $p->pivot->tanggal_mulai ? Carbon::parse($p->pivot->tanggal_mulai) : $a->tanggal_mulai;
+                $selesai = $p->pivot->tanggal_selesai ? Carbon::parse($p->pivot->tanggal_selesai) : $a->tanggal_selesai;
+                $pns = ($p->status_kepegawaian ?? 'PNS') === 'PNS';
+                $baris->push([
+                    'pegawai_id' => $p->id,
+                    'agenda_id' => $a->id,
+                    'uraian' => $a->uraian_kegiatan,
+                    'tujuan' => trim(($a->kota_tujuan ? $a->kota_tujuan . ', ' : '') . $a->tujuan, ', '),
+                    'mulai' => $mulai,
+                    'selesai' => $selesai,
+                    'hari' => $mulai && $selesai ? $mulai->diffInDays($selesai) + 1 : 0,
+                    'biaya' => (int) round($a->biayaPeserta($p)),
+                    'status' => ($pns ? $a->status_pns : $a->status_non_pns) ?: 'outstanding',
+                    'nomor_memo' => $pns ? $a->nomor_memo_pns : $a->nomor_memo_non_pns,
+                    'bulan' => $mulai ? (int) $mulai->month : null,
+                ]);
+            }
+        }
+
+        $pegawai = \App\Models\Pegawai::query()->whereIn('id', $baris->pluck('pegawai_id')->unique())->get()->keyBy('id');
+
+        // Disposisi per pegawai (lewat akun yang terhubung), tahun mengikuti tanggal kegiatan / terima surat.
+        $userKePegawai = \App\Models\User::query()->whereIn('pegawai_id', $pegawai->keys())->pluck('pegawai_id', 'id');
+        $disposisi = $userKePegawai->isEmpty() ? collect() : DB::table('disposisi as d')
+            ->join('disposisi_surat as s', 's.id', '=', 'd.surat_id')
+            ->whereIn('d.kepada_user_id', $userKePegawai->keys())
+            ->whereRaw('YEAR(COALESCE(s.tanggal_kegiatan, s.tanggal_terima)) = ?', [$tahun])
+            ->selectRaw('d.kepada_user_id as uid, COUNT(*) as jml, SUM(d.selesai_at IS NOT NULL) as selesai')
+            ->groupBy('d.kepada_user_id')
+            ->get()
+            ->groupBy(fn($r) => $userKePegawai[$r->uid])
+            ->map(fn($g) => ['jumlah' => (int) $g->sum('jml'), 'selesai' => (int) $g->sum('selesai')]);
+
+        $perPegawai = $baris->groupBy('pegawai_id')->map(function ($g, $id) use ($pegawai, $disposisi) {
+            $p = $pegawai[$id] ?? null;
+            $bulan = array_fill(0, 12, 0);
+            foreach ($g as $b) {
+                if ($b['bulan']) {
+                    $bulan[$b['bulan'] - 1]++;
+                }
+            }
+            return [
+                'id' => (int) $id,
+                'nama' => $p?->nama_gelar ?: ($p?->nama ?? 'Pegawai #' . $id),
+                'nip' => $p?->nip,
+                'jabatan' => $p?->jabatan,
+                'unit_kerja' => $p?->unit_kerja,
+                'status' => $p?->status_kepegawaian ?? 'PNS',
+                'jumlah' => $g->count(),
+                'hari' => (int) $g->sum('hari'),
+                'biaya' => (int) $g->sum('biaya'),
+                'realisasi' => (int) $g->where('status', 'sp2d')->sum('biaya'),
+                'disposisi' => $disposisi[$id]['jumlah'] ?? 0,
+                'disposisi_selesai' => $disposisi[$id]['selesai'] ?? 0,
+                'bulan' => $bulan,
+                'perdin' => $g->sortByDesc(fn($b) => $b['mulai']?->timestamp ?? 0)->values(),
+            ];
+        })->sortByDesc('biaya')->values();
+
+        $perBulan = ['jumlah' => array_fill(0, 12, 0), 'biaya' => array_fill(0, 12, 0)];
+        foreach ($baris as $b) {
+            if ($b['bulan']) {
+                $perBulan['jumlah'][$b['bulan'] - 1]++;
+                $perBulan['biaya'][$b['bulan'] - 1] += $b['biaya'];
+            }
+        }
+
+        return [
+            'pegawai' => $perPegawai,
+            'jumlahAgenda' => $agendas->count(),
+            'jumlahPerjalanan' => $baris->count(),
+            'totalHari' => (int) $baris->sum('hari'),
+            'totalBiaya' => (int) $baris->sum('biaya'),
+            'perBulan' => $perBulan,
+        ];
     }
 
     /** Simpan ringkasan dari kegiatan yang dipilih (folder Sasaran > IKU > kegiatan) di tab Ringkasan Rapat. */

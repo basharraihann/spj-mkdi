@@ -104,6 +104,7 @@ class AgendaController extends Controller
         // nama PIC tanpa nge-trigger query N+1 per baris.
         $agendas = Agenda::with(['pegawai', 'pic', 'tujuanList'])
             ->withCount('dokumenUploads')
+            ->whereYear('tanggal_mulai', \App\Support\TahunAnggaran::aktif()) // tahun anggaran dari login
             ->latest()
             ->get();
 
@@ -147,6 +148,8 @@ class AgendaController extends Controller
             // Boleh pilihan dari daftar MemoEntry::TIPE_PEMBAYARAN atau ketikan manual
             // (maks. 20 karakter, sama dengan batas kolom di DB).
             'tipe_pembayaran' => 'required|string|max:20',
+            // Luar kota (bawaan) atau dalam kota Jakarta (memo bisa digabung beberapa agenda)
+            'jenis_perdin' => 'nullable|in:luar_kota,jakarta',
             'tanggal_mulai' => 'required|date',
             'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai',
             'ppk_id' => 'nullable|exists:pegawai,id',
@@ -164,6 +167,7 @@ class AgendaController extends Controller
 
         $pegawaiIds = $validated['pegawai_id'];
         unset($validated['pegawai_id']);
+        $validated['jenis_perdin'] = $validated['jenis_perdin'] ?? 'luar_kota';
 
         // Satu ST bisa ke lebih dari satu daerah: tujuan tambahan (opsional) dari legs[n][...].
         // Kalau ada, rentang tanggal agenda = terawal s.d. terakhir semua tujuan.
@@ -282,6 +286,8 @@ class AgendaController extends Controller
             // Boleh pilihan dari daftar MemoEntry::TIPE_PEMBAYARAN atau ketikan manual
             // (maks. 20 karakter, sama dengan batas kolom di DB).
             'tipe_pembayaran' => 'required|string|max:20',
+            // Luar kota (bawaan) atau dalam kota Jakarta (memo bisa digabung beberapa agenda)
+            'jenis_perdin' => 'nullable|in:luar_kota,jakarta',
             'tanggal_mulai' => 'required|date',
             'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai',
             'ppk_id' => 'nullable|exists:pegawai,id',
@@ -298,6 +304,14 @@ class AgendaController extends Controller
 
         $pegawaiIds = collect($validated['pegawai_id'])->map(fn($id) => (int) $id);
         unset($validated['pegawai_id']);
+
+        // Jenis perdin: tetap kalau tidak dikirim. Agenda yang sedang ikut / punya memo gabungan
+        // Jakarta tidak bisa diubah jadi luar kota sebelum dilepas dari gabungannya.
+        if (empty($validated['jenis_perdin'])) {
+            unset($validated['jenis_perdin']);
+        } elseif ($validated['jenis_perdin'] !== 'jakarta' && ($agenda->induk_jakarta_id || $agenda->anakJakarta()->exists())) {
+            return back()->withInput()->withErrors(['jenis_perdin' => 'Agenda ini sedang ada di memo gabungan Jakarta. Lepaskan dulu dari gabungan sebelum diubah jadi luar kota.']);
+        }
 
         // Tujuan tambahan (lihat store()). $wasMulti dicatat sebelum apa pun diubah.
         $wasMulti = $agenda->multiTujuan();
@@ -370,7 +384,26 @@ class AgendaController extends Controller
         $agenda->load(['pegawai', 'dokumenUploads']);
         $kategoriList = Agenda::KATEGORI_DOKUMEN;
 
-        return view('agendas.show', compact('agenda', 'kategoriList'));
+        // Perdin Jakarta: induk (memo gabungan) yang masih terbuka untuk agenda nyusul ini
+        $indukTerbuka = collect();
+        if ($agenda->isJakarta()) {
+            $agenda->load(['indukJakarta', 'anakJakarta.pegawai']);
+            if (!$agenda->induk_jakarta_id && $agenda->anakJakarta->isEmpty()
+                && !filled($agenda->nomor_memo_pns) && !filled($agenda->nomor_memo_non_pns)) {
+                $indukTerbuka = Agenda::where('jenis_perdin', 'jakarta')
+                    ->whereNull('induk_jakarta_id')
+                    ->whereNull('jakarta_dikunci_at')
+                    ->where('id', '!=', $agenda->id)
+                    ->where(fn($q) => $q->whereNotNull('nomor_memo_pns')->orWhereNotNull('nomor_memo_non_pns'))
+                    ->orderByDesc('tanggal_mulai')
+                    ->limit(60)
+                    ->get()
+                    ->filter(fn(Agenda $a) => $a->gabunganJakartaTerbuka())
+                    ->values();
+            }
+        }
+
+        return view('agendas.show', compact('agenda', 'kategoriList', 'indukTerbuka'));
     }
 
     public function pesertaForm(Agenda $agenda)
@@ -773,6 +806,18 @@ class AgendaController extends Controller
 
         $pegawaiIds = $agenda->pegawai()->pluck('pegawai.id')->all();
 
+        // Agenda Jakarta yang ikut memo gabungan: tidak punya nomor memo sendiri (biayanya masuk memo
+        // agenda induk), jadi nomor memo dikosongkan dan cek nomor / sisa MAK dilewati.
+        if ($agenda->induk_jakarta_id) {
+            $adminData['nomor_memo_pns'] = null;
+            $adminData['nomor_memo_non_pns'] = null;
+            $agenda->forceFill(array_merge($picData, $adminData, ['nominal_memo_pns' => null, 'nominal_memo_non_pns' => null]))->save();
+            $this->segarkanSnapshotMemo($agenda);
+
+            return redirect()->route('agendas.show', $agenda)
+                ->with('success', 'Anggaran tersimpan. Agenda ini ikut memo gabungan Jakarta, jadi nomor memonya mengikuti agenda induk.');
+        }
+
         // Nomor Memo PNS/Non PNS wajib sesuai status peserta yang dipilih.
         $this->ensureNomorMemoFilled($pegawaiIds, $adminData['nomor_memo_pns'] ?? null, $adminData['nomor_memo_non_pns'] ?? null);
 
@@ -1079,6 +1124,11 @@ class AgendaController extends Controller
      */
     private function adaMemoTerkunci(Agenda $agenda): bool
     {
+        // Agenda nyusul Jakarta mengikuti status memo agenda induknya
+        if ($agenda->induk_jakarta_id && ($induk = $agenda->indukJakarta)) {
+            return $this->adaMemoTerkunci($induk);
+        }
+
         return (filled($agenda->nomor_memo_pns) && in_array($agenda->status_pns, ['sakti', 'sp2d'], true))
             || (filled($agenda->nomor_memo_non_pns) && in_array($agenda->status_non_pns, ['sakti', 'sp2d'], true));
     }
@@ -1089,7 +1139,14 @@ class AgendaController extends Controller
      */
     private function segarkanSnapshotMemo(Agenda $agenda): void
     {
+        // Agenda nyusul Jakarta: biayanya ada di memo induk, jadi snapshot induk yang diperbarui
+        if ($agenda->induk_jakarta_id && ($induk = Agenda::withoutGlobalScope('unit')->find($agenda->induk_jakarta_id))) {
+            $this->segarkanSnapshotMemo($induk);
+            return;
+        }
+
         $agenda->load('pegawai');
+        $agenda->unsetRelation('anakJakarta');
         $snapshot = [];
 
         if (filled($agenda->nomor_memo_pns) && ($agenda->status_pns ?? 'outstanding') === 'outstanding') {
@@ -1276,6 +1333,88 @@ class AgendaController extends Controller
     // generateMergedPdf() SEMUA DIPINDAH ke AgendaPdfController — jangan
     // ditambahin lagi di sini, biar gak dobel.
 
+    // ================================================================ perdin Jakarta: memo gabungan
+
+    /**
+     * Ikutkan agenda Jakarta ini ke memo gabungan agenda induk yang masih terbuka.
+     * Peserta + biayanya masuk nominatif dan memo induk; SPD tetap per agenda.
+     */
+    public function gabungJakarta(Request $request, Agenda $agenda)
+    {
+        $data = $request->validate(['induk_id' => 'required|integer']);
+        $induk = Agenda::find($data['induk_id']); // scope unit: hanya induk dari unit yang sama
+
+        $tolak = fn(string $pesan) => redirect()->route('agendas.show', $agenda)->with('warning', $pesan);
+
+        if (!$agenda->isJakarta()) {
+            return $tolak('Hanya agenda perdin Jakarta yang bisa digabung.');
+        }
+        if (!$induk || $induk->id === $agenda->id || !$induk->isJakarta() || $induk->induk_jakarta_id) {
+            return $tolak('Agenda induk tidak valid.');
+        }
+        if (!$induk->gabunganJakartaTerbuka()) {
+            return $tolak('Memo gabungan agenda induk sudah ditutup atau sudah dikirim ke Keuangan.');
+        }
+        if ($agenda->anakJakarta()->exists()) {
+            return $tolak('Agenda ini sendiri sudah jadi induk memo gabungan.');
+        }
+        if (filled($agenda->nomor_memo_pns) || filled($agenda->nomor_memo_non_pns)) {
+            return $tolak('Agenda ini sudah punya nomor memo sendiri. Kosongkan nomor memonya dulu di halaman Anggaran & Memo.');
+        }
+
+        // Status peserta agenda ini harus punya memo di induk (PNS dan Non PNS tidak dicampur)
+        $agenda->load('pegawai');
+        foreach (['PNS' => 'nomor_memo_pns', 'Non PNS' => 'nomor_memo_non_pns'] as $label => $kolom) {
+            if ($agenda->pegawai->where('status_kepegawaian', $label)->isNotEmpty() && !filled($induk->{$kolom})) {
+                return $tolak("Agenda induk belum punya memo {$label}, padahal agenda ini ada peserta {$label}.");
+            }
+        }
+
+        $agenda->forceFill([
+            'induk_jakarta_id' => $induk->id,
+            // Satu memo = satu MAK: ikut MAK agenda induk
+            'mak' => $induk->mak,
+            'nominal_memo_pns' => null,
+            'nominal_memo_non_pns' => null,
+        ])->save();
+        $this->segarkanSnapshotMemo($induk);
+
+        return redirect()->route('agendas.show', $agenda)
+            ->with('success', 'Agenda ikut memo gabungan Jakarta "' . $induk->uraian_kegiatan . '".');
+    }
+
+    /** Keluarkan agenda dari memo gabungan (selama memo induk masih terbuka). */
+    public function lepasJakarta(Agenda $agenda)
+    {
+        $induk = $agenda->indukJakarta;
+        if (!$induk) {
+            return redirect()->route('agendas.show', $agenda);
+        }
+        if (!$induk->gabunganJakartaTerbuka()) {
+            return redirect()->route('agendas.show', $agenda)
+                ->with('warning', 'Memo gabungan sudah ditutup atau dikirim, agenda tidak bisa dilepas.');
+        }
+
+        $agenda->forceFill(['induk_jakarta_id' => null])->save();
+        $this->segarkanSnapshotMemo($induk);
+
+        return redirect()->route('agendas.show', $agenda)
+            ->with('success', 'Agenda dilepas dari memo gabungan. Isi nomor memo sendiri di halaman Anggaran & Memo kalau perlu.');
+    }
+
+    /** Tutup / buka lagi memo gabungan Jakarta (agenda induk). */
+    public function kunciJakarta(Agenda $agenda)
+    {
+        abort_unless($agenda->isJakarta() && !$agenda->induk_jakarta_id, 404);
+
+        $tutup = !$agenda->jakarta_dikunci_at;
+        $agenda->forceFill(['jakarta_dikunci_at' => $tutup ? now() : null])->save();
+
+        return redirect()->route('agendas.show', $agenda)->with('success', $tutup
+            ? 'Memo gabungan ditutup. Siap dikirim ke Keuangan / diinput SAKTI.'
+            : 'Memo gabungan dibuka lagi, agenda Jakarta lain bisa ikut.');
+    }
+
     public function destroy(Agenda $agenda)
     {
         // Memo yang sudah SAKTI/SP2D sudah tercatat di SAKTI, jadi agendanya tidak boleh dihapus.
@@ -1286,12 +1425,24 @@ class AgendaController extends Controller
                     . 'Ubah status memo menjadi Batal terlebih dahulu jika memang dibatalkan.');
         }
 
+        // Induk memo gabungan Jakarta: agenda nyusulnya harus dilepas dulu (memo mereka ada di sini)
+        if ($agenda->anakJakarta()->exists()) {
+            return redirect()->route('agendas.show', $agenda)
+                ->with('warning', 'Agenda ini induk memo gabungan Jakarta. Lepaskan dulu agenda yang ikut gabung sebelum menghapus.');
+        }
+
         // Hapus dokumen fisik yang terkait biar tidak jadi file sampah
         foreach ($agenda->dokumenUploads as $dokumen) {
             Storage::disk('public')->delete($dokumen->file_path);
         }
 
+        $indukId = $agenda->induk_jakarta_id;
         $agenda->delete();
+
+        // Agenda nyusul dihapus: total memo gabungan di induk ikut berkurang
+        if ($indukId && ($induk = Agenda::withoutGlobalScope('unit')->find($indukId))) {
+            $this->segarkanSnapshotMemo($induk);
+        }
 
         return redirect()->route('agendas.index')
             ->with('success', 'Agenda sudah dihapus.');

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\MenuAkses;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -10,12 +11,19 @@ class CheckRole
 {
     /**
      * Pakai di route: ->middleware('role:admin') atau ->middleware('role:user,admin')
+     * Pengaturan Menu per Role (super admin) bisa menambah atau mencabut akses; lihat App\Support\MenuAkses.
      */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
         $user = $request->user();
+        $namaRoute = $request->route()?->getName();
 
-        abort_unless($user && in_array($user->role, $roles, true), 403, 'Anda tidak memiliki akses ke halaman ini.');
+        $boleh = $user && (
+            in_array($user->role, $roles, true)
+            || MenuAkses::ditambahkan($namaRoute, $user->role, $roles)
+        );
+
+        abort_unless($boleh, 403, 'Anda tidak memiliki akses ke halaman ini.');
 
         return $next($request);
     }

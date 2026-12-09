@@ -128,7 +128,10 @@ class DisposisiController extends Controller
             ->when($fUnit > 0, fn($x) => $x->whereHas('disposisi', fn($d) => $d->whereIn('status', Disposisi::TERBUKA)
                 ->whereHas('kepada', fn($k) => $k->where('unit_id', $fUnit))))
             ->when(preg_match($polaTgl, $fDari), fn($x) => $x->whereDate('tanggal_terima', '>=', $fDari))
-            ->when(preg_match($polaTgl, $fSampai), fn($x) => $x->whereDate('tanggal_terima', '<=', $fSampai));
+            ->when(preg_match($polaTgl, $fSampai), fn($x) => $x->whereDate('tanggal_terima', '<=', $fSampai))
+            // Tahun anggaran aktif; dilewati kalau user menyaring rentang tanggal sendiri
+            ->when(!preg_match($polaTgl, $fDari) && !preg_match($polaTgl, $fSampai),
+                fn($x) => $x->whereRaw('YEAR(COALESCE(tanggal_kegiatan, tanggal_terima)) = ?', [\App\Support\TahunAnggaran::aktif()]));
 
         $tglTampil = 'DATE(COALESCE(tanggal_kegiatan, tanggal_terima))';
         $hariIni = today()->toDateString();

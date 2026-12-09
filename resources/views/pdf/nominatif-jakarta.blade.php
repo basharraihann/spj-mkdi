@@ -111,7 +111,7 @@
         ];
 
         // Hanya komponen yang dipilih di agenda ini, urutan mengikuti $labelKomponen.
-        $aktif = array_values(array_intersect(array_keys($labelKomponen), $agenda->komponen_biaya ?? []));
+        $aktif = array_values(array_intersect(array_keys($labelKomponen), $komponenGabungan ?? ($agenda->komponen_biaya ?? [])));
         $nKomp = count($aktif);
         $tampilJumlah = $nKomp > 1; // kolom Jumlah per orang hanya kalau komponennya lebih dari satu
 
@@ -128,11 +128,14 @@
         // Total kolom di tabel: No, Nama, Gol + komponen + (Jumlah) + Keterangan + 2 TTD
         $totalKolom = 3 + $nKomp + ($tampilJumlah ? 1 : 0) + 1 + 2;
 
-        $pegawaiList = $pegawaiList->sort(function ($a, $b) {
-            $urutanA = $a->urutan ?? PHP_INT_MAX;
-            $urutanB = $b->urutan ?? PHP_INT_MAX;
-            return $urutanA <=> $urutanB ?: $b->golongan_rank <=> $a->golongan_rank;
-        })->values();
+        // Memo gabungan Jakarta: sudah diurutkan per agenda di controller
+        if (empty($sudahUrut)) {
+            $pegawaiList = $pegawaiList->sort(function ($a, $b) {
+                $urutanA = $a->urutan ?? PHP_INT_MAX;
+                $urutanB = $b->urutan ?? PHP_INT_MAX;
+                return $urutanA <=> $urutanB ?: $b->golongan_rank <=> $a->golongan_rank;
+            })->values();
+        }
 
         $grandTotal = 0;
         $totalPerKomp = array_fill_keys($aktif, 0);
@@ -169,7 +172,7 @@
                     }
                     $grandTotal += $jumlah;
                     $no = $i + 1;
-                    $ket = $p->pivot->keterangan ?? $agenda->uraian_kegiatan;
+                    $ket = $p->ket_gabungan ?? ($p->pivot->keterangan ?? $agenda->uraian_kegiatan);
                     $ket = trim((string) $ket) !== '' ? $ket : '-';
                 @endphp
                 <tr>

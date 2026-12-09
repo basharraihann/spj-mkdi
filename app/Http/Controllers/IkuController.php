@@ -21,7 +21,7 @@ class IkuController extends Controller
     {
         $this->izin($request);
 
-        $tahun = (int) $request->query('tahun', now()->year);
+        $tahun = (int) $request->query('tahun', \App\Support\TahunAnggaran::aktif());
         $tahunList = collect([now()->year, now()->year + 1, $tahun])
             ->merge(SasaranKegiatan::query()->distinct()->pluck('tahun'))
             ->unique()->sortDesc()->values();

@@ -12,6 +12,9 @@
                     @case('rapat')
                         @include('kinerja._rapat')
                         @break
+                    @case('perdin')
+                        @include('kinerja._perdin')
+                        @break
                     @default
                         @include('kinerja._iku-anggaran')
                 @endswitch

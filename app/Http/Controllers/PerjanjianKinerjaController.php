@@ -30,7 +30,8 @@ class PerjanjianKinerjaController extends Controller
     public function index(Request $request)
     {
         $q = trim((string) $request->query('q', ''));
-        $tahun = $request->query('tahun');
+        // Bawaan: tahun anggaran dari login. ?tahun= (kosong) tetap bisa menampilkan semua tahun.
+        $tahun = $request->has('tahun') ? $request->query('tahun') : \App\Support\TahunAnggaran::aktif();
 
         $daftar = PerjanjianKinerja::query()
             ->with('unit')

@@ -62,6 +62,42 @@
             @enderror
         </div>
 
+        {{-- Tahun anggaran: isi aplikasi mengikuti tahun ini (bisa diganti lagi dari menu) --}}
+        @php $tahunPilih = (int) old('tahun_anggaran', session(\App\Support\TahunAnggaran::KUNCI, now()->year)); @endphp
+        <div class="city-field">
+            <label for="tahun_anggaran">Tahun Anggaran</label>
+            <div class="field-wrap">
+                <svg class="field-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                    stroke-width="1.8" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
+                </svg>
+                <select id="tahun_anggaran" name="tahun_anggaran" class="city-select">
+                    @foreach (\App\Support\TahunAnggaran::pilihan() as $th)
+                        <option value="{{ $th }}" @selected($th === $tahunPilih)>TA {{ $th }}</option>
+                    @endforeach
+                </select>
+                <svg class="select-caret" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+                </svg>
+            </div>
+            @error('tahun_anggaran')
+                <div class="city-error">{{ $message }}</div>
+            @enderror
+        </div>
+
+        <style>
+            .city-field .city-select {
+                width: 100%; appearance: none; -webkit-appearance: none; cursor: pointer;
+                padding: 12px 40px; border: 1.5px solid transparent; border-radius: 12px;
+                font-size: 0.85rem; font-weight: 500; color: #111827; background: #f1f5f9; outline: none;
+                transition: border-color .2s, box-shadow .2s;
+            }
+            .city-field .city-select:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, .15); background: #fff; }
+            .city-field .select-caret { position: absolute; right: 13px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: #6b7280; pointer-events: none; }
+            @media (max-width: 640px) { .city-field .city-select { padding: 14px 42px; font-size: 16px; } }
+        </style>
+
         {{-- Tombol --}}
         <button type="submit" class="city-btn">
             {{ __('Log in') }}

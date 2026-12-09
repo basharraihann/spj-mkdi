@@ -16,6 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
             'role' => \App\Http\Middleware\CheckRole::class,
         ]);
+        // Pengaturan Menu per Role (super admin): cabut akses halaman menu yang tidak dicentang
+        $middleware->appendToGroup('web', \App\Http\Middleware\MenuAksesMiddleware::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

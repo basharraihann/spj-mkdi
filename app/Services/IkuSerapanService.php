@@ -168,6 +168,20 @@ class IkuSerapanService
             })
             ->sortBy('unit')->values()->all();
 
-        return ['bulan' => $bulan, 'unit' => $unit];
+        // Total per bulan (semua unit): realisasi (SP2D) dan dalam proses, untuk kartu serapan per bulan.
+        $realisasi = array_fill(0, 12, 0);
+        $proses = array_fill(0, 12, 0);
+        $jumlah = array_fill(0, 12, 0);
+        foreach (collect($per)->flatMap(fn($p) => $p['baris'])->filter(fn($b) => $b['bulan']) as $b) {
+            $i = $b['bulan'] - 1;
+            $jumlah[$i]++;
+            if ($b['status'] === 'sp2d') {
+                $realisasi[$i] += $b['nominal'];
+            } else {
+                $proses[$i] += $b['nominal'];
+            }
+        }
+
+        return ['bulan' => $bulan, 'unit' => $unit, 'realisasi' => $realisasi, 'proses' => $proses, 'jumlah' => $jumlah];
     }
 }

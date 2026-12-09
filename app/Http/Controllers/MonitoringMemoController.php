@@ -147,8 +147,10 @@ class MonitoringMemoController extends Controller
         $rows = collect();
 
         // Memo lama (pra-outstanding) tidak ikut dipantau.
-        $agendas = Agenda::query()->where('is_legacy', false);
-        $entries = MemoEntry::query()->where('is_legacy', false);
+        // Hanya tahun anggaran aktif (dipilih saat login): agenda per tanggal mulai, memo mandiri per tanggal memo.
+        $ta = \App\Support\TahunAnggaran::aktif();
+        $agendas = Agenda::query()->where('is_legacy', false)->whereYear('tanggal_mulai', $ta);
+        $entries = MemoEntry::query()->where('is_legacy', false)->whereYear('tanggal_memo', $ta);
 
         if ($lintasUnit) {
             $agendas->withoutGlobalScope('unit');

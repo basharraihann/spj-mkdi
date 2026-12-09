@@ -49,6 +49,31 @@ Route::middleware(['auth', 'verified'])
 
 Route::middleware('auth')->group(function () {
 
+    // Ganti tahun anggaran aktif (dipilih saat login, bisa diganti dari sidebar)
+    Route::post('tahun-anggaran', function (\Illuminate\Http\Request $request) {
+        $data = $request->validate([
+            'tahun' => ['required', 'integer', 'in:' . implode(',', \App\Support\TahunAnggaran::pilihan())],
+        ]);
+        \App\Support\TahunAnggaran::set((int) $data['tahun']);
+
+        // Buang ?tahun= lama dari alamat asal supaya halaman langsung ikut tahun baru
+        $asal = url()->previous();
+        $bersih = preg_replace('/([?&])tahun=\d+&?/', '$1', $asal);
+
+        return redirect(rtrim($bersih, '?&'))->with('success', 'Tahun anggaran diganti ke ' . $data['tahun'] . '.');
+    })->name('tahun-anggaran.set');
+
+    // Menu per role: super admin mencentang menu yang muncul (dan boleh dibuka) untuk tiap role
+    Route::middleware('role:super_admin')
+        ->controller(\App\Http\Controllers\MenuAksesController::class)
+        ->prefix('pengaturan/menu-role')
+        ->name('menu-akses.')
+        ->group(function () {
+            Route::get('/', 'edit')->name('edit');
+            Route::put('/', 'update')->name('update');
+            Route::delete('/', 'reset')->name('reset');
+        });
+
     /*
     |--------------------------------------------------------------------------
     | Profile: semua role
@@ -127,6 +152,11 @@ Route::middleware('auth')->group(function () {
                     Route::post('dokumen', 'dokumenStore')->name('dokumen.store');
                     Route::post('dokumen/bulk', 'dokumenStoreAll')->name('dokumen.store-all');
                     Route::delete('dokumen/{dokumen}', 'dokumenDestroy')->name('dokumen.destroy');
+
+                    // Perdin Jakarta: memo gabungan (agenda nyusul ikut nominatif + memo agenda induk)
+                    Route::post('jakarta/gabung', 'gabungJakarta')->name('jakarta.gabung');
+                    Route::post('jakarta/lepas', 'lepasJakarta')->name('jakarta.lepas');
+                    Route::post('jakarta/kunci', 'kunciJakarta')->name('jakarta.kunci');
                 });
 
                 // Generate PDF (semua lewat AgendaPdfController)
@@ -348,8 +378,7 @@ Route::middleware('auth')->group(function () {
     Route::controller(SuratTugasController::class)
         ->prefix('surat-tugas')
         ->name('surat-tugas.')
-        ->middleware('role:tu_unit,eselon2,admin,super_admin')
-        ->group(function () {
+        ->middleware('role:user,tu_unit,eselon2,admin,super_admin')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('buat', 'create')->name('create');
             Route::post('/', 'store')->name('store');
@@ -439,8 +468,7 @@ Route::middleware('auth')->group(function () {
     | - ringkas/{ringkasan} (DELETE): hapus ringkasan (dicek unit di controller)
     |--------------------------------------------------------------------------
     */
-    Route::middleware('role:eselon2,tu_sekretariat,admin,super_admin')
-        ->controller(KinerjaController::class)
+    Route::middleware('role:user,eselon2,tu_sekretariat,admin,super_admin')->controller(KinerjaController::class)
         ->prefix('kinerja')
         ->name('kinerja.')
         ->group(function () {

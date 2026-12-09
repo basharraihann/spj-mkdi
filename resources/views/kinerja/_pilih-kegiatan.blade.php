@@ -13,11 +13,42 @@
     $svgFolder = 'M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z';
     $svgFolderBuka = 'M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 00-1.883 2.542l.857 6a2.25 2.25 0 002.227 1.932H19.05a2.25 2.25 0 002.227-1.932l.857-6a2.25 2.25 0 00-1.883-2.542m-16.5 0V6A2.25 2.25 0 016 3.75h3.879a1.5 1.5 0 011.06.44l2.122 2.12a1.5 1.5 0 001.06.44H18A2.25 2.25 0 0120.25 9v.776';
     $svgPanah = 'M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z';
+
+    // Daftar datar semua kegiatan (terbaru dulu) + teks pencarian tiap kegiatan
+    $ikuInfo = $sasaran->flatMap(fn($s) => $s->iku->map(fn($i) => ['id' => $i->id, 'label' => 'IKU ' . $i->nomor, 'nama' => $i->nama, 'sasaran' => $s->kode]))->keyBy('id');
+    $daftarKeg = $kegPerIku->flatten(1)
+        ->sortByDesc(fn($sr) => (string) ($sr->tanggal_kegiatan ?? $sr->tanggal_terima))
+        ->values();
+    $labelIku = function ($sr) use ($ikuInfo) {
+        if ($sr->iku_id && $ikuInfo->has($sr->iku_id)) {
+            $x = $ikuInfo[$sr->iku_id];
+            return ['teks' => $x['label'], 'sub' => $x['sasaran'] . ' · ' . $x['nama'], 'kelas' => 'bg-blue-50 text-blue-700 ring-blue-100'];
+        }
+        return $sr->non_iku
+            ? ['teks' => 'Non-IKU', 'sub' => 'Di luar IKU', 'kelas' => 'bg-slate-100 text-slate-600 ring-slate-200']
+            : ['teks' => 'Belum bertag', 'sub' => 'Perlu dilengkapi', 'kelas' => 'bg-red-50 text-red-600 ring-red-100'];
+    };
+    $teksKeg = $daftarKeg->mapWithKeys(function ($sr) use ($labelIku) {
+        $tgl = \Illuminate\Support\Carbon::parse($sr->tanggal_kegiatan ?? $sr->tanggal_terima);
+        $l = $labelIku($sr);
+        return [(string) $sr->id => mb_strtolower(implode(' ', array_filter([
+            $sr->perihal, $sr->asal_surat, $sr->nomor_surat, $sr->tempat, $sr->isi_ringkas,
+            $tgl->translatedFormat('d F Y'), $tgl->translatedFormat('M Y'), $l['teks'], $l['sub'],
+        ])))];
+    })->all();
 @endphp
 
 <form method="POST" action="{{ route('kinerja.ringkas') }}" data-progres class="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-4"
     x-data="{
         dipilih: [],
+        mode: 'daftar',
+        q: '',
+        teks: @js((object) $teksKeg),
+        cocok(id) {
+            const k = this.q.trim().toLowerCase();
+            return !k || k.split(/\s+/).every((w) => (this.teks[id] || '').includes(w));
+        },
+        get hasil() { return Object.keys(this.teks).filter((id) => this.cocok(id)); },
         semua(ids) { return ids.length > 0 && ids.every((i) => this.dipilih.includes(i)); },
         sebagian(ids) { return ids.some((i) => this.dipilih.includes(i)) && !this.semua(ids); },
         ubah(ids, cek) {
@@ -27,15 +58,58 @@
     }">
     @csrf
     <input type="hidden" name="tahun" value="{{ $tahun }}">
+    <template x-for="id in dipilih" :key="id"><input type="hidden" name="surat_id[]" :value="id"></template>
+
+    <div class="flex flex-wrap items-center gap-3">
+        <p class="text-sm font-semibold text-slate-800">Pilih kegiatan {{ $tahun }}
+            <span class="font-normal text-slate-500">· {{ $totalKeg }} kegiatan</span></p>
+
+        <label class="relative ml-auto min-w-[16rem] flex-1 sm:max-w-md">
+            <span class="sr-only">Cari kegiatan</span>
+            <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+            <input type="search" x-model="q" @input="if (q.trim()) mode = 'daftar'" @keydown.enter.prevent
+                placeholder="Cari perihal, asal surat, tempat, bulan, atau IKU…"
+                class="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100">
+        </label>
+
+        <div class="inline-flex rounded-xl border border-slate-200 bg-white p-0.5 text-xs font-medium" role="tablist" aria-label="Tampilan pemilih">
+            <button type="button" role="tab" :aria-selected="mode === 'daftar'" @click="mode = 'daftar'"
+                :class="mode === 'daftar' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'" class="rounded-lg px-3 py-1.5">Daftar</button>
+            <button type="button" role="tab" :aria-selected="mode === 'folder'" @click="mode = 'folder'; q = ''"
+                :class="mode === 'folder' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'" class="rounded-lg px-3 py-1.5">Per IKU</button>
+        </div>
+    </div>
 
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-        <p class="font-semibold text-slate-800">Pilih kegiatan {{ $tahun }}
-            <span class="font-normal text-slate-500">· {{ $totalKeg }} kegiatan</span></p>
-        <span class="text-slate-300">|</span>
-        <button type="button" class="font-medium text-slate-600 hover:underline" @click="$dispatch('folder-buka')">Buka semua folder</button>
-        <button type="button" class="font-medium text-slate-600 hover:underline" @click="$dispatch('folder-tutup')">Tutup semua folder</button>
-        <button type="button" class="font-medium text-slate-600 hover:underline" @click="dipilih = []">Kosongkan pilihan</button>
+        <span x-show="mode === 'daftar'" class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span><b class="font-semibold text-slate-700" x-text="hasil.length"></b> <span x-text="q.trim() ? 'hasil' : 'kegiatan, terbaru dulu'"></span></span>
+            <button type="button" class="font-medium text-blue-700 hover:underline" x-show="hasil.length" @click="ubah(hasil, true)" x-text="q.trim() ? 'Pilih semua hasil' : 'Pilih semua'"></button>
+        </span>
+        <span x-show="mode === 'folder'" x-cloak class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <button type="button" class="font-medium text-slate-600 hover:underline" @click="$dispatch('folder-buka')">Buka semua folder</button>
+            <button type="button" class="font-medium text-slate-600 hover:underline" @click="$dispatch('folder-tutup')">Tutup semua folder</button>
+        </span>
+        <button type="button" class="font-medium text-slate-600 hover:underline" x-show="dipilih.length" x-cloak @click="dipilih = []">Kosongkan pilihan</button>
     </div>
+
+    {{-- Tampilan daftar: semua kegiatan bisa dicari tanpa membuka folder --}}
+    <div x-show="mode === 'daftar'" class="space-y-2">
+        @foreach ($daftarKeg as $sr)
+            @php $l = $labelIku($sr); @endphp
+            <div x-show="cocok('{{ $sr->id }}')">
+                <p class="mb-1 flex min-w-0 items-center gap-1.5 px-1 text-[11px]">
+                    <span class="shrink-0 rounded-md px-1.5 py-0.5 font-semibold ring-1 {{ $l['kelas'] }}">{{ $l['teks'] }}</span>
+                    <span class="truncate text-slate-500" title="{{ $l['sub'] }}">{{ $l['sub'] }}</span>
+                </p>
+                @include('kinerja._kegiatan-item', ['s' => $sr, 'pilih' => true])
+            </div>
+        @endforeach
+        <p x-show="q.trim() && !hasil.length" x-cloak class="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500">
+            Tidak ada kegiatan yang cocok dengan "<span x-text="q"></span>".
+        </p>
+    </div>
+
+    <div x-show="mode === 'folder'" x-cloak class="space-y-3">
 
     @if ($sasaran->isEmpty() && $totalKeg === 0)
         <p class="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500">Belum ada sasaran, IKU, atau kegiatan pada tahun {{ $tahun }}.</p>
@@ -143,6 +217,7 @@
             </div>
         @endif
     @endforeach
+    </div>
 
     {{-- Bar aksi: muncul kalau ada yang dicentang --}}
     <div x-show="dipilih.length" x-cloak

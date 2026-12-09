@@ -32,6 +32,7 @@ class SuratTugasController extends Controller
                 ->where('nomor', 'like', "%{$q}%")
                 ->orWhere('kegiatan', 'like', "%{$q}%")
                 ->orWhereHas('peserta', fn($p) => $p->where('nama', 'like', "%{$q}%"))))
+            ->whereYear('tanggal_surat', \App\Support\TahunAnggaran::aktif()) // tahun anggaran dari login
             ->orderByDesc('tanggal_surat')->orderByDesc('id')
             ->paginate(15)->withQueryString();
 

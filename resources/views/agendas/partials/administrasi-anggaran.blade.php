@@ -374,6 +374,15 @@
 
         <div>
             <h4 class="text-xs font-semibold text-gray-500 mb-1">Nomor Memorandum</h4>
+            @if ($agenda->induk_jakarta_id && $agenda->indukJakarta)
+                <div class="rounded-lg border border-indigo-100 bg-indigo-50/60 px-3.5 py-3 text-sm text-indigo-800">
+                    Agenda ini ikut memo gabungan Jakarta
+                    <a href="{{ route('agendas.show', $agenda->indukJakarta) }}" class="font-semibold underline">{{ $agenda->indukJakarta->uraian_kegiatan }}</a>.
+                    Nomor memo mengikuti agenda induk
+                    ({{ collect([$agenda->indukJakarta->nomor_memo_pns, $agenda->indukJakarta->nomor_memo_non_pns])->filter()->implode(' / ') ?: '-' }}),
+                    tidak perlu diisi di sini.
+                </div>
+            @else
             @unless ($adaPns && $adaNonPns)
                 <p class="text-[11px] text-gray-400 mb-3">
                     Agenda ini hanya berisi peserta {{ $adaPns ? 'PNS' : 'Non PNS' }}, jadi hanya perlu satu nomor memo.
@@ -419,6 +428,7 @@
                     </div>
                 @endif
             </div>
+            @endif
         </div>
     </div>
 </section>

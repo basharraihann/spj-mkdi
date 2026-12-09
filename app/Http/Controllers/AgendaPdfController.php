@@ -55,14 +55,22 @@ class AgendaPdfController extends Controller
 
         // filter cuma pegawai dengan status yang sesuai
         $pegawaiFiltered = $agenda->pegawai->where('status_kepegawaian', $statusLabel)->values();
+        $komponenGabungan = null;
 
-        // Tujuan Jakarta pakai format nominatif khusus (pdf.nominatif-jakarta),
+        // Memo gabungan Jakarta: peserta agenda nyusul ikut di nominatif induk (urut per agenda).
+        if ($agenda->adaGabunganJakarta()) {
+            [$pegawaiFiltered, $komponenGabungan] = $this->pesertaGabunganJakarta($agenda, $statusLabel);
+        }
+
+        // Tujuan Jakarta / perdin Jakarta pakai format nominatif khusus (pdf.nominatif-jakarta),
         // selain itu pakai format biasa (pdf.nominatif).
-        $view = $this->isTujuanJakarta($agenda) ? 'pdf.nominatif-jakarta' : 'pdf.nominatif';
+        $view = $agenda->isJakarta() || $this->isTujuanJakarta($agenda) ? 'pdf.nominatif-jakarta' : 'pdf.nominatif';
 
         $pdf = Pdf::loadView($view, [
             'agenda' => $agenda,
             'pegawaiList' => $pegawaiFiltered,
+            'komponenGabungan' => $komponenGabungan,
+            'sudahUrut' => $komponenGabungan !== null,
             'statusLabel' => $statusLabel,
             'ppk' => $agenda->ppk,
             'bendahara' => $agenda->bendahara,
@@ -82,7 +90,7 @@ class AgendaPdfController extends Controller
 
         // Daftar rincian biaya yang ditampilkan di lampiran memorandum halaman 2,
         // diturunkan dari komponen biaya yang dipilih di halaman peserta.
-        $rincianBiaya = collect($agenda->komponen_biaya ?? [])
+        $rincianBiaya = $agenda->kelompokJakarta()->flatMap(fn($a) => $a->komponen_biaya ?? [])->unique()
             ->map(fn($key) => self::KOMPONEN_LABELS[$key] ?? ucfirst(str_replace('_', ' ', $key)))
             ->values()
             ->all();
@@ -119,15 +127,16 @@ class AgendaPdfController extends Controller
      */
     private function buildLampiran(Agenda $agenda, string $statusLabel): array
     {
-        $peserta = $agenda->pegawai
-            ->where('status_kepegawaian', $statusLabel)
-            ->values();
+        // Memo gabungan Jakarta: semua agenda nyusul ikut dijumlah (biaya dihitung per agendanya sendiri)
+        $kelompok = $agenda->kelompokJakarta();
 
         // Jumlahkan tiap item dari semua peserta, buang yang totalnya 0
         $totalPerItem = [];
-        foreach ($peserta as $p) {
-            foreach ($this->itemBiayaPeserta($p->pivot, $agenda, $p) as $label => $nilai) {
-                $totalPerItem[$label] = ($totalPerItem[$label] ?? 0) + $nilai;
+        foreach ($kelompok as $ag) {
+            foreach ($ag->pegawai->where('status_kepegawaian', $statusLabel) as $p) {
+                foreach ($this->itemBiayaPeserta($p->pivot, $ag, $p) as $label => $nilai) {
+                    $totalPerItem[$label] = ($totalPerItem[$label] ?? 0) + $nilai;
+                }
             }
         }
 
@@ -164,8 +173,17 @@ class AgendaPdfController extends Controller
             $stInfo .= ' Tanggal ' . Carbon::parse($tanggalSt)->translatedFormat('d F Y');
         }
 
+        $perihal = $agenda->uraian_kegiatan;
+        if ($kelompok->count() > 1) {
+            $stInfo = $kelompok->map(function (Agenda $ag) {
+                $tgl = $ag->tanggal_mulai ? ' Tanggal ' . Carbon::parse($ag->tanggal_mulai)->translatedFormat('d F Y') : '';
+                return 'ST No. ' . ($ag->nomor_st ?? '-') . $tgl;
+            })->implode('; ');
+            $perihal = $kelompok->pluck('uraian_kegiatan')->filter()->unique()->implode('; ');
+        }
+
         return [
-            'perihal' => $agenda->uraian_kegiatan,
+            'perihal' => $perihal,
             'st_info' => $stInfo,
             'items' => $items,
             'pegawai' => $pegawai,
@@ -427,6 +445,38 @@ class AgendaPdfController extends Controller
      * Multi-tujuan: format Jakarta hanya kalau SEMUA tujuan Jakarta; ada satu saja tujuan
      * di luar Jakarta -> format biasa.
      */
+    /**
+     * Peserta nominatif memo gabungan Jakarta: induk + agenda nyusul, urut per agenda,
+     * tiap baris diberi keterangan kegiatan + tanggalnya. Juga gabungan komponen biaya.
+     *
+     * @return array{0: \Illuminate\Support\Collection, 1: array}
+     */
+    private function pesertaGabunganJakarta(Agenda $agenda, string $statusLabel): array
+    {
+        $kelompok = $agenda->kelompokJakarta();
+        $daftar = collect();
+
+        foreach ($kelompok as $ag) {
+            $tgl = $ag->tanggal_mulai ? Carbon::parse($ag->tanggal_mulai)->translatedFormat('d M Y') : '';
+            if ($ag->tanggal_selesai && $ag->tanggal_mulai && !Carbon::parse($ag->tanggal_selesai)->isSameDay($ag->tanggal_mulai)) {
+                $tgl .= ' s.d. ' . Carbon::parse($ag->tanggal_selesai)->translatedFormat('d M Y');
+            }
+
+            $ag->pegawai->where('status_kepegawaian', $statusLabel)
+                ->sort(fn($a, $b) => ($a->urutan ?? PHP_INT_MAX) <=> ($b->urutan ?? PHP_INT_MAX)
+                    ?: $b->golongan_rank <=> $a->golongan_rank)
+                ->each(function ($p) use ($ag, $tgl, $daftar) {
+                    $uraian = trim((string) ($p->pivot->keterangan ?? '')) ?: $ag->uraian_kegiatan;
+                    $p->setAttribute('ket_gabungan', trim($uraian . ($tgl ? " ({$tgl})" : '')));
+                    $daftar->push($p);
+                });
+        }
+
+        $komponen = $kelompok->flatMap(fn($a) => $a->komponen_biaya ?? [])->unique()->values()->all();
+
+        return [$daftar->values(), $komponen];
+    }
+
     private function isTujuanJakarta(Agenda $agenda): bool
     {
         return $agenda->daftarTujuan()->every(

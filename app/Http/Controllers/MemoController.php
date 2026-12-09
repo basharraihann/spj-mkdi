@@ -48,6 +48,7 @@ class MemoController extends Controller
         $agendas = Agenda::query()
             ->when($lintasUnit, fn($q) => $q->withoutGlobalScope('unit'))
             ->with(['penanggungJawab', 'pic'])
+            ->whereYear('tanggal_mulai', \App\Support\TahunAnggaran::aktif()) // tahun anggaran dari login
             ->latest()
             ->get();
 
@@ -117,6 +118,7 @@ class MemoController extends Controller
             ->when($lintasUnit, fn($q) => $q->withoutGlobalScope('unit'))
             ->with('pic')
             ->withCount(['nominatifs' => fn($q) => $q->withoutGlobalScope('unit')])
+            ->whereYear('tanggal_memo', \App\Support\TahunAnggaran::aktif())
             ->get();
 
         foreach ($entries as $entry) {

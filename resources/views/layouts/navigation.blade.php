@@ -51,6 +51,24 @@ Ikon: Heroicons v2 outline (stroke 1.6).
                         @endif
                     </span>
                 </a>
+
+                {{-- Tahun anggaran aktif (dipilih saat login). Ganti = semua halaman ikut tahun ini. --}}
+                @php $taAktif = \App\Support\TahunAnggaran::aktif(); @endphp
+                <form method="POST" action="{{ route('tahun-anggaran.set') }}" class="mt-2"
+                    :class="sidebarCollapsed ? 'lg:hidden' : ''">
+                    @csrf
+                    <label class="flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/60 px-2.5 py-1.5">
+                        <svg class="h-4 w-4 shrink-0 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" /></svg>
+                        <span class="text-[11px] font-semibold uppercase tracking-wide text-blue-700">Tahun Anggaran</span>
+                        <select name="tahun" onchange="this.form.submit()" aria-label="Tahun anggaran"
+                            class="ml-auto cursor-pointer rounded-lg border-0 bg-white py-0.5 pl-2 pr-7 text-xs font-bold text-slate-900 shadow-sm ring-1 ring-blue-100 focus:ring-2 focus:ring-blue-500">
+                            @foreach (\App\Support\TahunAnggaran::pilihan() as $th)
+                                <option value="{{ $th }}" @selected($th === $taAktif)>{{ $th }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                </form>
+                <p x-show="sidebarCollapsed" x-cloak class="mt-1 hidden text-center text-[10px] font-bold text-blue-700 lg:block" title="Tahun anggaran {{ $taAktif }}">TA {{ $taAktif }}</p>
             </div>
         @endauth
 
@@ -93,7 +111,7 @@ Ikon: Heroicons v2 outline (stroke 1.6).
                     'label' => 'SPJ',
                     'items' => [
                         ['route' => 'agendas.index', 'roles' => ['user', 'admin', 'super_admin'], 'active' => request()->routeIs('agendas.*'), 'label' => __('Agenda'), 'icon' => $ikon['agenda']],
-                        ['route' => 'surat-tugas.index', 'roles' => ['tu_unit', 'eselon2', 'admin', 'super_admin'], 'active' => request()->routeIs('surat-tugas.*'), 'label' => __('Surat Tugas'), 'icon' => $ikon['surat-tugas']],
+                        ['route' => 'surat-tugas.index', 'roles' => ['user', 'tu_unit', 'eselon2', 'admin', 'super_admin'], 'active' => request()->routeIs('surat-tugas.*'), 'label' => __('Surat Tugas'), 'icon' => $ikon['surat-tugas']],
                         ['route' => 'nominatif.index', 'roles' => ['user', 'admin', 'super_admin'], 'active' => request()->routeIs('nominatif.*'), 'label' => __('Nominatif'), 'icon' => $ikon['nominatif']],
                         ['route' => 'memo.index', 'roles' => ['user', 'admin', 'super_admin'], 'active' => request()->routeIs('memo.*'), 'label' => __('Memorandum'), 'icon' => $ikon['memo']],
                         ['route' => 'monitoring.index', 'roles' => ['user', 'tu_unit', 'tu_sekretariat', 'admin', 'super_admin'], 'active' => request()->routeIs('monitoring.*'), 'label' => __('Monitoring Memo'), 'icon' => $ikon['monitoring']],
@@ -120,7 +138,7 @@ Ikon: Heroicons v2 outline (stroke 1.6).
                     'label' => 'Kinerja',
                     'items' => [
                         // Data dibatasi per unit di KinerjaController (admin melihat semua)
-                        ['route' => 'kinerja.index', 'roles' => ['eselon2', 'tu_sekretariat', 'admin', 'super_admin'], 'active' => request()->routeIs('kinerja.*'), 'label' => __('Kinerja'), 'icon' => $ikon['kinerja']],
+                        ['route' => 'kinerja.index', 'roles' => ['user', 'eselon2', 'tu_sekretariat', 'admin', 'super_admin'], 'active' => request()->routeIs('kinerja.*'), 'label' => __('Kinerja'), 'icon' => $ikon['kinerja']],
                         // Perjanjian Kinerja: semua akun (data PK dibatasi unit)
                         ['route' => 'pk.index', 'active' => request()->routeIs('pk.*'), 'label' => __('Perjanjian Kinerja'), 'icon' => $ikon['pk']],
                         ['route' => 'iku.index', 'roles' => $admin, 'active' => request()->routeIs('iku.*'), 'label' => __('Master IKU'), 'icon' => $ikon['iku']],
@@ -131,16 +149,21 @@ Ikon: Heroicons v2 outline (stroke 1.6).
                     'items' => [
                         ['route' => 'pegawais.index', 'roles' => ['tu_unit', 'tu_sekretariat', 'admin', 'super_admin'], 'active' => request()->routeIs('pegawais.*'), 'label' => __('Pegawai'), 'icon' => $ikon['pegawai']],
                         ['route' => 'users.index', 'roles' => $admin, 'active' => request()->routeIs('users.*'), 'label' => __('User Manajemen'), 'icon' => $ikon['users']],
+                        // Super admin saja (tidak ikut diatur): ceklis menu yang muncul di tiap role
+                        ['route' => 'menu-akses.edit', 'roles' => ['super_admin'], 'tetap' => true, 'active' => request()->routeIs('menu-akses.*'), 'label' => __('Menu per Role'), 'icon' => 'M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75'],
                     ],
                 ],
             ];
 
-            // Filter item sesuai role user yang login, lalu buang kelompok yang kosong
+            // Filter item sesuai role user yang login, lalu buang kelompok yang kosong.
+            // Role tiap menu bisa diatur super admin (Menu per Role, App\Support\MenuAkses); 'roles' di atas = bawaan.
             $role = Auth::user()?->role;
             $groups = collect($groups)
                 ->map(function ($group) use ($role) {
                     $group['items'] = collect($group['items'])
-                        ->filter(fn($item) => empty($item['roles']) || in_array($role, $item['roles'], true))
+                        ->filter(fn($item) => empty($item['tetap']) && isset(\App\Support\MenuAkses::MENU[$item['route']])
+                            ? \App\Support\MenuAkses::boleh($item['route'], $role)
+                            : (empty($item['roles']) || in_array($role, $item['roles'], true)))
                         ->values()
                         ->all();
                     return $group;

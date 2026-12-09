@@ -29,10 +29,16 @@ class AnggaranController extends Controller
 
     public function data()
     {
-        $active = AnggaranUpload::where('is_active', true)->latest('id')->first();
+        // Data realisasi untuk tahun anggaran aktif (dipilih saat login): upload yang per_tanggal-nya
+        // di tahun itu, utamakan yang aktif. Untuk tahun berjalan, kalau belum ada, pakai upload aktif seperti biasa.
+        $ta = \App\Support\TahunAnggaran::aktif();
+        $active = AnggaranUpload::whereYear('per_tanggal', $ta)->orderByDesc('is_active')->latest('id')->first()
+            ?? ($ta === (int) now()->year
+                ? AnggaranUpload::where('is_active', true)->latest('id')->first()
+                : null);
 
         if (!$active) {
-            return response()->json(['upload' => null, 'items' => [], 'outstanding' => (object) []]);
+            return response()->json(['upload' => null, 'items' => [], 'outstanding' => (object) [], 'tahun' => $ta]);
         }
 
         // Pemetaan RO -> unit kerja dicocokkan di sini (saat data diambil), bukan saat import,

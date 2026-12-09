@@ -404,6 +404,48 @@
                     lain.</p>
             </div>
 
+            {{-- Jenis perdin: Jakarta (dalam kota) bisa digabung ke memo agenda Jakarta lain (nyusul) --}}
+            @php
+                $vJenis = old('jenis_perdin', $agenda?->jenis_perdin ?? (request('jenis') === 'jakarta' ? 'jakarta' : 'luar_kota'));
+                $jenisTerkunci = $isEdit && ($agenda->induk_jakarta_id || $agenda->anakJakarta()->exists());
+            @endphp
+            <div>
+                <label class="block text-xs font-semibold text-gray-500 mb-1.5">Jenis Perjalanan <span class="text-red-400">*</span></label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="jenis-perdin-wrap">
+                    @foreach (['luar_kota' => ['Luar Kota', 'Memo & nominatif sendiri per agenda.'], 'jakarta' => ['Dalam Kota (Jakarta)', 'Bisa digabung dengan agenda Jakarta lain jadi 1 nominatif & 1 memo, SPD tetap per agenda.']] as $val => [$judul, $ket])
+                        <label class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 cursor-pointer transition has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50/60 border-gray-200 hover:border-gray-300 {{ $jenisTerkunci && $vJenis !== $val ? 'opacity-50 pointer-events-none' : '' }}">
+                            <input type="radio" name="jenis_perdin" value="{{ $val }}" class="mt-0.5 text-blue-600 focus:ring-blue-500"
+                                @checked($vJenis === $val) @disabled($jenisTerkunci && $vJenis !== $val)>
+                            <span>
+                                <span class="block text-sm font-semibold text-gray-700">{{ $judul }}</span>
+                                <span class="block text-xs text-gray-400">{{ $ket }}</span>
+                            </span>
+                        </label>
+                    @endforeach
+                </div>
+                @if ($jenisTerkunci)
+                    <p class="text-xs text-amber-600 mt-1">Agenda ini sudah masuk memo gabungan Jakarta, jenisnya tidak bisa diubah.</p>
+                @endif
+                @error('jenis_perdin')<p class="text-xs text-red-500 mt-1">{{ $message }}</p>@enderror
+                <script>
+                    document.addEventListener('DOMContentLoaded', function () {
+                        const sel = document.getElementById('tujuan-select');
+                        document.querySelectorAll('#jenis-perdin-wrap input[name=jenis_perdin]').forEach(function (r) {
+                            r.addEventListener('change', function () {
+                                if (!sel || r.value !== 'jakarta' || !r.checked) return;
+                                const opt = Array.from(sel.options).find(o => /jakarta/i.test(o.value));
+                                if (opt && sel.value !== opt.value) {
+                                    sel.value = opt.value;
+                                    sel.dispatchEvent(new Event('change', { bubbles: true }));
+                                }
+                            });
+                        });
+                        const awal = document.querySelector('#jenis-perdin-wrap input[name=jenis_perdin]:checked');
+                        if (awal && awal.value === 'jakarta' && sel && !sel.value) awal.dispatchEvent(new Event('change'));
+                    });
+                </script>
+            </div>
+
             <div>
                 <label class="block text-xs font-semibold text-gray-500 mb-1.5">Uraian Kegiatan <span
                         class="text-red-400">*</span></label>

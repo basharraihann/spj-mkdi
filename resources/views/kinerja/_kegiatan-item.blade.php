@@ -27,7 +27,8 @@
     @else class="border-slate-200" @endif>
     <div class="flex items-start gap-2.5 px-3 py-2.5">
         @if ($pilih)
-            <input type="checkbox" name="surat_id[]" value="{{ $s->id }}" x-model="dipilih"
+            {{-- Tanpa name: yang dikirim adalah input tersembunyi dari `dipilih` (kegiatan bisa tampil di daftar dan di folder) --}}
+            <input type="checkbox" value="{{ $s->id }}" x-model="dipilih"
                 aria-label="Pilih kegiatan {{ $s->perihal }}"
                 class="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
         @endif

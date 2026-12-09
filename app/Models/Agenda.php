@@ -42,6 +42,7 @@ class Agenda extends Model
         'jenis_uang_harian' => 'array',
         'anggaran_at' => 'datetime',
         'is_legacy' => 'boolean',
+        'jakarta_dikunci_at' => 'datetime',
     ];
 
     public function pegawai()
@@ -290,6 +291,12 @@ class Agenda extends Model
         return $this->pegawai->sum(fn($p) => $this->hitungBiaya($p));
     }
 
+    /** Biaya satu peserta (pegawai dari relasi pegawai, dengan pivot). Dipakai rekap perdin per pegawai. */
+    public function biayaPeserta($p): float
+    {
+        return (float) $this->hitungBiaya($p);
+    }
+
     protected function hitungBiaya($p)
     {
         // Lumpsum = jumlah dari semua pasang hari x rate yang aktif (4 jenis UH).
@@ -317,29 +324,109 @@ class Agenda extends Model
             + ($p->pivot->honor_narsum ?? 0);
     }
 
+    // ===== Perdin Jakarta: memo gabungan =====
+    // Agenda Jakarta yang "nyusul" (induk_jakarta_id terisi) tidak punya memo sendiri: peserta dan
+    // biayanya ikut nominatif + memo agenda induk. SPD, ST, rincian biaya tetap per agenda.
+
+    public function anakJakarta()
+    {
+        // Tanpa scope unit: Keuangan (lintas unit) tetap harus menjumlah agenda nyusul milik unit lain
+        return $this->hasMany(Agenda::class, 'induk_jakarta_id')->withoutGlobalScope('unit')
+            ->orderBy('tanggal_mulai')->orderBy('id');
+    }
+
+    public function indukJakarta()
+    {
+        return $this->belongsTo(Agenda::class, 'induk_jakarta_id')->withoutGlobalScope('unit');
+    }
+
+    public function isJakarta(): bool
+    {
+        return ($this->jenis_perdin ?? 'luar_kota') === 'jakarta';
+    }
+
+    /** Agenda ini induk memo gabungan Jakarta yang sudah punya agenda nyusul. */
+    public function adaGabunganJakarta(): bool
+    {
+        return $this->isJakarta() && !$this->induk_jakarta_id && $this->anakJakarta->isNotEmpty();
+    }
+
+    /** Induk + agenda nyusul (urut tanggal). Untuk agenda biasa: hanya dirinya. */
+    public function kelompokJakarta(): Collection
+    {
+        if (!$this->isJakarta() || $this->induk_jakarta_id) {
+            return collect([$this]);
+        }
+
+        return collect([$this])->merge($this->anakJakarta->load('pegawai'));
+    }
+
+    /** Memo gabungan masih bisa ditambah agenda nyusul: belum dikunci dan memonya belum dikirim. */
+    public function gabunganJakartaTerbuka(): bool
+    {
+        if (!$this->isJakarta() || $this->induk_jakarta_id || $this->jakarta_dikunci_at) {
+            return false;
+        }
+
+        foreach (['pns' => 'status_pns', 'non_pns' => 'status_non_pns'] as $s => $kolomStatus) {
+            if (!filled($this->{'nomor_memo_' . $s})) {
+                continue;
+            }
+            if (($this->{$kolomStatus} ?: 'outstanding') !== 'outstanding') {
+                return false;
+            }
+            if (!in_array(\App\Services\MemoTahapService::tahapSaatIni("agenda-{$this->id}-{$s}"), ['draft', 'dikembalikan'], true)) {
+                return false;
+            }
+        }
+
+        return filled($this->nomor_memo_pns) || filled($this->nomor_memo_non_pns);
+    }
+
+    /** Biaya peserta berstatus tertentu di agenda ini saja (tanpa agenda nyusul). */
+    public function biayaSendiri(string $statusLabel): float
+    {
+        return (float) $this->pegawai
+            ->where('status_kepegawaian', $statusLabel)
+            ->sum(fn($p) => $this->hitungBiaya($p));
+    }
+
+    /** Untuk memo: induk Jakarta menjumlah biaya agenda nyusulnya juga. */
+    private function biayaMemo(string $statusLabel): float
+    {
+        $total = $this->biayaSendiri($statusLabel);
+
+        if ($this->isJakarta() && !$this->induk_jakarta_id && $this->exists) {
+            foreach ($this->anakJakarta as $anak) {
+                $total += $anak->biayaSendiri($statusLabel);
+            }
+        }
+
+        return $total;
+    }
+
     public function getBiayaAsnAttribute()
     {
-        return $this->pegawai
-            ->where('status_kepegawaian', 'PNS')
-            ->sum(fn($p) => $this->hitungBiaya($p));
+        return $this->biayaMemo('PNS');
     }
 
     public function getBiayaNonAsnAttribute()
     {
-        return $this->pegawai
-            ->where('status_kepegawaian', 'Non PNS')
-            ->sum(fn($p) => $this->hitungBiaya($p));
+        return $this->biayaMemo('Non PNS');
     }
 
     public function rincianTransfer(string $statusLabel)
     {
-        return $this->pegawai
+        $gabungan = $this->adaGabunganJakarta();
+
+        return $this->kelompokJakarta()->flatMap(fn(Agenda $a) => $a->pegawai
             ->where('status_kepegawaian', $statusLabel)
             ->map(fn($p) => [
                 'nama' => $p->nama,
-                'keterangan' => 'Perjalanan Dinas ke ' . $this->tujuan,
-                'total_bersih' => $this->hitungBiaya($p),
-            ])
+                'keterangan' => 'Perjalanan Dinas ke ' . $a->tujuan
+                    . ($gabungan ? ' (' . $a->tanggal_mulai?->translatedFormat('d M Y') . ')' : ''),
+                'total_bersih' => $a->hitungBiaya($p),
+            ]))
             ->values();
     }
 }

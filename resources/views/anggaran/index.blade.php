@@ -980,6 +980,35 @@
                                 return;
                             }
                             ctx.fillStyle = '#334155';
+                            // Mode 'pair' (kolom berpasangan, mis. Pagu | Realisasi per unit): kalau angka tidak muat
+                            // di atas tiap kolom, tulis satu angka saja (dataset pertama) di tengah pasangan;
+                            // kalau masih tidak muat, tulis tegak. Mencegah angka saling menabrak saat unit dipisah.
+                            if (!horiz && opt.mode === 'pair') {
+                                const metas = chart.data.datasets.map((_, k) => chart.getDatasetMeta(k)).filter((m) => !m.hidden && m.data[i]);
+                                const lebarMaks = Math.max(...chart.data.datasets.map((d, k) => {
+                                    const t = opt.fmt(d.data[i], k, i);
+                                    return t ? ctx.measureText(t).width : 0;
+                                }));
+                                if (bar.width >= lebarMaks + 4) {
+                                    ctx.textAlign = 'center'; ctx.fillText(txt, bar.x, bar.y - 10);
+                                    return;
+                                }
+                                if (metas[0] !== meta) return;   // angka lain diwakili dataset pertama yang tampil
+                                const xs = metas.map((m) => m.data[i].x), w = metas.reduce((s, m) => s + m.data[i].width, 0) + 4;
+                                const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+                                const topY = Math.min(...metas.map((m) => m.data[i].y));
+                                if (w >= tw + 4) {
+                                    ctx.textAlign = 'center'; ctx.fillText(txt, cx, topY - 10);
+                                } else {
+                                    ctx.save();
+                                    ctx.translate(cx, topY - 6);
+                                    ctx.rotate(-Math.PI / 2);
+                                    ctx.textAlign = 'left';
+                                    ctx.fillText(txt, 0, 0);
+                                    ctx.restore();
+                                }
+                                return;
+                            }
                             if (horiz) { ctx.textAlign = 'left'; ctx.fillText(txt, bar.x + 6, bar.y); }
                             else if (opt.rotate) {   // batang sempit (banyak unit): tulisan tegak di atas batang
                                 ctx.save();
@@ -1264,10 +1293,13 @@
 
                 // 2) Pagu dan Realisasi per unit: kolom tegak, dua kolom per unit
                 //    (Pagu muda berbingkai, Realisasi pekat). Persen realisasi ditulis di bawah nama unit.
+                // Banyak unit (mode Pisah): grafik dipertinggi dan nama unit dibungkus lebih pendek supaya tidak bertabrakan
+                const banyakUnit = units.length > 6;
+                $('ch-unit-wrap').style.height = banyakUnit ? '24rem' : '';
                 mkChart('ch-unit', {
                     type: 'bar',
                     data: {
-                        labels: units.map((u) => [...wrapLbl(unitName(u), 14), pct2(pctOf(A(u)))]),
+                        labels: units.map((u) => [...wrapLbl(unitName(u), banyakUnit ? 10 : 14), pct2(pctOf(A(u)))]),
                         datasets: [
                             { label: 'Pagu', data: units.map((u) => A(u).pagu), backgroundColor: (c) => lighten(unitClr(units[c.dataIndex] ?? ''), .78), borderWidth: 0, borderRadius: 4, borderSkipped: false, maxBarThickness: 44 },
                             { label: 'Realisasi', data: units.map((u) => A(u).sd), backgroundColor: (c) => unitClr(units[c.dataIndex] ?? ''), borderWidth: 0, borderRadius: 4, borderSkipped: false, maxBarThickness: 44 },
@@ -1278,8 +1310,9 @@
                         interaction: { mode: 'index', axis: 'x', intersect: false },
                         onClick: (e, els) => { if (els.length) { const k = units[els[0].index]; setTimeout(() => pickUnit(k), 0); } },
                         scales: {
-                            y: { min: 0, grid: { color: '#eef2f7' }, ticks: { callback: (v) => compact(v), maxTicksLimit: 6 } },
-                            x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+                            // grace: ruang di atas kolom tertinggi untuk angka (juga yang ditulis tegak)
+                            y: { min: 0, grace: units.length > 6 ? '22%' : '8%', grid: { color: '#eef2f7' }, ticks: { callback: (v) => compact(v), maxTicksLimit: 6 } },
+                            x: { grid: { display: false }, ticks: { font: { size: 10 }, autoSkip: false } },
                         },
                         plugins: {
                             legend: {
@@ -1309,7 +1342,7 @@
                                 },
                             },
                             dimBars: { dim: (i) => U.units.size > 0 && !isSel(units[i]) },
-                            valueLabels: { fmt: (v) => compact(v), size: 10 },
+                            valueLabels: { fmt: (v) => compact(v), size: 10, mode: 'pair' },
                         },
                     },
                 });
@@ -1916,7 +1949,7 @@
                 .then((r) => r.json())
                 .then((d) => {
                     if (!d.upload) {
-                        $('ang-meta').textContent = 'Belum ada data.';
+                        $('ang-meta').textContent = 'Belum ada data realisasi untuk tahun anggaran ' + (d.tahun || '') + '.';
                         $('ang-empty').classList.remove('hidden');
                         return;
                     }

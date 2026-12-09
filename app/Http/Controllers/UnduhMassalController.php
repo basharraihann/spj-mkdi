@@ -300,7 +300,19 @@ class UnduhMassalController extends Controller
             $rows = $rows->reject(fn($m) => in_array($m['tahap'], ['draft', 'dikembalikan'], true));
         }
 
-        return $rows->sortByDesc(fn($m) => $m['tgl_memo']?->timestamp ?? 0)->values();
+        // Nomor SPP/SPBy (diisi Keuangan saat Input SAKTI) ikut ditampilkan dan bisa dicari.
+        $spp = DB::table('memo_progres')
+            ->whereIn('memo_key', $rows->pluck('id')->all())
+            ->whereNotNull('nomor_spp_spby')->where('nomor_spp_spby', '!=', '')
+            ->get(['memo_key', 'jenis_dokumen', 'nomor_spp_spby'])
+            ->keyBy('memo_key');
+
+        return $rows
+            ->map(fn($m) => $m + [
+                'nomor_spp_tampil' => isset($spp[$m['id']]) ? trim($spp[$m['id']]->nomor_spp_spby) : null,
+                'jenis_spp_tampil' => isset($spp[$m['id']]) ? ($spp[$m['id']]->jenis_dokumen ?: 'SPP/SPM') : null,
+            ])
+            ->sortByDesc(fn($m) => $m['tgl_memo']?->timestamp ?? 0)->values();
     }
 
     /** Satu baris per dokumen. */
@@ -313,7 +325,7 @@ class UnduhMassalController extends Controller
         $entryIds = $memos->filter(fn($m) => str_starts_with($m['id'], 'entry-'))
             ->map(fn($m) => (int) substr($m['id'], 6))->unique()->all();
 
-        $agendas = Agenda::withoutGlobalScope('unit')->with('pegawai')
+        $agendas = Agenda::withoutGlobalScope('unit')->with(['pegawai', 'anakJakarta.pegawai'])
             ->whereIn('id', $agendaIds)->get()->keyBy('id');
         $entries = MemoEntry::withoutGlobalScope('unit')
             ->with(['nominatifs' => fn($q) => $q->withoutGlobalScope('unit')])
@@ -344,6 +356,8 @@ class UnduhMassalController extends Controller
                     'tahap' => $m['tahap'],
                     'nominal_memo' => $m['nominal'],
                     'folder' => $folder,
+                    'nomor_spp_tampil' => $m['nomor_spp_tampil'] ?? null,
+                    'jenis_spp_tampil' => $m['jenis_spp_tampil'] ?? null,
                 ]);
             };
 
@@ -356,18 +370,24 @@ class UnduhMassalController extends Controller
                 }
                 $slug = $x[2] === 'pns' ? 'pns' : 'non-pns';
                 $label = $x[2] === 'pns' ? 'PNS' : 'Non PNS';
-                $peserta = $agenda->pegawai->where('status_kepegawaian', $label)->values();
+                // Memo gabungan Jakarta: dokumen per peserta agenda nyusul ikut di memo induk
+                $kelompok = $agenda->kelompokJakarta();
+                $gabungan = $kelompok->count() > 1;
 
-                if ($peserta->isNotEmpty()) {
+                if ($kelompok->contains(fn($a) => $a->pegawai->where('status_kepegawaian', $label)->isNotEmpty())) {
                     $tambah("nomagenda|{$agenda->id}|{$slug}", 'Nominatif', 'Nominatif');
                 }
-                foreach ($peserta as $p) {
-                    $nama = $p->nama_gelar ?? $p->nama;
-                    $n = $this->aman($nama);
-                    $tambah("spd|{$agenda->id}|{$p->id}", 'SPD', "SPD-{$n}", $nama);
-                    $tambah("rincian|{$agenda->id}|{$p->id}", 'Rincian Biaya', "RincianBiaya-{$n}", $nama);
-                    $tambah("riil|{$agenda->id}|{$p->id}", 'Pengeluaran Riil', "PengeluaranRiil-{$n}", $nama);
-                    $tambah("merge|{$agenda->id}|{$p->id}", 'Merge Dokumen', "Merge-{$n}", $nama);
+                foreach ($kelompok as $ag) {
+                    // Gabungan: pegawai yang sama bisa ikut beberapa agenda, nama file diberi tanggal agenda
+                    $akhiran = $gabungan ? '-' . ($ag->tanggal_mulai?->format('Ymd') ?? $ag->id) . '-' . $ag->id : '';
+                    foreach ($ag->pegawai->where('status_kepegawaian', $label)->values() as $p) {
+                        $nama = $p->nama_gelar ?? $p->nama;
+                        $n = $this->aman($nama) . $akhiran;
+                        $tambah("spd|{$ag->id}|{$p->id}", 'SPD', "SPD-{$n}", $nama);
+                        $tambah("rincian|{$ag->id}|{$p->id}", 'Rincian Biaya', "RincianBiaya-{$n}", $nama);
+                        $tambah("riil|{$ag->id}|{$p->id}", 'Pengeluaran Riil', "PengeluaranRiil-{$n}", $nama);
+                        $tambah("merge|{$ag->id}|{$p->id}", 'Merge Dokumen', "Merge-{$n}", $nama);
+                    }
                 }
             } elseif (preg_match('/^entry-(\d+)$/', $m['id'], $x)) {
                 $entry = $entries[(int) $x[1]] ?? null;
@@ -401,7 +421,7 @@ class UnduhMassalController extends Controller
         $maks = $r->query('maks') !== null && $r->query('maks') !== '' ? (int) preg_replace('/\D/', '', $r->query('maks')) : null;
 
         return $rows->filter(function ($m) use ($q, $dok, $jenis, $status, $tahap, $unit, $pic, $mak, $dari, $sampai, $min, $maks) {
-            if ($q !== '' && !str_contains(mb_strtolower("{$m['nomor_memo']} {$m['uraian']} {$m['pic']} {$m['pegawai']} {$m['mak']}"), $q))
+            if ($q !== '' && !str_contains(mb_strtolower("{$m['nomor_memo']} {$m['uraian']} {$m['pic']} {$m['pegawai']} {$m['mak']} " . ($m['nomor_spp_tampil'] ?? '')), $q))
                 return false;
             if ($dok && $m['jenis_dok'] !== $dok)
                 return false;

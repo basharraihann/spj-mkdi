@@ -40,7 +40,7 @@
                     <div class="sm:col-span-2">
                         <label class="{{ $label }}">Pencarian</label>
                         <input type="text" name="q" value="{{ request('q') }}"
-                            placeholder="Nomor, uraian, PIC, pegawai, MAK" class="{{ $input }}">
+                            placeholder="Nomor memo/SPP, uraian, PIC, pegawai, MAK" class="{{ $input }}">
                     </div>
                     <div>
                         <label class="{{ $label }}">Jenis dokumen</label>
@@ -216,6 +216,9 @@
                             <div class="min-w-0 flex-1">
                                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                                     <span class="font-semibold text-gray-900 break-all">{{ $m['nomor_memo'] }}</span>
+                                    @if ($m['nomor_spp_tampil'] ?? null)
+                                        <span class="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">{{ $m['jenis_spp_tampil'] }} {{ $m['nomor_spp_tampil'] }}</span>
+                                    @endif
                                     <span class="inline-flex items-center gap-1.5 text-xs font-medium text-gray-600">
                                         <span
                                             class="h-2 w-2 rounded-full {{ $dotStatus[$m['status']] ?? 'bg-gray-400' }}"></span>
@@ -229,7 +232,7 @@
                                 <p class="mt-1.5 text-sm leading-relaxed text-gray-700 break-words">{{ $m['uraian'] }}</p>
 
                                 <dl
-                                    class="mt-3 pt-3 border-t border-gray-100 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-3">
+                                    class="mt-3 pt-3 border-t border-gray-100 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-3">
                                     <div>
                                         <dt class="text-[11px] text-gray-400">Tanggal</dt>
                                         <dd class="text-sm text-gray-900">
@@ -253,6 +256,14 @@
                                         <dt class="text-[11px] text-gray-400">Nominal</dt>
                                         <dd class="text-sm font-semibold text-gray-900">Rp
                                             {{ number_format((int) $m['nominal_memo'], 0, ',', '.') }}</dd>
+                                    </div>
+                                    <div>
+                                        <dt class="text-[11px] text-gray-400">Nomor {{ $m['jenis_spp_tampil'] ?? 'SPP/SPM' }}</dt>
+                                        @if ($m['nomor_spp_tampil'] ?? null)
+                                            <dd class="text-sm font-semibold text-gray-900 break-all">{{ $m['nomor_spp_tampil'] }}</dd>
+                                        @else
+                                            <dd class="text-sm text-gray-400">Belum diisi</dd>
+                                        @endif
                                     </div>
                                 </dl>
 

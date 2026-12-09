@@ -31,7 +31,10 @@
     ];
     $bn = collect($bnSemua)
         ->filter(fn($i) => \Illuminate\Support\Facades\Route::has($i['route'])
-            && (empty($i['roles']) || in_array($bnRole, $i['roles'], true)))
+            // Menu yang sudah diatur super admin (Menu per Role) mengikuti pengaturan itu
+            && (array_key_exists($i['route'], \App\Support\MenuAkses::override())
+                ? \App\Support\MenuAkses::boleh($i['route'], $bnRole)
+                : (empty($i['roles']) || in_array($bnRole, $i['roles'], true))))
         ->take(4)
         ->values();
 @endphp

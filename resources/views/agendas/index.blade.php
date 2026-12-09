@@ -171,10 +171,25 @@
 
                     <div class="hidden sm:block flex-1"></div>
 
-                    <a href="{{ route('agendas.create') }}"
-                        class="inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-blue-700 bg-blue-700 px-4 text-sm font-medium text-white no-underline transition-colors hover:border-blue-800 hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-1 sm:w-auto">
-                        <span class="inline-flex items-center justify-center gap-1.5"><svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span>Agenda Baru</span></span>
-                    </a>
+                    <div class="relative w-full sm:w-auto" x-data="{ buka: false }" @click.outside="buka = false" @keydown.escape.window="buka = false">
+                        <button type="button" @click="buka = !buka"
+                            class="inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-blue-700 bg-blue-700 px-4 text-sm font-medium text-white transition-colors hover:border-blue-800 hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-1 sm:w-auto">
+                            <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                            <span>Agenda Baru</span>
+                            <svg class="h-3.5 w-3.5 shrink-0 opacity-80" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
+                        </button>
+                        <div x-show="buka" x-cloak x-transition.origin.top.right
+                            class="absolute right-0 z-40 mt-1.5 w-full sm:w-72 rounded-xl border border-gray-100 bg-white p-1.5 shadow-lg">
+                            <a href="{{ route('agendas.create', ['jenis' => 'luar_kota']) }}" class="block rounded-lg px-3 py-2 no-underline hover:bg-gray-50">
+                                <span class="block text-sm font-semibold text-gray-700">Luar Kota</span>
+                                <span class="block text-xs text-gray-400">Memo & nominatif sendiri per agenda</span>
+                            </a>
+                            <a href="{{ route('agendas.create', ['jenis' => 'jakarta']) }}" class="block rounded-lg px-3 py-2 no-underline hover:bg-gray-50">
+                                <span class="block text-sm font-semibold text-gray-700">Dalam Kota (Jakarta)</span>
+                                <span class="block text-xs text-gray-400">Bisa digabung ke memo Jakarta yang masih terbuka</span>
+                            </a>
+                        </div>
+                    </div>
                 </div>
 
                 {{-- Tabel (desktop) / kartu (HP & tablet) --}}

@@ -4,21 +4,31 @@
     </x-slot>
 
     @php
-        // Opsi kirim memorandum (dipakai tombol di header card)
+        // Opsi kirim memorandum (dipakai tombol di header card). Induk Jakarta: peserta agenda nyusul ikut dihitung.
+        $pesertaMemo = $agenda->isJakarta() ? $agenda->kelompokJakarta()->flatMap(fn($a) => $a->pegawai) : $agenda->pegawai;
         $kirimMemoOpsi = [
             [
                 'label' => 'Memorandum PNS',
                 'key'   => 'agenda-' . $agenda->id . '-pns',
                 'siap'  => !empty($agenda->mak) && !empty($agenda->nomor_memo_pns),
-                'ada'   => $agenda->pegawai->filter(fn($p) => ($p->status_kepegawaian ?? 'PNS') === 'PNS')->isNotEmpty(),
+                'ada'   => $pesertaMemo->filter(fn($p) => ($p->status_kepegawaian ?? 'PNS') === 'PNS')->isNotEmpty(),
             ],
             [
                 'label' => 'Memorandum Non PNS',
                 'key'   => 'agenda-' . $agenda->id . '-non_pns',
                 'siap'  => !empty($agenda->mak) && !empty($agenda->nomor_memo_non_pns),
-                'ada'   => $agenda->pegawai->filter(fn($p) => ($p->status_kepegawaian ?? 'PNS') === 'Non PNS')->isNotEmpty(),
+                'ada'   => $pesertaMemo->filter(fn($p) => ($p->status_kepegawaian ?? 'PNS') === 'Non PNS')->isNotEmpty(),
             ],
         ];
+        // Tahap alur memo: hanya draft / dikembalikan yang boleh dikirim (sama dengan MemoTahapService::kirim)
+        $labelTahap = ['dikirim' => 'Sudah dikirim', 'lolos_spk' => 'Lolos SPK', 'sakti' => 'Di SAKTI', 'otp_ppk' => 'OTP PPK', 'ppspm' => 'Selesai (PPSPM)'];
+        foreach ($kirimMemoOpsi as &$opsi) {
+            $opsi['tahap'] = $opsi['siap'] ? \App\Services\MemoTahapService::tahapSaatIni($opsi['key']) : null;
+            $opsi['bisaKirim'] = in_array($opsi['tahap'], ['draft', 'dikembalikan'], true);
+        }
+        unset($opsi);
+        // Route memo.kirim hanya untuk role user, admin, super_admin
+        $bolehKirimMemo = in_array(auth()->user()?->role, ['user', 'admin', 'super_admin'], true);
 
         $lamaHari = $agenda->tanggal_mulai && $agenda->tanggal_selesai
             ? $agenda->tanggal_mulai->diffInDays($agenda->tanggal_selesai) + 1
@@ -53,8 +63,20 @@
                 </div>
             @endif
 
+            @if ($errors->any())
+                <div class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+                    <svg class="mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" /></svg>
+                    <ul class="space-y-0.5">
+                        @foreach ($errors->all() as $pesan)
+                            <li>{{ $pesan }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             {{-- ============ Ringkasan agenda + aksi ============ --}}
-            <section class="{{ $kartu }} overflow-hidden">
+            {{-- Tanpa overflow-hidden: dropdown Kirim Memorandum harus bisa keluar dari kartu --}}
+            <section class="{{ $kartu }}">
                 <div class="grid grid-cols-2 gap-x-6 gap-y-5 p-5 sm:p-6 lg:grid-cols-4">
                     <div class="min-w-0">
                         <p class="{{ $labelMeta }}">Tujuan</p>
@@ -92,7 +114,7 @@
                     </div>
                 </div>
 
-                <div class="flex flex-col gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:px-6">
+                <div class="flex flex-col gap-2 rounded-b-2xl border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:px-6">
                     <a href="{{ route('agendas.edit', $agenda) }}" class="{{ $tombol }}">
                         <svg class="{{ $ikon }} text-amber-600" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" /></svg>
                         Edit Agenda & Peserta
@@ -120,8 +142,8 @@
                     </a>
 
                     {{-- Kirim Memorandum (dropdown PNS / Non PNS) --}}
-                    @can('buat-memo')
-                        <div class="relative sm:ml-auto" x-data="{ open: false }" @click.outside="open = false">
+                    @if ($bolehKirimMemo && Gate::allows('buat-memo') && !$agenda->induk_jakarta_id)
+                        <div class="relative sm:ml-auto" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
                             <button type="button" @click="open = !open"
                                 class="inline-flex h-10 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-blue-700 bg-blue-700 px-4 text-sm font-medium text-white shadow-sm transition-colors hover:border-blue-800 hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-1">
                                 <svg class="{{ $ikon }}" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" /></svg>
@@ -130,9 +152,18 @@
                             </button>
 
                             <div x-show="open" x-cloak x-transition.duration.150ms
-                                class="absolute left-0 z-20 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg shadow-slate-900/10 sm:left-auto sm:right-0">
+                                class="absolute left-0 z-40 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg shadow-slate-900/10 sm:left-auto sm:right-0">
+                                @if (!collect($kirimMemoOpsi)->contains('ada', true))
+                                    <p class="px-3 py-2.5 text-sm text-slate-500">Belum ada peserta.</p>
+                                @endif
                                 @foreach ($kirimMemoOpsi as $opsi)
-                                    @if ($opsi['ada'] && $opsi['siap'])
+                                    @if ($opsi['ada'] && $opsi['siap'] && !$opsi['bisaKirim'])
+                                        <a href="{{ route('memo.index') }}"
+                                            class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm text-slate-500 transition-colors hover:bg-slate-50">
+                                            <svg class="h-4 w-4 shrink-0 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
+                                            <span>{{ $opsi['label'] }} <span class="text-xs text-slate-400">({{ $labelTahap[$opsi['tahap']] ?? $opsi['tahap'] }})</span></span>
+                                        </a>
+                                    @elseif ($opsi['ada'] && $opsi['siap'])
                                         <form method="POST" action="{{ route('memo.kirim', $opsi['key']) }}">
                                             @csrf
                                             <button type="submit"
@@ -152,9 +183,154 @@
                                 @endforeach
                             </div>
                         </div>
-                    @endcan
+                    @endif
                 </div>
             </section>
+
+            {{-- ============ Perdin Jakarta: memo gabungan ============ --}}
+            @if ($agenda->isJakarta())
+                @php
+                    $rp = fn($n) => 'Rp ' . number_format((float) $n, 0, ',', '.');
+                    $tglAgenda = fn($a) => $a->tanggal_mulai?->translatedFormat('d M Y') . ($a->tanggal_selesai && !$a->tanggal_selesai->isSameDay($a->tanggal_mulai) ? ' – ' . $a->tanggal_selesai->translatedFormat('d M Y') : '');
+                    $induk = $agenda->indukJakarta;
+                    $adalahInduk = !$agenda->induk_jakarta_id && $agenda->anakJakarta->isNotEmpty();
+                    $terbuka = $adalahInduk ? $agenda->gabunganJakartaTerbuka() : false;
+                @endphp
+                <section class="{{ $kartu }} p-5 sm:p-6">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-700">Perdin Jakarta</span>
+                                @if ($adalahInduk)
+                                    <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $terbuka ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600' }}">
+                                        {{ $terbuka ? 'Memo gabungan terbuka' : 'Memo gabungan ditutup' }}
+                                    </span>
+                                @endif
+                            </div>
+                            <h3 class="mt-2 text-base font-semibold text-slate-800">
+                                @if ($induk)
+                                    Agenda ini ikut memo gabungan
+                                @elseif ($adalahInduk)
+                                    Memo gabungan ({{ $agenda->anakJakarta->count() + 1 }} agenda)
+                                @else
+                                    Memo gabungan Jakarta
+                                @endif
+                            </h3>
+                            <p class="mt-1 text-sm text-slate-500">
+                                @if ($induk)
+                                    Nominatif dan memorandum ikut agenda induk. SPD tetap dicetak per agenda dari halaman ini.
+                                @elseif ($adalahInduk)
+                                    Nominatif dan memorandum agenda ini sudah termasuk agenda nyusul di bawah. Tutup memonya kalau sudah siap dikirim ke Keuangan / input SAKTI.
+                                @else
+                                    Agenda Jakarta bisa jadi induk memo (isi nomor memo di Anggaran), atau ikut memo Jakarta lain yang masih terbuka.
+                                @endif
+                            </p>
+                        </div>
+
+                        @if ($adalahInduk)
+                            <form method="POST" action="{{ route('agendas.jakarta.kunci', $agenda) }}">
+                                @csrf
+                                <button type="submit" class="{{ $tombol }}"
+                                    onclick="return confirm('{{ $agenda->jakarta_dikunci_at ? 'Buka lagi memo gabungan ini?' : 'Tutup memo gabungan? Agenda lain tidak bisa ikut lagi.' }}')">
+                                    @if ($agenda->jakarta_dikunci_at)
+                                        <svg class="{{ $ikon }} text-emerald-600" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 1 1 9 0v3.75M3.75 21.75h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H3.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" /></svg>
+                                        Buka Memo Gabungan
+                                    @else
+                                        <svg class="{{ $ikon }} text-slate-600" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" /></svg>
+                                        Tutup Memo Gabungan
+                                    @endif
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+
+                    {{-- Agenda nyusul: induk + anak --}}
+                    @if ($induk)
+                        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3">
+                            <div class="min-w-0">
+                                <p class="{{ $labelMeta }}">Agenda induk</p>
+                                <a href="{{ route('agendas.show', $induk) }}" class="mt-0.5 block truncate text-sm font-semibold text-blue-700 hover:underline">{{ $induk->uraian_kegiatan }}</a>
+                                <p class="text-xs text-slate-500">{{ $tglAgenda($induk) }}
+                                    @if ($induk->nomor_memo_pns) · Memo PNS {{ $induk->nomor_memo_pns }} @endif
+                                    @if ($induk->nomor_memo_non_pns) · Memo Non PNS {{ $induk->nomor_memo_non_pns }} @endif
+                                </p>
+                            </div>
+                            @if ($induk->gabunganJakartaTerbuka())
+                                <form method="POST" action="{{ route('agendas.jakarta.lepas', $agenda) }}">
+                                    @csrf
+                                    <button type="submit" class="{{ $tombolKecilWaspada }}" onclick="return confirm('Lepas agenda ini dari memo gabungan?')">Lepas dari gabungan</button>
+                                </form>
+                            @endif
+                        </div>
+                    @elseif ($adalahInduk)
+                        @php
+                            $kelompok = $agenda->kelompokJakarta();
+                            $totalPns = $kelompok->sum(fn($a) => $a->biayaSendiri('PNS'));
+                            $totalNon = $kelompok->sum(fn($a) => $a->biayaSendiri('Non PNS'));
+                        @endphp
+                        <div class="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+                            <table class="w-full text-sm">
+                                <thead class="bg-slate-50 text-left text-[11px] uppercase tracking-wider text-slate-400">
+                                    <tr>
+                                        <th class="px-4 py-2.5 font-medium">Agenda</th>
+                                        <th class="px-4 py-2.5 font-medium">Tanggal</th>
+                                        <th class="px-4 py-2.5 font-medium text-right">Peserta</th>
+                                        <th class="px-4 py-2.5 font-medium text-right">PNS</th>
+                                        <th class="px-4 py-2.5 font-medium text-right">Non PNS</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    @foreach ($kelompok as $a)
+                                        <tr>
+                                            <td class="px-4 py-2.5">
+                                                @if ($a->id === $agenda->id)
+                                                    <span class="font-medium text-slate-800">{{ $a->uraian_kegiatan }}</span>
+                                                    <span class="ml-1 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">INDUK</span>
+                                                @else
+                                                    <a href="{{ route('agendas.show', $a) }}" class="font-medium text-blue-700 hover:underline">{{ $a->uraian_kegiatan }}</a>
+                                                @endif
+                                            </td>
+                                            <td class="whitespace-nowrap px-4 py-2.5 text-slate-500">{{ $tglAgenda($a) }}</td>
+                                            <td class="px-4 py-2.5 text-right text-slate-600">{{ $a->pegawai->count() }}</td>
+                                            <td class="whitespace-nowrap px-4 py-2.5 text-right tabular-nums text-slate-700">{{ $rp($a->biayaSendiri('PNS')) }}</td>
+                                            <td class="whitespace-nowrap px-4 py-2.5 text-right tabular-nums text-slate-700">{{ $rp($a->biayaSendiri('Non PNS')) }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                                <tfoot class="bg-slate-50 font-semibold text-slate-800">
+                                    <tr>
+                                        <td class="px-4 py-2.5" colspan="2">Total memo gabungan</td>
+                                        <td class="px-4 py-2.5 text-right">{{ $kelompok->sum(fn($a) => $a->pegawai->count()) }}</td>
+                                        <td class="whitespace-nowrap px-4 py-2.5 text-right tabular-nums">{{ $rp($totalPns) }}</td>
+                                        <td class="whitespace-nowrap px-4 py-2.5 text-right tabular-nums">{{ $rp($totalNon) }}</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    @elseif ($indukTerbuka->isNotEmpty())
+                        <form method="POST" action="{{ route('agendas.jakarta.gabung', $agenda) }}" class="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end">
+                            @csrf
+                            <div class="min-w-0 flex-1">
+                                <label class="{{ $labelMeta }} mb-1.5 block">Tambah ke memo Jakarta yang masih terbuka</label>
+                                <select name="induk_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-400 focus:ring-1 focus:ring-blue-400">
+                                    @foreach ($indukTerbuka as $calon)
+                                        <option value="{{ $calon->id }}">{{ $tglAgenda($calon) }} — {{ \Illuminate\Support\Str::limit($calon->uraian_kegiatan, 70) }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <button type="submit" class="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-blue-700 bg-blue-700 px-4 text-sm font-medium text-white shadow-sm hover:bg-blue-800">
+                                Gabungkan
+                            </button>
+                        </form>
+                    @elseif (!filled($agenda->nomor_memo_pns) && !filled($agenda->nomor_memo_non_pns))
+                        <p class="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-3 text-sm text-slate-500">
+                            Belum ada memo Jakarta yang terbuka. Isi nomor memo di
+                            <a href="{{ route('agendas.anggaran', $agenda) }}" class="font-medium text-blue-700 hover:underline">Anggaran</a>
+                            supaya agenda ini jadi induk dan agenda Jakarta berikutnya bisa ikut.
+                        </p>
+                    @endif
+                </section>
+            @endif
 
             {{-- ============ Dokumen pendukung ============ --}}
             <section class="{{ $kartu }}"
@@ -275,6 +451,8 @@
                 $pnsPegawai = $pegawaiUrut->filter(fn($p) => ($p->status_kepegawaian ?? 'PNS') === 'PNS')->values();
                 $nonPnsPegawai = $pegawaiUrut->filter(fn($p) => ($p->status_kepegawaian ?? 'PNS') === 'Non PNS')->values();
 
+                // Agenda nyusul Jakarta: nominatif & memo dicetak dari agenda induknya (sudah termasuk agenda ini)
+                $agendaMemo = $agenda->induk_jakarta_id && $agenda->indukJakarta ? $agenda->indukJakarta : $agenda;
                 $groups = [
                     [
                         'key' => 'pns',
@@ -284,7 +462,7 @@
                         'nominatif_label' => 'Nominatif PNS',
                         'memorandum_route' => 'pns',
                         'memorandum_label' => 'Memorandum PNS',
-                        'memo_siap' => !empty($agenda->mak) && !empty($agenda->nomor_memo_pns),
+                        'memo_siap' => !empty($agendaMemo->mak) && !empty($agendaMemo->nomor_memo_pns),
                         'dot' => \App\Support\Warna::dot('pegawai', 'pns'),
                     ],
                     [
@@ -295,7 +473,7 @@
                         'nominatif_label' => 'Nominatif Non PNS',
                         'memorandum_route' => 'non-pns',
                         'memorandum_label' => 'Memorandum Non PNS',
-                        'memo_siap' => !empty($agenda->mak) && !empty($agenda->nomor_memo_non_pns),
+                        'memo_siap' => !empty($agendaMemo->mak) && !empty($agendaMemo->nomor_memo_non_pns),
                         // Non PNS oranye, sama dengan badge Non PNS di Memorandum
                         'dot' => \App\Support\Warna::dot('pegawai', 'non_pns'),
                     ],
@@ -318,17 +496,17 @@
                         </div>
                         @if ($group['list']->count() > 0)
                             <div class="grid grid-cols-2 gap-2 sm:flex">
-                                <a href="{{ route('agendas.nominatif', [$agenda, $group['nominatif_route']]) }}" target="_blank" class="{{ $tombolKecil }}">
+                                <a href="{{ route('agendas.nominatif', [$agendaMemo, $group['nominatif_route']]) }}" target="_blank" class="{{ $tombolKecil }}">
                                     <svg class="h-4 w-4 shrink-0 text-violet-600" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 0 1-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0 1 12 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25m-17.25 0h7.5c.621 0 1.125.504 1.125 1.125M3.375 8.25c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m17.25-3.75h-7.5c-.621 0-1.125.504-1.125 1.125m8.625-1.125c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125M12 10.875v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 10.875c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125M13.125 12h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125M20.625 12c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5M12 14.625v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 14.625c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125m0 1.5v-1.5m0 0c0-.621.504-1.125 1.125-1.125m0 0h7.5" /></svg>
                                     {{ $group['nominatif_label'] }}
                                 </a>
                                 @if ($group['memo_siap'])
-                                    <a href="{{ route('agendas.memorandum.pdf', [$agenda, $group['memorandum_route']]) }}" target="_blank" class="{{ $tombolKecil }}">
+                                    <a href="{{ route('agendas.memorandum.pdf', [$agendaMemo, $group['memorandum_route']]) }}" target="_blank" class="{{ $tombolKecil }}">
                                         <svg class="h-4 w-4 shrink-0 text-rose-600" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" /></svg>
                                         {{ $group['memorandum_label'] }}
                                     </a>
                                 @else
-                                    <a href="{{ route('agendas.anggaran', $agenda) }}" class="{{ $tombolKecilWaspada }}" title="MAK / nomor memo belum diisi">
+                                    <a href="{{ route('agendas.anggaran', $agendaMemo) }}" class="{{ $tombolKecilWaspada }}" title="MAK / nomor memo belum diisi">
                                         <svg class="h-4 w-4 shrink-0 text-amber-600" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" /></svg>
                                         Lengkapi Anggaran
                                     </a>

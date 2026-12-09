@@ -176,7 +176,7 @@
             </span>
             <h3 class="mt-4 text-sm font-semibold text-slate-900">Belum ada ringkasan pada tahun {{ $tahun }}</h3>
             <p class="mx-auto mt-1 max-w-md text-sm text-slate-500">
-                Klik <b class="font-medium text-slate-700">Pilih kegiatan</b>, buka folder sasaran dan IKU, centang kegiatannya, lalu klik <b class="font-medium text-slate-700">Buat ringkasan</b>.
+                Klik <b class="font-medium text-slate-700">Pilih kegiatan</b>, cari dan centang kegiatannya, lalu klik <b class="font-medium text-slate-700">Buat ringkasan</b>.
             </p>
             <button type="button" @click="$dispatch('buka-picker')" class="{{ $btnPrimary }} mt-5">Pilih kegiatan</button>
         </div>
