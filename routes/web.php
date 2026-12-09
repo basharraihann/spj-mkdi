@@ -157,6 +157,7 @@ Route::middleware('auth')->group(function () {
                     Route::post('jakarta/gabung', 'gabungJakarta')->name('jakarta.gabung');
                     Route::post('jakarta/lepas', 'lepasJakarta')->name('jakarta.lepas');
                     Route::post('jakarta/kunci', 'kunciJakarta')->name('jakarta.kunci');
+                    Route::get('jakarta/gabungan', 'gabunganJakarta')->name('jakarta.gabungan');
                 });
 
                 // Generate PDF (semua lewat AgendaPdfController)

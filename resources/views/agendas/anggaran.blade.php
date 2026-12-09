@@ -35,6 +35,17 @@
             </div>
         @endif
 
+        @if (session('warning'))
+            <div class="ag-alert" role="alert" style="margin-bottom:16px">{{ session('warning') }}</div>
+        @endif
+
+        {{-- Perdin Jakarta: gabung ke memo Jakarta yang masih terbuka langsung dari halaman anggaran --}}
+        @if ($agenda->isJakarta())
+            <div style="margin-bottom:16px">
+                @include('agendas.partials.kartu-jakarta', ['kembali' => 'anggaran'])
+            </div>
+        @endif
+
         <form action="{{ route('agendas.anggaran.store', $agenda) }}" method="POST" id="anggaran-form" class="spj-form">
             @csrf
 

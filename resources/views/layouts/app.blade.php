@@ -461,6 +461,25 @@
                     };
                 })();
 
+                // Form dengan data-konfirmasi="Judul" minta konfirmasi lewat appDialog sebelum dikirim.
+                // Opsional: data-konfirmasi-pesan, data-konfirmasi-ok (teks tombol), data-konfirmasi-varian (biru/hijau/merah).
+                document.addEventListener('submit', function (e) {
+                    const form = e.target;
+                    if (!(form instanceof HTMLFormElement) || !form.dataset.konfirmasi || form.dataset.terkonfirmasi === '1') return;
+                    e.preventDefault();
+                    const tombol = e.submitter || null;
+                    window.appDialog.confirm({
+                        judul: form.dataset.konfirmasi,
+                        pesan: form.dataset.konfirmasiPesan || '',
+                        teksOk: form.dataset.konfirmasiOk || 'Ya, lanjutkan',
+                        varian: form.dataset.konfirmasiVarian || 'biru',
+                    }).then(function (ok) {
+                        if (!ok) return;
+                        form.dataset.terkonfirmasi = '1';
+                        if (form.requestSubmit) form.requestSubmit(tombol || undefined); else form.submit();
+                    });
+                }, true);
+
                 // Toast modern untuk flash message (session success/error).
                 // Otomatis muncul di pojok kanan atas, slide-in, lalu hilang sendiri setelah beberapa detik.
                 function showToast(message, type = 'success') {

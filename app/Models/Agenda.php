@@ -43,6 +43,7 @@ class Agenda extends Model
         'anggaran_at' => 'datetime',
         'is_legacy' => 'boolean',
         'jakarta_dikunci_at' => 'datetime',
+        'anggaran_sebelum_gabung' => 'array',
     ];
 
     public function pegawai()
@@ -339,6 +340,12 @@ class Agenda extends Model
     {
         return $this->belongsTo(Agenda::class, 'induk_jakarta_id')->withoutGlobalScope('unit');
     }
+
+    /** Kolom anggaran yang ikut agenda induk selama agenda Jakarta ada di memo gabungan. */
+    public const KOLOM_ANGGARAN_GABUNGAN = [
+        'mak', 'kode_giat', 'uraian_giat', 'kode_komponen', 'uraian_komponen', 'kode_akun_ap', 'uraian_akun_ap',
+        'kode_belanja', 'uraian_belanja', 'akun', 'klasifikasi', 'tipe_pembayaran', 'petugas_verifikasi_id', 'anggaran_at',
+    ];
 
     public function isJakarta(): bool
     {
