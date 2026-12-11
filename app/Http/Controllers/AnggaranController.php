@@ -206,6 +206,16 @@ class AnggaranController extends Controller
         $upload->update(['per_tanggal' => $request->input('per_tanggal')]);
 
         $pesan = "Data anggaran diperbarui: {$upload->jumlah_item} item ({$upload->periode}).";
+
+        // FA tahun anggaran lampau tidak boleh menimpa daftar MAK tahun yang lebih baru (dipakai form memo).
+        // Halaman Nomor MAK tetap bisa menampilkan MAK tahun itu langsung dari upload ini.
+        $tahunUpload = (int) substr((string) $upload->per_tanggal, 0, 4);
+        $tahunTersimpan = (int) substr((string) \App\Models\MakOption::where('sumber', 'fa')->max('per_tanggal'), 0, 4);
+        if ($tahunUpload && $tahunUpload < $tahunTersimpan) {
+            return redirect()->route('anggaran.index')->with('success', $pesan
+                . " Nomor MAK TA {$tahunUpload} bisa dilihat di halaman Nomor MAK (pilih TA {$tahunUpload}); daftar MAK TA {$tahunTersimpan} tidak diubah.");
+        }
+
         try {
             $r = app(MakSyncService::class)->sync($upload);
             $pesan .= " MAK ikut diperbarui: {$r['baru']} baru, {$r['diperbarui']} diperbarui, {$r['nonaktif']} nonaktif.";

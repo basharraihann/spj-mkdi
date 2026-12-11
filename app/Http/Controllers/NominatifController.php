@@ -21,7 +21,10 @@ class NominatifController extends Controller
     {
         $rows = collect();
 
-        $agendas = Agenda::with(['pegawai', 'pic'])->latest()->get();
+        // Hanya tahun anggaran aktif (dipilih saat login / di sidebar)
+        $ta = \App\Support\TahunAnggaran::aktif();
+
+        $agendas = Agenda::with(['pegawai', 'pic'])->whereYear('tanggal_mulai', $ta)->latest()->get();
 
         foreach ($agendas as $agenda) {
             $komponen = $agenda->komponen_biaya ?? [];
@@ -59,7 +62,10 @@ class NominatifController extends Controller
             }
         }
 
-        $entries = NominatifEntry::with(['peserta', 'items', 'pic', 'memo'])->get();
+        // Honorarium tanpa tanggal ikut tahun dibuatnya
+        $entries = NominatifEntry::with(['peserta', 'items', 'pic', 'memo'])
+            ->whereRaw('YEAR(COALESCE(tanggal, created_at)) = ?', [$ta])
+            ->get();
 
         $tahapMemo = MemoTahapService::petaTahap(
             $entries->filter(fn($e) => $e->memo)

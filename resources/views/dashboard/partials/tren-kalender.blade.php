@@ -2,10 +2,10 @@
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
     <div class="min-w-0 lg:col-span-2 bg-white shadow-sm rounded-2xl border border-gray-100 p-5">
         <h4 class="font-semibold text-gray-800 mb-0.5">Tren pengeluaran perjalanan dinas</h4>
-        <p class="text-sm text-gray-500 mb-4">Total belanja per bulan, tahun {{ now()->year }}.</p>
+        <p class="text-sm text-gray-500 mb-4">Total belanja per bulan, tahun anggaran {{ $ta ?? now()->year }}.</p>
         @if ($chartKosong)
             <div class="py-16 text-center text-sm text-gray-400">
-                Belum ada pengeluaran yang tercatat pada tahun {{ now()->year }}.
+                Belum ada pengeluaran yang tercatat pada tahun anggaran {{ $ta ?? now()->year }}.
             </div>
         @else
             <canvas id="chartPengeluaran" height="110"></canvas>

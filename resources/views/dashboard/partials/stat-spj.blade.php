@@ -7,7 +7,7 @@
 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
     <div class="bg-white shadow-sm rounded-2xl border border-gray-100 p-5">
         <div class="flex items-center justify-between gap-3">
-            <p class="text-sm text-gray-500">Agenda bulan ini</p>
+            <p class="text-sm text-gray-500">Agenda {{ $labelBulan ?? 'bulan ini' }}</p>
             <div class="h-9 w-9 shrink-0 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor" stroke-width="2">
@@ -22,7 +22,7 @@
     <div class="bg-white shadow-sm rounded-2xl border border-gray-100 p-5">
         <p class="text-sm text-gray-500">Rincian dana per tipe pembayaran</p>
         @if ($tipeBayar->isEmpty())
-            <p class="mt-2 text-sm text-gray-400">Bulan ini belum ada pengajuan.</p>
+            <p class="mt-2 text-sm text-gray-400">Belum ada pengajuan {{ $labelBulan ?? 'bulan ini' }}.</p>
         @else
             <ul class="mt-2 space-y-1.5 text-sm">
                 @foreach ($tipeBayar as $it)
@@ -40,7 +40,7 @@
 
     <div class="bg-white shadow-sm rounded-2xl border border-gray-100 p-5">
         <div class="flex items-center justify-between gap-3">
-            <p class="text-sm text-gray-500">Dana diajukan bulan ini</p>
+            <p class="text-sm text-gray-500">Dana diajukan {{ $labelBulan ?? 'bulan ini' }}</p>
             <div class="h-9 w-9 shrink-0 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor" stroke-width="2">

@@ -50,7 +50,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round"
                             d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    <span>Angka pagu, realisasi, dan sisa bersumber dari FA Detail periode <b>{{ $periode }}</b>.
+                    <span>Tahun anggaran <b>{{ $ta ?? now()->year }}</b>. Angka pagu, realisasi, dan sisa bersumber dari FA Detail periode <b>{{ $periode }}</b>.
                         Sisa = pagu dikurangi realisasi; memorandum yang masih berjalan belum ikut mengurangi.</span>
                 </div>
             @endif
@@ -164,7 +164,10 @@
                             </div>
                         </div>
                     @empty
-                        <div class="py-10 text-center text-gray-400 text-sm">Belum ada data.</div>
+                        <div class="py-10 text-center text-sm text-gray-400">
+                            Belum ada Nomor MAK untuk tahun anggaran {{ $ta ?? now()->year }}.<br>
+                            <span class="text-xs">Nomor MAK terbaca otomatis saat FA Detail tahun itu diunggah di Realisasi Anggaran.</span>
+                        </div>
                     @endforelse
                 </div>
             </div>

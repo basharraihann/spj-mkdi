@@ -11,6 +11,7 @@ use App\Models\Pegawai;
 use App\Models\User;
 use App\Services\AnggaranUnitResolver;
 use App\Services\MakOutstandingService;
+use App\Support\TahunAnggaran;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -27,7 +28,7 @@ class DashboardController extends Controller
         $user = auth()->user();
 
         [$serapan, $opsiUnit] = $this->serapanUnit($request->query('unit'));
-        $uploadAktif = AnggaranUpload::where('is_active', true)->latest('id')->first();
+        $uploadAktif = $this->uploadTa();
         $data = compact('serapan', 'opsiUnit', 'uploadAktif');
 
         if ($user->isAdmin()) {
@@ -104,22 +105,25 @@ class DashboardController extends Controller
      */
     private function dataSpj(Request $request): array
     {
-        $now = now();
+        // Bulan acuan di tahun anggaran aktif (TA berjalan = bulan ini, TA lain = Desember/Januari)
+        $acuan = $this->bulanAcuan();
+        $ta = $acuan->year;
+        $labelBulan = $acuan->isSameMonth(now()) ? 'bulan ini' : $acuan->translatedFormat('F Y');
 
         // Statistik jumlah agenda
-        $agendaBulanIni = Agenda::whereMonth('tanggal_mulai', $now->month)
-            ->whereYear('tanggal_mulai', $now->year)
+        $agendaBulanIni = Agenda::whereMonth('tanggal_mulai', $acuan->month)
+            ->whereYear('tanggal_mulai', $ta)
             ->count();
 
-        // Dana diajukan bulan ini, dipecah per tipe pembayaran (LS, UP, GUP, TUP, PTUP)
-        $danaBulanIni = $this->danaBulan($now->month, $now->year);
+        // Dana diajukan di bulan acuan, dipecah per tipe pembayaran (LS, UP, GUP, TUP, PTUP)
+        $danaBulanIni = $this->danaBulan($acuan->month, $ta);
 
-        // Data chart per bulan (Jan - Des) tahun berjalan
+        // Data chart per bulan (Jan - Des) tahun anggaran aktif
         $chartLabels = [];
         $chartData = [];
         for ($i = 1; $i <= 12; $i++) {
             $chartLabels[] = Carbon::create()->month($i)->translatedFormat('M');
-            $chartData[] = $this->danaBulan($i, $now->year)['total'];
+            $chartData[] = $this->danaBulan($i, $ta)['total'];
         }
         $chartKosong = array_sum($chartData) == 0;
 
@@ -127,6 +131,8 @@ class DashboardController extends Controller
         $kalender = $this->dataKalender($request);
 
         return compact(
+            'ta',
+            'labelBulan',
             'agendaBulanIni',
             'danaBulanIni',
             'chartLabels',
@@ -146,7 +152,7 @@ class DashboardController extends Controller
             ->groupBy('role')
             ->pluck('total', 'role');
 
-        $uploadAktif = AnggaranUpload::where('is_active', true)->latest('id')->first();
+        $uploadAktif = $this->uploadTa();
 
         $roBelumDipetakan = 0;
         if ($uploadAktif) {
@@ -188,7 +194,43 @@ class DashboardController extends Controller
      */
     private function targetSerapan(): float
     {
+        $ta = TahunAnggaran::aktif();
+        $kini = (int) now()->year;
+        if ($ta !== $kini) {
+            // TA yang sudah lewat: target penuh; TA depan: belum ada target
+            return $ta < $kini ? 100.0 : 0.0;
+        }
+
         return round(now()->month / 12 * 100, 2);
+    }
+
+    /**
+     * Upload realisasi untuk tahun anggaran aktif (sama dengan halaman Realisasi Anggaran):
+     * upload yang per_tanggal-nya di TA itu, utamakan yang aktif. Untuk TA berjalan,
+     * kalau belum ada, pakai upload aktif.
+     */
+    private function uploadTa(): ?AnggaranUpload
+    {
+        static $cache = [];
+        $ta = TahunAnggaran::aktif();
+
+        return $cache[$ta] ??= (AnggaranUpload::whereYear('per_tanggal', $ta)->orderByDesc('is_active')->latest('id')->first()
+            ?? ($ta === (int) now()->year
+                ? AnggaranUpload::where('is_active', true)->latest('id')->first()
+                : null));
+    }
+
+    /** Bulan acuan statistik/kalender: bulan ini kalau TA = tahun berjalan, Desember untuk TA lampau, Januari untuk TA depan. */
+    private function bulanAcuan(): Carbon
+    {
+        $ta = TahunAnggaran::aktif();
+        $kini = now();
+
+        if ($ta === $kini->year) {
+            return $kini->copy()->startOfMonth();
+        }
+
+        return Carbon::create($ta, $ta < $kini->year ? 12 : 1, 1)->startOfMonth();
     }
 
     /**
@@ -277,7 +319,7 @@ class DashboardController extends Controller
             'tree' => [],
         ];
 
-        $upload = AnggaranUpload::where('is_active', true)->latest('id')->first();
+        $upload = $this->uploadTa();
         if (!$upload) {
             return [$kosong(), []];
         }
@@ -656,10 +698,10 @@ class DashboardController extends Controller
         $now = now();
         $bulanParam = (string) $request->query('bulan', '');
 
-        // Validasi format YYYY-MM; kalau salah/kosong, pakai bulan berjalan
+        // Validasi format YYYY-MM; kalau salah/kosong, pakai bulan acuan tahun anggaran aktif
         $bulan = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulanParam)
             ? Carbon::createFromFormat('!Y-m', $bulanParam)
-            : $now->copy()->startOfMonth();
+            : $this->bulanAcuan();
 
         $startOfMonth = $bulan->copy()->startOfMonth();
         $endOfMonth = $bulan->copy()->endOfMonth();

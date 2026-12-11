@@ -16,6 +16,7 @@ use App\Models\MemoEntry;
  * - status kosong dianggap "outstanding"
  * - memo tanpa MAK tidak dihitung
  * - memo lama (is_legacy = true, pra-outstanding) tidak dihitung
+ * - hanya tahun anggaran aktif (agenda per tanggal mulai, memo mandiri per tanggal memo)
  *
  * Dipakai oleh halaman Anggaran (kolom Outstanding) dan Monitoring Memo.
  */
@@ -36,7 +37,9 @@ class MakOutstandingService
             $hasil[$mak] = ($hasil[$mak] ?? 0) + (int) $nominal;
         };
 
-        foreach (Agenda::query()->withoutGlobalScope('unit')->where('is_legacy', false)->cursor() as $a) {
+        $ta = \App\Support\TahunAnggaran::aktif();
+
+        foreach (Agenda::query()->withoutGlobalScope('unit')->where('is_legacy', false)->whereYear('tanggal_mulai', $ta)->cursor() as $a) {
             if (filled($a->nomor_memo_pns)) {
                 $tambah($a->mak, $a->nominal_memo_pns ?? $a->biaya_asn, $a->status_pns);
             }
@@ -45,7 +48,7 @@ class MakOutstandingService
             }
         }
 
-        foreach (MemoEntry::query()->withoutGlobalScope('unit')->where('is_legacy', false)->cursor() as $e) {
+        foreach (MemoEntry::query()->withoutGlobalScope('unit')->where('is_legacy', false)->whereYear('tanggal_memo', $ta)->cursor() as $e) {
             $tambah($e->mak, $e->nominal, $e->status_anggaran);
         }
 

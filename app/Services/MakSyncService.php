@@ -107,6 +107,55 @@ class MakSyncService
         return $result;
     }
 
+    /**
+     * Daftar MAK (hanya untuk ditampilkan, tidak disimpan) dari satu upload FA, dengan rumus nomor MAK
+     * yang sama dengan sync(). Dipakai halaman Nomor MAK saat tahun anggaran yang dipilih bukan tahun
+     * yang tersimpan di mak_options. Uraian diambil dari mak_options kalau MAK-nya sudah ada.
+     *
+     * @return \Illuminate\Support\Collection<int, MakOption>
+     */
+    public function daftarDariUpload(AnggaranUpload $upload): \Illuminate\Support\Collection
+    {
+        $periode = trim(preg_replace('/^periode\s+/i', '', (string) $upload->periode));
+        $uraianAda = MakOption::get(['mak', 'uraian_giat', 'uraian_komponen', 'uraian_akun_ap', 'uraian_belanja'])->keyBy('mak');
+
+        return DB::table('anggaran_items')
+            ->where('anggaran_upload_id', $upload->id)
+            ->selectRaw('keg_kode, ro_kode, komp_kode, sub_kode, akun_kode,
+                SUM(pagu) AS pagu, SUM(realisasi) AS realisasi,
+                MAX(ro_uraian) AS ro_uraian, MAX(komp_uraian) AS komp_uraian,
+                MAX(sub_uraian) AS sub_uraian, MAX(akun_uraian) AS akun_uraian')
+            ->groupBy('keg_kode', 'ro_kode', 'komp_kode', 'sub_kode', 'akun_kode')
+            ->get()
+            ->map(function ($r) use ($uraianAda, $periode, $upload) {
+                $mak = implode('.', [
+                    Str::afterLast(trim($r->keg_kode), '.'),
+                    trim($r->ro_kode),
+                    trim($r->komp_kode),
+                    Str::afterLast(trim($r->sub_kode), '.'),
+                    trim($r->akun_kode),
+                ]);
+                $ada = $uraianAda->get($mak);
+
+                return new MakOption([
+                    'mak' => $mak,
+                    'uraian_giat' => $ada->uraian_giat ?? $r->ro_uraian,
+                    'uraian_komponen' => $ada->uraian_komponen ?? $r->komp_uraian,
+                    'uraian_akun_ap' => $ada->uraian_akun_ap ?? $r->sub_uraian,
+                    'uraian_belanja' => $ada->uraian_belanja ?? $r->akun_uraian,
+                    'pagu' => (int) $r->pagu,
+                    'realisasi' => (int) $r->realisasi,
+                    'sisa' => (int) $r->pagu - (int) $r->realisasi,
+                    'periode' => $periode,
+                    'per_tanggal' => $upload->per_tanggal ? Carbon::parse($upload->per_tanggal)->toDateString() : null,
+                    'is_active' => true,
+                    'sumber' => 'fa',
+                ]);
+            })
+            ->sortBy('mak')
+            ->values();
+    }
+
     /** "ALL_Laporan Fa Detail_021126_14.22.xlsx" => 2026-11-02 (format ddmmyy) */
     public static function tanggalDariNamaFile(string $nama): ?Carbon
     {
