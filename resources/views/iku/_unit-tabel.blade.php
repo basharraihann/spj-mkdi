@@ -38,6 +38,11 @@
             <input type="hidden" name="aktif" value="0">
             {!! $hiddenKembali() !!}
         </form>
+        <form id="iku-baru-{{ $s->id }}" method="POST" action="{{ route('iku.store') }}" class="hidden">
+            @csrf
+            <input type="hidden" name="sasaran_id" value="{{ $s->id }}">
+            {!! $hiddenKembali() !!}
+        </form>
         <form id="hapus-sasaran-{{ $s->id }}" method="POST" action="{{ route('iku.sasaran.destroy', $s) }}" class="hidden">
             @csrf @method('DELETE')
             {!! $hiddenKembali() !!}
@@ -133,44 +138,50 @@
                         </tr>
                     @endforelse
 
-                    {{-- Tambah IKU ke sasaran ini --}}
-                    <tr x-show="ubah && tambahIku === {{ $s->id }}" x-cloak>
-                        <td colspan="6" class="!bg-blue-50/50">
-                            <form method="POST" action="{{ route('iku.store') }}" class="grid gap-2 sm:grid-cols-[5rem_minmax(0,1fr)_8rem_auto] sm:items-end">
-                                @csrf
-                                <input type="hidden" name="sasaran_id" value="{{ $s->id }}">
-                                {!! $hiddenKembali() !!}
-                                <div><label class="{{ $lb }}">No. IKU</label><input type="number" name="nomor" min="1" max="99" required value="{{ ($s->iku->max('nomor') ?? 0) + 1 }}" class="{{ $sel }}"></div>
-                                <div><label class="{{ $lb }}">Indikator kinerja baru ({{ $s->kode }})</label><textarea name="nama" rows="2" required class="{{ $sel }}"></textarea></div>
-                                <div><label class="{{ $lb }}">Target</label><input name="target" maxlength="50" placeholder="100%, B, 80%" class="{{ $sel }}"></div>
+                    {{-- Tambah IKU ke sasaran ini: baris di kolom yang sama, masih di bawah sel sasarannya --}}
+                    <tr x-show="ubah" x-cloak>
+                        <template x-if="tambahIku !== {{ $s->id }}">
+                            <td colspan="4" class="!bg-slate-50/70 !py-1.5">
+                                <button type="button" @click="tambahIku = {{ $s->id }}; $nextTick(() => $root.querySelector('[form=iku-baru-{{ $s->id }}][name=nama]')?.focus())"
+                                    class="inline-flex items-center gap-1.5 rounded-md border border-dashed border-blue-300 bg-white px-2.5 py-1 text-xs font-medium text-blue-700 transition hover:border-blue-400 hover:bg-blue-50">
+                                    <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 4a1 1 0 011 1v4h4a1 1 0 110 2h-4v4a1 1 0 11-2 0v-4H5a1 1 0 110-2h4V5a1 1 0 011-1z"/></svg>
+                                    Tambah IKU
+                                </button>
+                            </td>
+                        </template>
+                        <template x-if="tambahIku === {{ $s->id }}">
+                            <td class="iku-doc-no !w-16 !bg-blue-50/50">
+                                <input form="iku-baru-{{ $s->id }}" type="number" name="nomor" min="1" max="99" required value="{{ old('sasaran_id') == $s->id ? old('nomor') : ($s->iku->max('nomor') ?? 0) + 1 }}" aria-label="Nomor IKU baru" class="{{ $sel }} min-w-[3rem] !px-1 text-center">
+                            </td>
+                        </template>
+                        <template x-if="tambahIku === {{ $s->id }}">
+                            <td class="!bg-blue-50/50">
+                                <textarea form="iku-baru-{{ $s->id }}" name="nama" rows="3" required placeholder="Indikator kinerja baru…" aria-label="Indikator kinerja baru" class="{{ $sel }}">{{ old('sasaran_id') == $s->id ? old('nama') : '' }}</textarea>
+                            </td>
+                        </template>
+                        <template x-if="tambahIku === {{ $s->id }}">
+                            <td class="iku-doc-target !bg-blue-50/50">
+                                <input form="iku-baru-{{ $s->id }}" name="target" maxlength="50" value="{{ old('sasaran_id') == $s->id ? old('target') : '' }}" placeholder="100%" aria-label="Target IKU baru" class="{{ $sel }} text-center">
+                            </td>
+                        </template>
+                        <template x-if="tambahIku === {{ $s->id }}">
+                            <td class="!bg-blue-50/50">
                                 <div class="flex gap-1.5">
-                                    <button class="{{ $btnSimpan }}">Tambah</button>
+                                    <button form="iku-baru-{{ $s->id }}" class="{{ $btnSimpan }}">Tambah</button>
                                     <button type="button" @click="tambahIku = null" class="{{ $btnHapus }} !text-slate-600">Batal</button>
                                 </div>
-                            </form>
-                        </td>
+                            </td>
+                        </template>
                     </tr>
                 @endforeach
 
-                {{-- Tambah sasaran baru untuk unit ini --}}
-                <tr x-show="ubah" x-cloak>
-                    <td colspan="6" class="!bg-slate-50">
-                        <button type="button" x-show="!tambahSk" @click="tambahSk = true" class="{{ $btnSm }}">+ Tambah sasaran</button>
-                        <form x-show="tambahSk" method="POST" action="{{ route('iku.sasaran.store') }}" class="grid gap-2 sm:grid-cols-[6rem_minmax(0,1fr)_auto] sm:items-end">
-                            @csrf
-                            <input type="hidden" name="tahun" value="{{ $tahun }}">
-                            <input type="hidden" name="unit_id" value="{{ $uid }}">
-                            {!! $hiddenKembali() !!}
-                            <div><label class="{{ $lb }}">Kode</label><input name="kode" required maxlength="20" placeholder="SK.{{ $rows->count() + 1 }}" class="{{ $sel }}"></div>
-                            <div><label class="{{ $lb }}">Nama sasaran</label><textarea name="nama" rows="2" required class="{{ $sel }}"></textarea></div>
-                            <div class="flex gap-1.5">
-                                <button class="{{ $btnSimpan }}">Tambah</button>
-                                <button type="button" @click="tambahSk = false" class="{{ $btnHapus }} !text-slate-600">Batal</button>
-                            </div>
-                        </form>
-                    </td>
-                </tr>
             </tbody>
+
+            {{-- Sasaran baru untuk unit ini: baris di tabel & kolom yang sama, bisa beberapa sasaran sekaligus --}}
+            @include('iku._form-sasaran-baru', [
+                'formKey' => 'unit-' . $uid, 'unitTetap' => $uid, 'kodeMulai' => $rows->count() + 1,
+                'mulaiSatu' => false, 'batal' => 'sasaran = []', 'tampil' => 'ubah',
+            ])
         </table>
     </div>
 

@@ -47,24 +47,87 @@ class IkuController extends Controller
 
     // ---------------------------------------------------------------- Sasaran Kegiatan
 
+    /**
+     * Tambah satu atau beberapa sasaran sekaligus, masing-masing boleh langsung berisi IKU.
+     * Field: sasaran[i][kode|nama], sasaran[i][iku][j][nomor|nama|target]. Disimpan dalam satu transaksi.
+     */
     public function storeSasaran(Request $request)
     {
         $this->izin($request);
         $tahun = (int) $request->input('tahun');
-
         $unitId = $request->integer('unit_id') ?: null;
 
         $data = $request->validate([
             'tahun' => ['required', 'integer', 'between:2020,2100'],
             'unit_id' => ['required', 'integer', 'exists:units,id'],
-            'kode' => ['required', 'string', 'max:20', Rule::unique('sasaran_kegiatan', 'kode')->where('tahun', $tahun)->where('unit_id', $unitId)],
-            'nama' => ['required', 'string', 'max:1000'],
-            'urutan' => ['nullable', 'integer', 'min:0', 'max:999'],
-        ], ['kode.unique' => 'Kode SK itu sudah ada di unit ini untuk tahun ini.', 'unit_id.required' => 'Pilih unit kerjanya dulu ya.']);
+            'sasaran' => ['required', 'array', 'min:1', 'max:20'],
+            'sasaran.*.kode' => ['required', 'string', 'max:20', 'distinct:ignore_case'],
+            'sasaran.*.nama' => ['required', 'string', 'max:1000'],
+            'sasaran.*.iku' => ['nullable', 'array', 'max:50'],
+            'sasaran.*.iku.*.nomor' => ['required', 'integer', 'between:1,99'],
+            'sasaran.*.iku.*.nama' => ['required', 'string', 'max:1000'],
+            'sasaran.*.iku.*.target' => ['nullable', 'string', 'max:50'],
+        ], [
+            'unit_id.required' => 'Pilih unit kerjanya dulu ya.',
+            'sasaran.required' => 'Isi minimal satu sasaran.',
+            'sasaran.*.kode.required' => 'Kode sasaran wajib diisi.',
+            'sasaran.*.kode.distinct' => 'Kode sasaran tidak boleh sama.',
+            'sasaran.*.nama.required' => 'Nama sasaran wajib diisi.',
+            'sasaran.*.iku.*.nomor.required' => 'Nomor IKU wajib diisi.',
+            'sasaran.*.iku.*.nomor.between' => 'Nomor IKU harus 1 sampai 99.',
+            'sasaran.*.iku.*.nama.required' => 'Nama indikator kinerja wajib diisi.',
+        ]);
 
-        SasaranKegiatan::create($data + ['urutan' => $data['urutan'] ?? 0, 'aktif' => true]);
+        $daftar = collect($data['sasaran'])->values();
 
-        return $this->kembali($tahun, 'Sasaran kegiatan ditambahkan.', 'success', $unitId);
+        // Cek yang tidak bisa lewat aturan biasa: kode sudah ada di database, nomor IKU dobel di satu sasaran
+        $sudahAda = SasaranKegiatan::where('tahun', $tahun)->where('unit_id', $unitId)
+            ->pluck('kode')->map(fn($k) => mb_strtolower($k));
+        $salah = [];
+        foreach ($daftar as $i => $s) {
+            if ($sudahAda->contains(mb_strtolower(trim($s['kode'])))) {
+                $salah["sasaran.$i.kode"] = "Kode SK {$s['kode']} sudah ada di unit ini untuk tahun ini.";
+            }
+            $nomor = collect($s['iku'] ?? [])->pluck('nomor')->map(fn($n) => (int) $n);
+            if ($nomor->count() !== $nomor->unique()->count()) {
+                $salah["sasaran.$i.iku"] = "Nomor IKU di sasaran {$s['kode']} tidak boleh sama.";
+            }
+        }
+        if ($salah) {
+            throw \Illuminate\Validation\ValidationException::withMessages($salah);
+        }
+
+        $urutan = (int) SasaranKegiatan::where('tahun', $tahun)->where('unit_id', $unitId)->max('urutan');
+        $jumlahIku = 0;
+
+        DB::transaction(function () use ($daftar, $tahun, $unitId, &$urutan, &$jumlahIku) {
+            foreach ($daftar as $s) {
+                $sasaran = SasaranKegiatan::create([
+                    'tahun' => $tahun,
+                    'unit_id' => $unitId,
+                    'kode' => trim($s['kode']),
+                    'nama' => $s['nama'],
+                    'urutan' => ++$urutan,
+                    'aktif' => true,
+                ]);
+                foreach ($s['iku'] ?? [] as $r) {
+                    Iku::create([
+                        'sasaran_id' => $sasaran->id,
+                        'tahun' => $tahun,
+                        'nomor' => (int) $r['nomor'],
+                        'nama' => $r['nama'],
+                        'target' => $r['target'] ?? null,
+                        'urutan' => (int) $r['nomor'],
+                        'aktif' => true,
+                    ]);
+                    $jumlahIku++;
+                }
+            }
+        });
+
+        $pesan = $daftar->count() . ' sasaran' . ($jumlahIku ? ' dan ' . $jumlahIku . ' IKU' : '') . ' ditambahkan.';
+
+        return $this->kembali($tahun, $pesan, 'success', $unitId);
     }
 
     public function updateSasaran(Request $request, SasaranKegiatan $sasaran)

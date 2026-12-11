@@ -74,7 +74,7 @@
 
     <x-halaman-kartu judul="Master IKU" keterangan="Sasaran dan indikator kinerja utama per unit"
         ikon="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5M9 11.25v1.5M12 9v3.75m3-6v6"
-        x-data="{ tambahSasaran: {{ $errors->any() && old('unit_id') !== null ? 'true' : 'false' }} }">
+        x-data="{ tambahSasaran: {{ $errors->any() && old('_form_sasaran') === 'atas' ? 'true' : 'false' }} }">
 
         {{-- Notifikasi --}}
         @if (session('success'))
@@ -140,32 +140,40 @@
                 </button>
             </div>
 
-            {{-- Form tambah sasaran --}}
-            <form x-show="tambahSasaran" x-cloak x-transition.opacity method="POST" action="{{ route('iku.sasaran.store') }}"
-                class="mt-5 grid gap-4 rounded-2xl border border-blue-100 bg-blue-50/50 p-5 sm:grid-cols-6">
-                @csrf
-                <input type="hidden" name="tahun" value="{{ $tahun }}">
-                <div class="sm:col-span-6">
+            {{-- Form tambah sasaran: bentuk tabel seperti mode "Ubah tabel", sasaran + IKU diisi sekaligus --}}
+            <div x-show="tambahSasaran" x-cloak x-transition.opacity class="mt-5 rounded-2xl border border-blue-100 bg-blue-50/40 p-4 sm:p-5">
+                <p class="mb-3 text-sm font-semibold text-slate-900">Sasaran baru · Tahun {{ $tahun }}</p>
+                <div class="mb-3 max-w-xl">
                     <label class="{{ $lb }}" for="sk-unit">Unit kerja</label>
-                    <select id="sk-unit" name="unit_id" required class="{{ $field }}">
+                    <select id="sk-unit" form="form-sasaran-atas" name="unit_id" required class="{{ $field }}">
                         <option value="">Pilih unit…</option>
                         @foreach ($opsiGrup as $key => $list)
                             <optgroup label="{{ $grupNama($key) }}">
                                 @foreach ($list as $u)
-                                    <option value="{{ $u->id }}" @selected(old('unit_id', is_numeric($filter) ? $filter : null) == $u->id)>{{ $u->kode }} · {{ $u->nama }}</option>
+                                    <option value="{{ $u->id }}" @selected((old('_form_sasaran') === 'atas' ? old('unit_id') : (is_numeric($filter) ? $filter : null)) == $u->id)>{{ $u->kode }} · {{ $u->nama }}</option>
                                 @endforeach
                             </optgroup>
                         @endforeach
                     </select>
                 </div>
-                <div><label class="{{ $lb }}">Kode</label><input name="kode" placeholder="SK.5" required maxlength="20" class="{{ $field }}"></div>
-                <div class="sm:col-span-4"><label class="{{ $lb }}">Nama sasaran</label><textarea name="nama" rows="2" required class="{{ $field }}"></textarea></div>
-                <div><label class="{{ $lb }}">Urutan</label><input type="number" name="urutan" min="0" class="{{ $field }}"></div>
-                <div class="flex gap-2 sm:col-span-6">
-                    <button class="{{ $btnPrimary }}">Simpan sasaran</button>
-                    <button type="button" @click="tambahSasaran = false" class="{{ $btnOutline }}">Batal</button>
+                <div class="iku-doc-wrap">
+                    <table class="iku-doc">
+                        <thead>
+                            <tr>
+                                <th colspan="2">Sasaran Program</th>
+                                <th colspan="2">Indikator Kinerja</th>
+                                <th class="iku-doc-target">Target Tahunan</th>
+                                <th class="!w-36">Aksi</th>
+                            </tr>
+                        </thead>
+                        @include('iku._form-sasaran-baru', [
+                            'formKey' => 'atas', 'unitTetap' => null, 'kodeMulai' => 1,
+                            'mulaiSatu' => true, 'batal' => 'tambahSasaran = false',
+                        ])
+                    </table>
                 </div>
-            </form>
+                <p class="mt-2 text-xs text-slate-500">Klik <b class="font-semibold">Tambah IKU</b> untuk indikator berikutnya di sasaran yang sama, atau <b class="font-semibold">Tambah sasaran</b> untuk sasaran lain di unit yang sama.</p>
+            </div>
         </div>
 
         {{-- Ringkasan --}}
@@ -233,10 +241,13 @@
                             $nIku = $rows->sum(fn($s) => $s->iku->count());
                             $nSurat = $rows->sum(fn($s) => $s->iku->sum(fn($i) => $dipakai[$i->id] ?? 0));
                             $nKegUnit = ($kegiatan ?? collect())->get($uid, collect())->count();
+                            // Tambah IKU gagal validasi: buka lagi baris isiannya di unit ini
+                            $iniIkuGagal = $errors->any() && old('sasaran_id') && $rows->pluck('id')->contains((int) old('sasaran_id'));
+                            $bukaIni = $iniIkuGagal || old('_form_sasaran') === 'unit-' . $uid;
                         @endphp
 
                         <div id="unit-{{ $uid }}" class="scroll-mt-20"
-                            x-data="{ open: {{ $bukaAwal ? 'true' : 'false' }} || location.hash === '#unit-{{ $uid }}', ubah: {{ (int) session('ikuUbahUnit') === (int) $uid ? 'true' : 'false' }}, tambahIku: null, tambahSk: false, tambahKeg: false }"
+                            x-data="{ open: {{ $bukaAwal || $bukaIni ? 'true' : 'false' }} || location.hash === '#unit-{{ $uid }}', ubah: {{ (int) session('ikuUbahUnit') === (int) $uid || old('_form_sasaran') === 'unit-' . $uid || $iniIkuGagal ? 'true' : 'false' }}, tambahIku: {{ $iniIkuGagal ? (int) old('sasaran_id') : 'null' }}, tambahSk: false, tambahKeg: false }"
                             @iku-buka.window="open = true" @iku-tutup.window="open = false">
 
                             {{-- Baris unit --}}
@@ -260,7 +271,43 @@
         @endforeach
     </x-halaman-kartu>
 
+    <script>
+        // Isian sasaran baru (iku/_form-sasaran-baru): banyak sasaran, tiap sasaran banyak IKU, ditampilkan sebagai baris tabel
+        window.ikuFormSasaran = function (awal, kodeMulai, wajibSatu) {
+            return {
+                seq: 0,
+                sasaran: [],
+                init() { this.sasaran = (awal || []).map((s) => this.blok(s)); },
+                blok(s = {}) {
+                    const iku = (s.iku && s.iku.length ? s.iku : [{ nomor: 1 }]);
+                    return { id: ++this.seq, kode: s.kode || '', nama: s.nama || '',
+                        iku: iku.map((r) => ({ id: ++this.seq, nomor: r.nomor ?? 1, nama: r.nama || '', target: r.target || '' })) };
+                },
+                get baris() {
+                    const out = [];
+                    this.sasaran.forEach((s, si) => {
+                        s.iku.forEach((r, ri) => out.push({ key: r.id, tipe: 'iku', s, si, r, ri }));
+                        out.push({ key: 't' + s.id, tipe: 'tambah', s, si });
+                    });
+                    return out;
+                },
+                get jumlahIku() { return this.sasaran.reduce((n, s) => n + s.iku.length, 0); },
+                get bolehHapusSasaran() { return this.sasaran.length > 1 || !wajibSatu; },
+                fokus(sel) { this.$nextTick(() => { const t = this.$root.querySelectorAll(sel); t[t.length - 1]?.focus(); }); },
+                tambahSasaran() { this.sasaran.push(this.blok()); this.fokus('[data-sasaran]'); },
+                hapusSasaran(si) { this.sasaran.splice(si, 1); },
+                tambahIku(s) {
+                    const maks = s.iku.reduce((m, r) => Math.max(m, parseInt(r.nomor) || 0), 0);
+                    s.iku.push({ id: ++this.seq, nomor: maks + 1, nama: '', target: '' });
+                    this.fokus('[data-iku]');
+                },
+                hapusIku(s, ri) { s.iku.splice(ri, 1); },
+            };
+        };
+    </script>
+
     <style>
+        .iku-doc tr.iku-baru td{background:#f8fbff}
         .iku-doc-wrap{overflow-x:auto;background:#fff;border:1px solid #94a3b8;border-radius:.25rem}
         .iku-doc{width:100%;min-width:34rem;border-collapse:collapse;font-size:.8125rem;line-height:1.35;color:#1e293b}
         .iku-doc th,.iku-doc td{border:1px solid #94a3b8;padding:.55rem .7rem;vertical-align:top;text-align:left}
