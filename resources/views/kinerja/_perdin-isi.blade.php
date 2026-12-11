@@ -37,26 +37,23 @@
 @endphp
 <div class="space-y-5" data-periode="{{ $periode['label'] }}">
     {{-- KPI --}}
-    <section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <section class="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 shadow-sm lg:grid-cols-4">
         @foreach ([
-            ['ikon' => $ikon['orang'], 'warna' => 'from-blue-600 to-indigo-600 shadow-blue-600/25', 'label' => 'Pegawai yang perdin', 'nilai' => $daftar->count() . ' orang',
+            ['ikon' => $ikon['orang'], 'label' => 'Pegawai yang perdin', 'nilai' => $daftar->count() . ' orang',
                 'sub' => $daftar->where('status', 'PNS')->count() . ' PNS · ' . $daftar->where('status', '!=', 'PNS')->count() . ' Non PNS'],
-            ['ikon' => $ikon['koper'], 'warna' => 'from-indigo-500 to-violet-600 shadow-indigo-500/25', 'label' => 'Perjalanan dinas', 'nilai' => $rk['jumlahPerjalanan'] . ' perjalanan',
+            ['ikon' => $ikon['koper'], 'label' => 'Perjalanan dinas', 'nilai' => $rk['jumlahPerjalanan'] . ' perjalanan',
                 'sub' => 'dari ' . $rk['jumlahAgenda'] . ' agenda'],
-            ['ikon' => $ikon['kalender'], 'warna' => 'from-amber-400 to-orange-500 shadow-amber-500/25', 'label' => 'Total hari dinas', 'nilai' => number_format($rk['totalHari'], 0, ',', '.') . ' hari',
+            ['ikon' => $ikon['kalender'], 'label' => 'Total hari dinas', 'nilai' => number_format($rk['totalHari'], 0, ',', '.') . ' hari',
                 'sub' => $daftar->count() ? 'rata-rata ' . number_format($rk['totalHari'] / $daftar->count(), 1, ',', '.') . ' hari / pegawai' : '–'],
-            ['ikon' => $ikon['uang'], 'warna' => 'from-emerald-500 to-teal-600 shadow-emerald-500/25', 'label' => 'Total biaya perdin', 'nilai' => $rpRingkas($rk['totalBiaya']),
+            ['ikon' => $ikon['uang'], 'label' => 'Total biaya perdin', 'nilai' => $rpRingkas($rk['totalBiaya']),
                 'sub' => 'rata-rata ' . $rpRingkas($rataBiaya) . ' / pegawai', 'judul' => $rp($rk['totalBiaya'])],
         ] as $k)
-            <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div class="flex items-center gap-2.5">
-                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white shadow-md {{ $k['warna'] }}">
-                        {!! $svg($k['ikon'], 'h-[18px] w-[18px]') !!}
-                    </span>
-                    <p class="truncate text-xs font-medium text-slate-500">{{ $k['label'] }}</p>
-                </div>
-                <p class="mt-3 truncate text-xl font-semibold tabular-nums tracking-tight text-slate-900" title="{{ $k['judul'] ?? $k['nilai'] }}">{{ $k['nilai'] }}</p>
-                <p class="mt-1.5 truncate text-[11px] text-slate-500">{{ $k['sub'] }}</p>
+            <div class="min-w-0 bg-white px-4 py-4 sm:px-5">
+                <p class="flex items-center gap-2 truncate text-xs font-medium text-slate-500">
+                    {!! $svg($k['ikon'], 'h-4 w-4 shrink-0 text-blue-600') !!}{{ $k['label'] }}
+                </p>
+                <p class="mt-2 truncate text-xl font-semibold tabular-nums tracking-tight text-slate-900" title="{{ $k['judul'] ?? $k['nilai'] }}">{{ $k['nilai'] }}</p>
+                <p class="mt-1 truncate text-[11px] text-slate-500">{{ $k['sub'] }}</p>
             </div>
         @endforeach
     </section>
@@ -70,19 +67,20 @@
         <section class="grid grid-cols-1 gap-5 lg:grid-cols-5">
             <div class="rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-3">
                 <header class="px-5 pt-4">
-                    <h3 class="text-sm font-semibold text-slate-900">Perjalanan dinas per bulan {{ $tahun }}</h3>
+                    <h3 class="flex items-center gap-2 text-sm font-semibold text-slate-900"><span class="h-4 w-1 shrink-0 rounded-full bg-orange-500" aria-hidden="true"></span>Perjalanan dinas per bulan {{ $tahun }}</h3>
                     <p class="mt-0.5 text-xs text-slate-500">Batang: jumlah perjalanan. Garis: biaya (Rp juta).@if ($adaFilter) Hanya periode {{ $periode['label'] }}.@endif</p>
                 </header>
-                <div class="relative h-80 p-4"><canvas id="chart-perdin-bulan" role="img" aria-label="Grafik perjalanan dinas per bulan"></canvas></div>
+                <div class="relative h-72 px-4 pt-4"><canvas id="chart-perdin-bulan" role="img" aria-label="Grafik perjalanan dinas per bulan"></canvas></div>
+                <p class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 pb-3.5 pt-2 text-[11px] text-slate-600"><span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-blue-500"></span>Jumlah perjalanan</span><span class="inline-flex items-center gap-1.5"><span class="h-0.5 w-3.5 rounded-full bg-slate-900"></span>Biaya</span></p>
             </div>
             <div class="rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-2">
                 <header class="px-5 pt-4">
-                    <h3 class="text-sm font-semibold text-slate-900">10 pegawai dengan biaya terbesar</h3>
+                    <h3 class="flex items-center gap-2 text-sm font-semibold text-slate-900"><span class="h-4 w-1 shrink-0 rounded-full bg-orange-500" aria-hidden="true"></span>10 pegawai dengan biaya terbesar</h3>
                     <p class="mt-0.5 text-xs text-slate-500">{{ $periode['label'] }} · biaya, jumlah perdin, dan hari dinas.</p>
                 </header>
-                <ol class="space-y-2.5 px-5 pb-4 pt-3">
+                <ol class="divide-y divide-slate-100 px-5 pb-2 pt-1">
                     @foreach ($top as $i => $p)
-                        <li class="flex items-center gap-3">
+                        <li class="flex items-center gap-3 py-2.5">
                             <span @class([
                                 'grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold tabular-nums',
                                 'bg-blue-600 text-white' => $i < 3,
@@ -96,7 +94,7 @@
                                 </div>
                                 <div class="mt-1 flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
                                     <div class="h-full bg-emerald-500" style="width: {{ round($p['realisasi'] / $maksBiaya * 100, 1) }}%"></div>
-                                    <div class="h-full bg-blue-300" style="width: {{ round(($p['biaya'] - $p['realisasi']) / $maksBiaya * 100, 1) }}%"></div>
+                                    <div class="h-full bg-amber-500" style="width: {{ round(($p['biaya'] - $p['realisasi']) / $maksBiaya * 100, 1) }}%"></div>
                                 </div>
                                 <p class="mt-1 flex gap-3 text-[10px] text-slate-500">
                                     <span class="inline-flex items-center gap-1">{!! $svg($ikon['koper'], 'h-3 w-3 text-slate-400') !!}{{ $p['jumlah'] }} perdin</span>
@@ -115,7 +113,7 @@
             class="overflow-visible rounded-2xl border border-slate-200 bg-white shadow-sm">
             <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
                 <div>
-                    <h3 class="text-base font-semibold text-slate-900">Rekap per pegawai</h3>
+                    <h3 class="flex items-center gap-2 text-base font-semibold text-slate-900"><span class="h-4 w-1 shrink-0 rounded-full bg-orange-500" aria-hidden="true"></span>Rekap per pegawai</h3>
                     <p class="mt-0.5 text-xs text-slate-500">Klik baris untuk melihat detail perjalanan dinasnya.</p>
                 </div>
                 <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
@@ -154,16 +152,16 @@
                     @endphp
                     <div x-data="{ buka: false }" @pg-tutup.window="buka = false" x-show="cocok(@js($teks), @js($pg['status']))">
                         <button type="button" @click="buka = !buka" :aria-expanded="buka"
-                            :class="buka ? 'bg-blue-50/50' : 'hover:bg-slate-50'"
+                            :class="buka ? 'bg-slate-50' : 'hover:bg-slate-50/80'"
                             class="pg-grid w-full px-5 py-3.5 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-blue-100">
                             <div class="flex min-w-0 items-center gap-3">
                                 <x-avatar :user="$pg['user']" :src="$pg['user']?->profile_photo_url" :nama="$pg['nama']"
-                                    class="h-10 w-10 text-xs ring-2 {{ $pns ? 'ring-blue-100' : 'ring-orange-100' }}" />
+                                    class="h-10 w-10 text-xs ring-1 ring-slate-200" />
                                 <div class="min-w-0">
                                     <p class="truncate text-sm font-semibold text-slate-900" title="{{ $pg['nama'] }}">{{ $pg['nama'] }}</p>
-                                    <p class="truncate text-[11px] text-slate-500">
-                                        <span class="font-medium {{ $pns ? 'text-blue-700' : 'text-orange-600' }}">{{ $pg['status'] }}</span>
-                                        @if ($pg['jabatan']) · {{ $pg['jabatan'] }}@endif
+                                    <p class="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] text-slate-500">
+                                        <span class="shrink-0 rounded border px-1.5 py-px text-[10px] font-semibold {{ \App\Support\Warna::badge('pegawai', $pns ? 'pns' : 'non_pns') }}">{{ $pg['status'] }}</span>
+                                        @if ($pg['jabatan'])<span class="truncate">{{ $pg['jabatan'] }}</span>@endif
                                     </p>
                                 </div>
                             </div>
@@ -174,13 +172,13 @@
                                 <p class="text-sm font-semibold tabular-nums text-slate-900" title="{{ $rp($pg['biaya']) }}">{{ $rpRingkas($pg['biaya']) }}</p>
                                 <div class="mt-1 flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
                                     <div class="h-full bg-emerald-500" style="width: {{ $lebarReal }}%"></div>
-                                    <div class="h-full bg-blue-300" style="width: {{ max(0, $lebar - $lebarReal) }}%"></div>
+                                    <div class="h-full bg-amber-500" style="width: {{ max(0, $lebar - $lebarReal) }}%"></div>
                                 </div>
                             </div>
                             <svg class="hidden h-4 w-4 text-slate-400 transition-transform md:block" :class="buka ? 'rotate-180' : ''" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
                         </button>
 
-                        <div x-show="buka" x-cloak class="space-y-3 border-t border-blue-100 bg-slate-50/70 px-5 py-4">
+                        <div x-show="buka" x-cloak class="space-y-3 border-t border-slate-100 bg-slate-50/70 px-5 py-4">
                             <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600">
                                 @if ($pg['nip'])
                                     <span class="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 ring-1 ring-inset ring-slate-200">NIP <b class="font-semibold text-slate-800">{{ $pg['nip'] }}</b></span>
@@ -188,7 +186,10 @@
                                 @if ($pg['unit_kerja'])
                                     <span class="inline-flex items-center rounded-lg bg-white px-2.5 py-1 ring-1 ring-inset ring-slate-200">{{ $pg['unit_kerja'] }}</span>
                                 @endif
-                                <span class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1 text-emerald-800 ring-1 ring-inset ring-emerald-200">Sudah SP2D <b class="font-semibold">{{ $rp($pg['realisasi']) }}</b></span>
+                                <span class="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 ring-1 ring-inset ring-slate-200"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Sudah SP2D <b class="font-semibold text-slate-800">{{ $rp($pg['realisasi']) }}</b></span>
+                                @if ($pg['biaya'] > $pg['realisasi'])
+                                    <span class="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 ring-1 ring-inset ring-slate-200"><span class="h-2 w-2 rounded-full bg-amber-500"></span>Belum SP2D <b class="font-semibold text-slate-800">{{ $rp($pg['biaya'] - $pg['realisasi']) }}</b></span>
+                                @endif
                             </div>
                             <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
                                 <table class="min-w-full text-xs">
@@ -221,7 +222,7 @@
                                                         <span class="mt-0.5 block text-[11px] italic text-slate-400">Belum bernomor</span>
                                                     @endif
                                                     @if ($b['gabungan'])
-                                                        <span class="mt-0.5 block text-[10px] text-indigo-600" title="Agenda ini nyusul ke memo gabungan perdin Jakarta; nomor memo mengikuti agenda induk">Memo gabungan Jakarta</span>
+                                                        <span class="mt-0.5 block text-[10px] text-slate-500" title="Agenda ini nyusul ke memo gabungan perdin Jakarta; nomor memo mengikuti agenda induk">Memo gabungan Jakarta</span>
                                                     @endif
                                                 </td>
                                                 <td class="whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums text-slate-900">{{ $rp($b['biaya']) }}</td>
@@ -243,8 +244,8 @@
                 @endforeach
             </div>
             <p class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-b-2xl border-t border-slate-100 px-5 py-2.5 text-[11px] text-slate-500">
-                <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-sm bg-emerald-500"></span>Sudah SP2D</span>
-                <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-sm bg-blue-300"></span>Belum SP2D</span>
+                <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Sudah SP2D</span>
+                <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-amber-500"></span>Belum SP2D</span>
                 <span>Periode perdin mengikuti tanggal mulai.</span>
             </p>
         </section>

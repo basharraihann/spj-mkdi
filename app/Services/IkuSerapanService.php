@@ -171,6 +171,8 @@ class IkuSerapanService
         // Total per bulan (semua unit): realisasi (SP2D) dan dalam proses, untuk kartu serapan per bulan.
         $realisasi = array_fill(0, 12, 0);
         $proses = array_fill(0, 12, 0);
+        $sakti = array_fill(0, 12, 0);
+        $outstanding = array_fill(0, 12, 0);
         $jumlah = array_fill(0, 12, 0);
         foreach (collect($per)->flatMap(fn($p) => $p['baris'])->filter(fn($b) => $b['bulan']) as $b) {
             $i = $b['bulan'] - 1;
@@ -179,9 +181,15 @@ class IkuSerapanService
                 $realisasi[$i] += $b['nominal'];
             } else {
                 $proses[$i] += $b['nominal'];
+                // Dalam proses dipecah lagi: SAKTI dan outstanding (warna beda di grafik)
+                if ($b['status'] === 'sakti') {
+                    $sakti[$i] += $b['nominal'];
+                } else {
+                    $outstanding[$i] += $b['nominal'];
+                }
             }
         }
 
-        return ['bulan' => $bulan, 'unit' => $unit, 'realisasi' => $realisasi, 'proses' => $proses, 'jumlah' => $jumlah];
+        return ['bulan' => $bulan, 'unit' => $unit, 'realisasi' => $realisasi, 'proses' => $proses, 'sakti' => $sakti, 'outstanding' => $outstanding, 'jumlah' => $jumlah];
     }
 }

@@ -266,7 +266,7 @@
                             <ul class="space-y-1.5 text-xs">
                                 @foreach ([['t-real', 'Realisasi', 'bg-indigo-500'], ['t-out', 'Outstanding memo', 'bg-amber-500'], ['t-ef', 'Sisa efektif', 'bg-teal-500']] as [$tid, $tlbl, $tdot])
                                     <li class="flex items-center justify-between gap-3">
-                                        <span class="flex items-center gap-2 text-slate-500"><span class="h-2.5 w-2.5 rounded-sm {{ $tdot }}"></span>{{ $tlbl }}</span>
+                                        <span class="flex items-center gap-2 text-slate-500"><span class="h-2 w-2 rounded-full {{ $tdot }}"></span>{{ $tlbl }}</span>
                                         <span class="tabular-nums"><b id="{{ $tid }}" class="font-semibold text-slate-800">-</b> <span id="{{ $tid }}-pct" class="text-slate-400"></span></span>
                                     </li>
                                 @endforeach
@@ -1393,7 +1393,7 @@
                     const pp = x.pagu ? x.sd / x.pagu * 100 : 0, sh = jTot ? x.pagu / jTot * 100 : 0;
                     return `<li><button type="button" data-jenis="${i}" ${x.kode ? '' : 'disabled'} class="w-full rounded-lg px-2 py-1.5 text-left transition ${jOn(x) ? 'bg-slate-100 ring-1 ring-slate-300' : 'hover:bg-slate-50'}">
                         <span class="flex items-center justify-between gap-2 text-xs">
-                            <span class="flex min-w-0 items-center gap-2"><span class="h-2.5 w-2.5 shrink-0 rounded-sm" style="background:${x.c}"></span><span class="truncate font-medium text-slate-700">${esc(x.label)}</span><span class="text-[10px] text-slate-400">${pct2(sh)}</span></span>
+                            <span class="flex min-w-0 items-center gap-2"><span class="h-2 w-2 shrink-0 rounded-full" style="background:${x.c}"></span><span class="truncate font-medium text-slate-700">${esc(x.label)}</span><span class="text-[10px] text-slate-400">${pct2(sh)}</span></span>
                             <span class="shrink-0 tabular-nums text-slate-500">Rp ${compact(x.pagu)}</span>
                         </span>
                         <span class="mt-1 flex items-center gap-2">

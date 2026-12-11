@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Disposisi;
 use App\Models\DisposisiFeedback;
 use App\Models\DisposisiSurat;
+use App\Models\Iku;
 use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -22,6 +23,8 @@ use Illuminate\Support\Facades\Hash;
  * - Tanggal dibuat relatif terhadap hari ini, jadi kalender & "terlambat" selalu kelihatan hidup.
  * - Aman dijalankan berulang: data contoh lama (nomor agenda diawali "CONTOH-") dihapus dulu.
  * - WithoutModelEvents: tidak ada sinkron Google Calendar maupun notifikasi saat seeding.
+ * - Tiap surat langsung bertag: 'iku' => nomor IKU Biro MKDI (1-4) atau 'non' (Non-IKU).
+ *   Kalau IKU nomor itu belum ada di tahunnya (IkuTahun2026Seeder belum jalan), surat ditandai Non-IKU.
  */
 class DisposisiSeeder extends Seeder
 {
@@ -79,6 +82,7 @@ class DisposisiSeeder extends Seeder
                     'updated_at' => $terima->copy()->setTime(8, 30),
                 ]);
 
+                $this->tagIku($surat, $s['iku'] ?? 'non', $unit, $es2, $terima);
                 $this->alur($surat, $s, $tu, $es2, $staf, $i, $terima);
                 $surat->perbaruiStatus();
             }
@@ -86,6 +90,25 @@ class DisposisiSeeder extends Seeder
 
         $this->command?->info('Beres! ' . count($this->daftarSurat()) . ' surat contoh + alur disposisinya sudah masuk.');
         $this->command?->line("  Login TU: {$tu->username} / Eselon II: {$es2->username} (password akun contoh: password)");
+    }
+
+    /**
+     * Isi tag IKU surat: nomor IKU milik unit pada tahun kegiatan (atau tahun terima), atau Non-IKU.
+     * Kolom iku_id/non_iku tidak ada di $fillable, jadi diisi lewat forceFill (sama seperti saat Eselon II memilih IKU).
+     */
+    private function tagIku(DisposisiSurat $surat, int|string $iku, Unit $unit, User $es2, Carbon $terima): void
+    {
+        $tahun = (int) ($surat->tanggal_kegiatan ?? $surat->tanggal_terima)->format('Y');
+        $ikuId = $iku === 'non' ? null : Iku::where('nomor', $iku)->where('tahun', $tahun)
+            ->whereHas('sasaran', fn($q) => $q->where('unit_id', $unit->id))
+            ->value('id');
+
+        $surat->forceFill([
+            'iku_id' => $ikuId,
+            'non_iku' => $ikuId === null,
+            'iku_oleh' => $es2->id,
+            'iku_at' => $terima->copy()->setTime(9, 20),
+        ])->saveQuietly();
     }
 
     /** Cari TU Unit & Eselon II di Biro MKDI; kalau belum ada, buat akun contoh. */
@@ -216,7 +239,7 @@ class DisposisiSeeder extends Seeder
         return [
             [
                 'jenis' => 'undangan', 'sifat' => 'segera', 'alur' => 'selesai',
-                'nomor' => 'UND-118/D.1/TN.01/11/2026', 'asal' => 'Deputi Bidang Koordinasi Tata Niaga dan Distribusi Pangan',
+                'iku' => 'non', 'nomor' => 'UND-118/D.1/TN.01/11/2026', 'asal' => 'Deputi Bidang Koordinasi Tata Niaga dan Distribusi Pangan',
                 'perihal' => 'Undangan Rapat Koordinasi Stabilisasi Harga Beras Menjelang Nataru 2026/2027',
                 'isi' => 'Rapat membahas ketersediaan stok dan harga beras di 10 provinsi rawan inflasi menjelang Natal dan Tahun Baru. Mohon membawa data dashboard harga pangan terkini.',
                 'terima' => -14, 'kegiatan' => -10, 'mulai' => '09:00', 'selesai' => '12:00',
@@ -229,7 +252,7 @@ class DisposisiSeeder extends Seeder
             ],
             [
                 'jenis' => 'surat_masuk', 'sifat' => 'biasa', 'alur' => 'selesai',
-                'nomor' => 'B-2045/SDMO/KP.02/11/2026', 'asal' => 'Biro Sumber Daya Manusia dan Organisasi',
+                'iku' => 'non', 'nomor' => 'B-2045/SDMO/KP.02/11/2026', 'asal' => 'Biro Sumber Daya Manusia dan Organisasi',
                 'perihal' => 'Permintaan Data Pegawai untuk Pemutakhiran SIASN Semester II',
                 'isi' => 'Setiap unit diminta mengirimkan data pegawai terbaru (jabatan, pangkat, pendidikan) dalam format Excel terlampir.',
                 'lampiran' => '1 berkas (format Excel)', 'terima' => -12,
@@ -239,7 +262,7 @@ class DisposisiSeeder extends Seeder
             ],
             [
                 'jenis' => 'nota_dinas', 'sifat' => 'sangat_segera', 'alur' => 'sebagian',
-                'nomor' => 'ND-77/KBMN/KU.01/12/2026', 'asal' => 'Biro Keuangan dan BMN',
+                'iku' => 1, 'nomor' => 'ND-77/KBMN/KU.01/12/2026', 'asal' => 'Biro Keuangan dan BMN',
                 'perihal' => 'Percepatan Penyampaian SPJ Perjalanan Dinas Akhir Tahun Anggaran 2026',
                 'isi' => 'Seluruh SPJ perjalanan dinas TA 2026 wajib disampaikan paling lambat 19 Desember 2026 untuk keperluan penutupan buku.',
                 'terima' => -5, 'jarak_surat' => 0,
@@ -250,7 +273,7 @@ class DisposisiSeeder extends Seeder
             ],
             [
                 'jenis' => 'undangan', 'sifat' => 'segera', 'alur' => 'diteruskan',
-                'nomor' => 'UND-245/BAPANAS/DI.02/12/2026', 'asal' => 'Badan Pangan Nasional',
+                'iku' => 3, 'nomor' => 'UND-245/BAPANAS/DI.02/12/2026', 'asal' => 'Badan Pangan Nasional',
                 'perihal' => 'Undangan Workshop Integrasi Data Neraca Pangan Nasional',
                 'isi' => 'Workshop membahas integrasi data neraca pangan antar K/L melalui satu peta data. Peserta diharapkan membawa laptop.',
                 'terima' => -3, 'kegiatan' => 2, 'lama' => 1, 'mulai' => '08:30', 'selesai' => '16:00',
@@ -260,7 +283,7 @@ class DisposisiSeeder extends Seeder
             ],
             [
                 'jenis' => 'undangan', 'sifat' => 'biasa', 'alur' => 'diteruskan',
-                'nomor' => 'UND-031/KOMINFO/DJAI/12/2026', 'asal' => 'Kementerian Komunikasi dan Digital',
+                'iku' => 3, 'nomor' => 'UND-031/KOMINFO/DJAI/12/2026', 'asal' => 'Kementerian Komunikasi dan Digital',
                 'perihal' => 'Undangan Sosialisasi Arsitektur SPBE Nasional Tahun 2027 (Daring)',
                 'isi' => 'Sosialisasi kebijakan arsitektur SPBE dan penilaian indeks SPBE tahun 2027 bagi seluruh K/L.',
                 'terima' => -2, 'kegiatan' => 1, 'mulai' => '13:30', 'selesai' => '15:30',
@@ -270,7 +293,7 @@ class DisposisiSeeder extends Seeder
             ],
             [
                 'jenis' => 'surat_masuk', 'sifat' => 'segera', 'alur' => 'diteruskan',
-                'nomor' => 'B-412/SES/PR.03/12/2026', 'asal' => 'Sekretariat Kemenko Pangan',
+                'iku' => 2, 'nomor' => 'B-412/SES/PR.03/12/2026', 'asal' => 'Sekretariat Kemenko Pangan',
                 'perihal' => 'Penyusunan Laporan Kinerja (LKj) Tahun 2026',
                 'isi' => 'Unit diminta menyusun capaian IKU triwulan IV beserta analisis dan bukti dukung untuk bahan LKj Kementerian.',
                 'terima' => -8,
@@ -279,28 +302,28 @@ class DisposisiSeeder extends Seeder
             ],
             [
                 'jenis' => 'undangan', 'sifat' => 'biasa', 'alur' => 'dibaca',
-                'nomor' => 'UND-77/D.3/KP.04/12/2026', 'asal' => 'Deputi Bidang Koordinasi Keterjangkauan dan Keamanan Pangan',
+                'iku' => 'non', 'nomor' => 'UND-77/D.3/KP.04/12/2026', 'asal' => 'Deputi Bidang Koordinasi Keterjangkauan dan Keamanan Pangan',
                 'perihal' => 'Undangan Rapat Pembahasan Data Prevalensi Stunting dan Program Makan Bergizi',
                 'terima' => -1, 'kegiatan' => 3, 'mulai' => '10:00', 'selesai' => '12:00',
                 'tempat' => 'Ruang Rapat Deputi 3, Lt. 5', 'link' => 'https://meet.google.com/abc-defg-hij',
             ],
             [
                 'jenis' => 'surat_masuk', 'sifat' => 'rahasia', 'alur' => 'dibaca',
-                'nomor' => 'R-09/WAMENKO/12/2026', 'asal' => 'Wakil Menteri Koordinator Bidang Pangan',
+                'iku' => 'non', 'nomor' => 'R-09/WAMENKO/12/2026', 'asal' => 'Wakil Menteri Koordinator Bidang Pangan',
                 'perihal' => 'Permintaan Bahan Rapat Terbatas Ketahanan Pangan',
                 'isi' => 'Mohon disiapkan ringkasan data produksi dan cadangan pangan pemerintah untuk bahan ratas.',
                 'terima' => 0, 'jarak_surat' => 0,
             ],
             [
                 'jenis' => 'nota_pimpinan', 'sifat' => 'segera', 'alur' => 'baru',
-                'nomor' => 'ND-15/MKDI/PR.01/12/2026', 'asal' => 'Biro Manajemen Kinerja, Data dan Informasi',
+                'iku' => 3, 'nomor' => 'ND-15/MKDI/PR.01/12/2026', 'asal' => 'Biro Manajemen Kinerja, Data dan Informasi',
                 'perihal' => 'Laporan Progres Pengembangan Dashboard Satu Data Pangan',
                 'isi' => 'Nota dinas ke pimpinan berisi progres pengembangan dashboard, kendala integrasi data K/L, dan rencana tindak lanjut.',
                 'lampiran' => '1 berkas', 'terima' => 0, 'jarak_surat' => 0,
             ],
             [
                 'jenis' => 'undangan', 'sifat' => 'biasa', 'alur' => 'baru',
-                'nomor' => 'UND-502/BPS/SP.01/12/2026', 'asal' => 'Badan Pusat Statistik',
+                'iku' => 4, 'nomor' => 'UND-502/BPS/SP.01/12/2026', 'asal' => 'Badan Pusat Statistik',
                 'perihal' => 'Undangan Forum Satu Data Indonesia Tingkat Pusat 2026',
                 'isi' => 'Forum membahas daftar data prioritas 2027 dan penetapan walidata pendukung di tiap K/L.',
                 'terima' => 0, 'kegiatan' => 7, 'lama' => 2, 'mulai' => '08:00', 'selesai' => '17:00',
@@ -308,7 +331,7 @@ class DisposisiSeeder extends Seeder
             ],
             [
                 'jenis' => 'surat_masuk', 'sifat' => 'biasa', 'alur' => 'selesai',
-                'nomor' => 'B-88/UHM/HM.01/11/2026', 'asal' => 'Biro Umum dan Hubungan Masyarakat',
+                'iku' => 2, 'nomor' => 'B-88/UHM/HM.01/11/2026', 'asal' => 'Biro Umum dan Hubungan Masyarakat',
                 'perihal' => 'Permintaan Konten Infografis Capaian Kinerja untuk Media Sosial',
                 'terima' => -20,
                 'instruksi' => ['siapkan_bahan'], 'catatan' => 'Ambil 3 capaian IKU paling menonjol.',
@@ -318,7 +341,7 @@ class DisposisiSeeder extends Seeder
             ],
             [
                 'jenis' => 'nota_dinas', 'sifat' => 'biasa', 'alur' => 'diteruskan',
-                'nomor' => 'ND-203/HKS/HK.02/12/2026', 'asal' => 'Biro Hukum dan Kerjasama',
+                'iku' => 3, 'nomor' => 'ND-203/HKS/HK.02/12/2026', 'asal' => 'Biro Hukum dan Kerjasama',
                 'perihal' => 'Permintaan Masukan atas Rancangan Perjanjian Kerja Sama Pertukaran Data dengan Kementan',
                 'lampiran' => '1 berkas draf PKS', 'terima' => -4,
                 'instruksi' => ['pelajari', 'untuk_diketahui'], 'catatan' => 'Fokus ke pasal keamanan dan kepemilikan data.',

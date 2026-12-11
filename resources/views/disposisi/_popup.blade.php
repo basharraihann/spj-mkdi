@@ -105,7 +105,7 @@ Membutuhkan CSS dari disposisi/_gaya (kelas pp-*, kd-*) untuk bagian info/zoom/b
 
         // Warna status & sifat: sama dengan halaman detail (show.blade) dan alur (_node.blade)
         const WARNA = {
-            baru: ['bg-red-500', 'bg-red-50 text-red-700 border-red-200'],
+            baru: ['bg-sky-500', 'bg-sky-50 text-sky-700 border-sky-200'],
             dibaca: ['bg-amber-500', 'bg-amber-50 text-amber-700 border-amber-200'],
             diteruskan: ['bg-blue-500', 'bg-blue-50 text-blue-700 border-blue-200'],
             selesai: ['bg-emerald-500', 'bg-emerald-50 text-emerald-700 border-emerald-200'],

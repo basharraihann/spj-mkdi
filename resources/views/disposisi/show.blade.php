@@ -364,7 +364,7 @@
                                     <p class="truncate text-xs text-slate-500">{{ $d->kepada?->unit?->nama }}</p>
                                 </div>
                                 <span
-                                    class="flex-none rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset {{ $d->status === 'baru' ? 'bg-red-50 text-red-700 ring-red-200' : 'bg-amber-50 text-amber-700 ring-amber-200' }}">{{ $d->status_label }}</span>
+                                    class="flex-none rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset {{ $d->status === 'baru' ? 'bg-sky-50 text-sky-700 ring-sky-200' : 'bg-amber-50 text-amber-700 ring-amber-200' }}">{{ $d->status_label }}</span>
 
                                 {{-- Batalkan: hanya pengirim, selama penerima belum meneruskan/menyelesaikan --}}
                                 @if ((int) $d->dari_user_id === (int) auth()->id() && in_array($d->status, ['baru', 'dibaca'], true))

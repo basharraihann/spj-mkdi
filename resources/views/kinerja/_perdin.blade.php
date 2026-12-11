@@ -16,7 +16,7 @@
         <input type="hidden" name="tampil" value="perdin">
         <input type="hidden" name="tahun" value="{{ $tahun }}">
         <div class="flex items-center gap-2.5 self-center pr-2">
-            <span class="grid h-9 w-9 place-items-center rounded-xl bg-slate-900/5 text-slate-600 ring-1 ring-inset ring-slate-900/5">
+            <span class="grid h-9 w-9 place-items-center rounded-xl bg-orange-50 text-orange-600 ring-1 ring-inset ring-orange-100">
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 01-.659 1.591l-5.432 5.432a2.25 2.25 0 00-.659 1.591v2.927a2.25 2.25 0 01-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 00-.659-1.591L3.659 7.409A2.25 2.25 0 013 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0112 3z"/></svg>
             </span>
             <div>
@@ -88,9 +88,9 @@
                 data: {
                     labels: BULAN,
                     datasets: [
-                        { type: 'bar', label: 'Jumlah perjalanan', yAxisID: 'y', order: 2, data: d.jumlah, backgroundColor: '#6366f1', borderRadius: 4, maxBarThickness: 32 },
+                        { type: 'bar', label: 'Jumlah perjalanan', yAxisID: 'y', order: 2, data: d.jumlah, backgroundColor: '#3b82f6', borderRadius: 4, maxBarThickness: 32 },
                         { type: 'line', label: 'Biaya', yAxisID: 'y2', order: 1, data: d.biaya.map(function (n) { return n / 1e6; }),
-                            borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,.08)', fill: true, borderWidth: 2, tension: .35, pointRadius: 2.5, pointBackgroundColor: '#10b981' }
+                            borderColor: '#0f172a', backgroundColor: 'rgba(15,23,42,.05)', fill: true, borderWidth: 2, tension: .35, pointRadius: 2.5, pointBackgroundColor: '#0f172a' }
                     ]
                 },
                 options: {
@@ -102,7 +102,7 @@
                         y2: { position: 'right', beginAtZero: true, grid: { display: false }, border: { display: false }, ticks: { callback: juta } }
                     },
                     plugins: {
-                        legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 14 } },
+                        legend: { display: false },
                         tooltip: { callbacks: { label: function (c) { return c.dataset.yAxisID === 'y2' ? 'Biaya  ' + rpJt(c.parsed.y) : 'Perjalanan  ' + c.parsed.y; } } }
                     }
                 }
