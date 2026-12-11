@@ -1,7 +1,7 @@
 {{--
     Badge status (titik + teks), warnanya dari App\Support\Warna.
     <x-status-badge kelompok="status" kunci="sakti" />
-    <x-status-badge kelompok="tahap" :kunci="$tahap">Menunggu K3</x-status-badge>
+    <x-status-badge kelompok="tahap" :kunci="$tahap">Verifikasi PPK</x-status-badge>
     Slot kosong = label bawaan dari Warna.
 --}}
 @props(['kelompok' => 'status', 'kunci' => null, 'dot' => true])

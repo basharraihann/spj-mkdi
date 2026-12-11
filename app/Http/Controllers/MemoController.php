@@ -602,7 +602,7 @@ class MemoController extends Controller
             $tambah(
                 $r->memo_key,
                 $r->created_at,
-                "Verifikasi {$r->gerbang}: " . ($r->lengkap_sesuai ? 'lolos' : 'tidak lolos'),
+                "Verifikasi " . ($r->gerbang === 'K2' ? 'SPK' : 'PPK') . ": " . ($r->lengkap_sesuai ? 'lolos' : 'tidak lolos'),
                 $r->alasan,
                 $r->user_id
             );

@@ -257,10 +257,10 @@ Ikon: Heroicons v2 outline (stroke 1.6).
             // Kelas bersama (layar pendek < 820px otomatis dirapatkan)
             $link = 'group/link relative flex w-full items-center gap-3 overflow-hidden rounded-xl px-3.5 py-1 text-[13.5px] font-medium transition-all duration-150 [@media(max-height:820px)]:py-0.5';
             $linkAktif = 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-600/25';
-            $linkBiasa = 'text-slate-800 hover:bg-slate-100 hover:text-slate-950';
-            $tile = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors duration-150';
+            $linkBiasa = 'nav-hover text-slate-800';
+            $tile = 'nav-tile flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors duration-150';
             $tileAktif = 'bg-white/15 text-white';
-            $tileBiasa = 'bg-slate-100 text-slate-700 group-hover/link:bg-blue-50 group-hover/link:text-blue-600';
+            $tileBiasa = 'bg-slate-100 text-slate-700';
         @endphp
 
         <!-- Nav Links -->

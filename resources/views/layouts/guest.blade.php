@@ -221,7 +221,7 @@
             padding: 13px;
             margin-top: 8px;
             border-radius: 12px;
-            background: linear-gradient(180deg, #6aa8f0 0%, #3f7fd6 100%);
+            background: #2563eb;
             color: #ffffff;
             font-size: 0.88rem;
             font-weight: 700;
@@ -229,13 +229,13 @@
             cursor: pointer;
             letter-spacing: 0.03em;
             transition: background .2s, transform .15s, box-shadow .2s;
-            box-shadow: 0 6px 16px rgba(63, 127, 214, 0.35);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.30);
         }
 
         .city-btn:hover {
-            background: linear-gradient(180deg, #5c9cea 0%, #3774c8 100%);
+            background: #1d4ed8;
             transform: translateY(-1px);
-            box-shadow: 0 8px 20px rgba(63, 127, 214, 0.42);
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.38);
         }
 
         .city-copy {

@@ -334,7 +334,7 @@ class MonitoringMemoController extends Controller
             ->get()
             ->map(fn($r) => [
                 'nomor_memo' => $peta[$r->memo_key]['nomor_memo'],
-                'judul' => "Verifikasi {$r->gerbang}: " . ($r->lengkap_sesuai ? 'lolos' : 'tidak lolos'),
+                'judul' => "Verifikasi " . ($r->gerbang === 'K2' ? 'SPK' : 'PPK') . ": " . ($r->lengkap_sesuai ? 'lolos' : 'tidak lolos'),
                 'catatan' => $r->lengkap_sesuai ? null : $r->alasan,
                 'waktu' => Carbon::parse($r->created_at),
                 'oleh' => $r->user_name,

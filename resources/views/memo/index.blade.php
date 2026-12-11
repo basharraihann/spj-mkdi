@@ -18,12 +18,12 @@
         // ---- Tahap alur memo ----
         $tahapLabel = [
             'draft' => 'Draft',
-            'dikirim' => 'Dikirim, menunggu K2',
-            'lolos_spk' => 'Lolos K2, menunggu SAKTI',
-            'sakti' => 'SAKTI, menunggu K3',
-            'otp_ppk' => 'OTP PPK',
-            'ppspm' => 'PPSPM',
-            'dikembalikan' => 'Dikembalikan',
+            'dikirim' => 'Verifikasi SPK',
+            'lolos_spk' => 'Menunggu input SAKTI',
+            'sakti' => 'Verifikasi PPK',
+            'otp_ppk' => 'Menunggu OTP PPK',
+            'ppspm' => 'Di PPSPM',
+            'dikembalikan' => 'Dikembalikan ke unit',
         ];
         $tahapDot = fn($t) => \App\Support\Warna::dot('tahap', $t ?: 'draft');
         $tahapText = fn($t) => in_array($t, ['dikembalikan', 'ppspm'], true) ? \App\Support\Warna::teks('tahap', $t) : 'text-gray-600';
@@ -665,19 +665,19 @@
                                                         @endif
 
                                                         @if ($tahap === 'dikirim' || $tahap === 'sakti')
-                                                            @php $gerbang = $tahap === 'dikirim' ? 'K2' : 'K3'; @endphp
+                                                            @php $gerbang = $tahap === 'dikirim' ? 'K2' : 'K3'; $namaG = $tahap === 'dikirim' ? 'SPK' : 'PPK'; @endphp
                                                             <x-aksi-button varian="hijau"
                                                                 :url="route('memo.verifikasi', $memo['id'])"
                                                                 :fields="['gerbang' => $gerbang, 'lolos' => 1]"
-                                                                :konfirmasi="'Verifikasi ' . $gerbang . ': lengkap dan sesuai?'">
-                                                                {{ $gerbang }} lolos
+                                                                :konfirmasi="'Verifikasi ' . $namaG . ': lengkap dan sesuai?'">
+                                                                Lolos verifikasi {{ $namaG }}
                                                             </x-aksi-button>
                                                             <x-aksi-button varian="merah"
                                                                 :url="route('memo.verifikasi', $memo['id'])"
                                                                 :fields="['gerbang' => $gerbang, 'lolos' => 0]"
                                                                 prompt="alasan" :wajib="true"
-                                                                :prompt-label="'Alasan tidak lolos ' . $gerbang . ' (wajib diisi). Memo akan dikembalikan ke unit kerja:'">
-                                                                {{ $gerbang }} tidak lolos
+                                                                :prompt-label="'Alasan tidak lolos verifikasi ' . $namaG . ' (wajib diisi). Memo akan dikembalikan ke unit kerja:'">
+                                                                Tidak lolos {{ $namaG }}
                                                             </x-aksi-button>
                                                         @endif
 
@@ -1185,9 +1185,9 @@
             font-size: 11px !important;
             font-weight: 600 !important;
             color: #fff !important;
-            background-image: linear-gradient(to bottom, #2563eb, #1d4ed8) !important;
-            background-color: #1d4ed8 !important;
-            border: 1px solid #1e40af !important;
+            background-image: var(--ui-grad) !important;
+            background-color: var(--ui-biru) !important;
+            border: 1px solid transparent !important;
             border-radius: .5rem !important;
             box-shadow: 0 1px 2px rgba(30, 64, 175, .35), inset 0 1px 0 rgba(255, 255, 255, .15) !important;
             transition: background .15s, box-shadow .15s, transform .05s;
@@ -1196,7 +1196,7 @@
 
         .aksi-kirim button:hover,
         .aksi-kirim a:hover {
-            background-image: linear-gradient(to bottom, #1d4ed8, #1e40af) !important;
+            background-image: var(--ui-grad-hover) !important;
             box-shadow: 0 2px 6px rgba(30, 64, 175, .4), inset 0 1px 0 rgba(255, 255, 255, .15) !important;
         }
 

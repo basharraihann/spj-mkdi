@@ -39,19 +39,19 @@ class Warna
         // (sakti = biru, sp2d = hijau), dikembalikan = merah.
         'tahap' => [
             'draft' => ['label' => 'Draft', 'dot' => 'bg-gray-400', 'badge' => 'bg-gray-100 text-gray-600 border-gray-200', 'teks' => 'text-gray-600', 'hex' => '#9ca3af'],
-            'dikirim' => ['label' => 'Dikirim, menunggu K2', 'dot' => 'bg-sky-500', 'badge' => 'bg-sky-50 text-sky-700 border-sky-200', 'teks' => 'text-sky-700', 'hex' => '#0ea5e9'],
-            'lolos_spk' => ['label' => 'Lolos K2, menunggu SAKTI', 'dot' => 'bg-indigo-500', 'badge' => 'bg-indigo-50 text-indigo-700 border-indigo-200', 'teks' => 'text-indigo-700', 'hex' => '#6366f1'],
-            'sakti' => ['label' => 'SAKTI, menunggu K3', 'dot' => 'bg-blue-500', 'badge' => 'bg-blue-50 text-blue-700 border-blue-200', 'teks' => 'text-blue-700', 'hex' => '#3b82f6'],
-            'otp_ppk' => ['label' => 'OTP PPK', 'dot' => 'bg-violet-500', 'badge' => 'bg-violet-50 text-violet-700 border-violet-200', 'teks' => 'text-violet-700', 'hex' => '#8b5cf6'],
-            'ppspm' => ['label' => 'PPSPM', 'dot' => 'bg-teal-500', 'badge' => 'bg-teal-50 text-teal-700 border-teal-200', 'teks' => 'text-teal-700', 'hex' => '#14b8a6'],
+            'dikirim' => ['label' => 'Verifikasi SPK', 'dot' => 'bg-sky-500', 'badge' => 'bg-sky-50 text-sky-700 border-sky-200', 'teks' => 'text-sky-700', 'hex' => '#0ea5e9'],
+            'lolos_spk' => ['label' => 'Menunggu input SAKTI', 'dot' => 'bg-indigo-500', 'badge' => 'bg-indigo-50 text-indigo-700 border-indigo-200', 'teks' => 'text-indigo-700', 'hex' => '#6366f1'],
+            'sakti' => ['label' => 'Verifikasi PPK', 'dot' => 'bg-blue-500', 'badge' => 'bg-blue-50 text-blue-700 border-blue-200', 'teks' => 'text-blue-700', 'hex' => '#3b82f6'],
+            'otp_ppk' => ['label' => 'Menunggu OTP PPK', 'dot' => 'bg-violet-500', 'badge' => 'bg-violet-50 text-violet-700 border-violet-200', 'teks' => 'text-violet-700', 'hex' => '#8b5cf6'],
+            'ppspm' => ['label' => 'Di PPSPM', 'dot' => 'bg-teal-500', 'badge' => 'bg-teal-50 text-teal-700 border-teal-200', 'teks' => 'text-teal-700', 'hex' => '#14b8a6'],
             'sp2d' => ['label' => 'SP2D', 'dot' => 'bg-emerald-500', 'badge' => 'bg-emerald-50 text-emerald-700 border-emerald-200', 'teks' => 'text-emerald-700', 'hex' => '#10b981'],
-            'dikembalikan' => ['label' => 'Dikembalikan', 'dot' => 'bg-red-500', 'badge' => 'bg-red-50 text-red-700 border-red-200', 'teks' => 'text-red-600', 'hex' => '#ef4444'],
+            'dikembalikan' => ['label' => 'Dikembalikan ke unit', 'dot' => 'bg-red-500', 'badge' => 'bg-red-50 text-red-700 border-red-200', 'teks' => 'text-red-600', 'hex' => '#ef4444'],
         ],
 
         // Angka anggaran (Realisasi Anggaran, Dashboard serapan, chart Eselon II, Kinerja)
         'anggaran' => [
-            'pagu' => ['label' => 'Pagu', 'dot' => 'bg-slate-400', 'badge' => 'bg-slate-100 text-slate-700 border-slate-200', 'teks' => 'text-slate-800', 'hex' => '#94a3b8'],
-            'realisasi' => ['label' => 'Realisasi', 'dot' => 'bg-indigo-500', 'badge' => 'bg-indigo-50 text-indigo-700 border-indigo-200', 'teks' => 'text-indigo-700', 'hex' => '#6366f1'],
+            'pagu' => ['label' => 'Pagu', 'dot' => 'bg-slate-800', 'badge' => 'bg-slate-100 text-slate-800 border-slate-300', 'teks' => 'text-slate-900', 'hex' => '#1e293b'],
+            'realisasi' => ['label' => 'Realisasi', 'dot' => 'bg-blue-600', 'badge' => 'bg-blue-50 text-blue-700 border-blue-200', 'teks' => 'text-blue-700', 'hex' => '#2563eb'],
             'sisa' => ['label' => 'Sisa', 'dot' => 'bg-slate-300', 'badge' => 'bg-slate-50 text-slate-600 border-slate-200', 'teks' => 'text-slate-600', 'hex' => '#cbd5e1'],
             'outstanding' => ['label' => 'Outstanding', 'dot' => 'bg-amber-500', 'badge' => 'bg-amber-50 text-amber-700 border-amber-200', 'teks' => 'text-amber-700', 'hex' => '#f59e0b'],
             'sisa_efektif' => ['label' => 'Sisa Efektif', 'dot' => 'bg-teal-500', 'badge' => 'bg-teal-50 text-teal-700 border-teal-200', 'teks' => 'text-teal-700', 'hex' => '#14b8a6'],

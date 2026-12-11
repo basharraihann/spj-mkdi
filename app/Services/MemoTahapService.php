@@ -101,7 +101,7 @@ class MemoTahapService
             // Cek tahap dulu (dengan lock), sebelum log ditulis, untuk lolos maupun tolak.
             $sekarang = self::kunci($memo)->tahap;
             if ($sekarang !== $syarat) {
-                throw new \DomainException("Verifikasi {$gerbang} tidak berlaku untuk tahap {$sekarang}.");
+                throw new \DomainException("Verifikasi " . ($gerbang === 'K2' ? 'SPK' : 'PPK') . " tidak berlaku untuk tahap {$sekarang}.");
             }
 
             DB::table('memo_verifikasi_logs')->insert([
@@ -117,7 +117,7 @@ class MemoTahapService
             if ($lolos) {
                 self::pindah($memo, [$syarat], $gerbang === 'K2' ? 'lolos_spk' : 'otp_ppk');
             } else {
-                self::kembalikan($memo, "Ditolak di {$gerbang}: {$alasan}", $userId);
+                self::kembalikan($memo, "Tidak lolos verifikasi " . ($gerbang === 'K2' ? 'SPK' : 'PPK') . ": {$alasan}", $userId);
             }
         });
     }
@@ -277,7 +277,7 @@ class MemoTahapService
             if (!$boleh) {
                 throw new \DomainException(
                     $status === 'sakti'
-                    ? 'Status SAKTI hanya bisa lewat aksi Input SAKTI setelah verifikasi K2 lolos.'
+                    ? 'Status SAKTI hanya bisa lewat aksi Input SAKTI setelah lolos verifikasi SPK.'
                     : "Status {$status} tidak bisa diubah manual saat memo di tahap {$tahap}."
                 );
             }

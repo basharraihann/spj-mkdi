@@ -18,7 +18,7 @@
     <!-- Scripts -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     {{-- Harus setelah Vite CSS supaya bisa menimpa. File CSS biasa, tanpa build. --}}
-    <link rel="stylesheet" href="{{ asset('css/spj-ui.css') }}?v=12">
+    <link rel="stylesheet" href="{{ asset('css/spj-ui.css') }}?v={{ filemtime(public_path('css/spj-ui.css')) }}">
 
     <!-- SweetAlert2 (dipakai untuk konfirmasi hapus, dialog aksi, dan toast yang seragam di semua halaman) -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -217,11 +217,11 @@
                 }
 
                 .swal-btn-confirm-biru {
-                    background: linear-gradient(90deg, #2563eb 0%, #4f46e5 100%) !important;
+                    background: var(--ui-grad) !important;
                 }
 
                 .swal-btn-confirm-biru:hover {
-                    background: linear-gradient(90deg, #1d4ed8 0%, #4338ca 100%) !important;
+                    background: var(--ui-grad-hover) !important;
                 }
 
                 .swal-btn-confirm-hijau {
@@ -584,6 +584,7 @@
             </script>
             @include('layouts.partials.pwa-scripts')
             @include('layouts.partials.loading-bar')
+            <script src="{{ asset('js/gerak.js') }}?v={{ filemtime(public_path('js/gerak.js')) }}"></script>
             <script src="{{ asset('js/push.js') }}?v=1" defer></script>
 </body>
 

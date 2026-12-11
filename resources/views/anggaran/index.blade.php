@@ -197,18 +197,18 @@
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <div class="{{ $kpiKartu }}">
                     <div class="min-w-0">
-                        <p class="flex items-center gap-1.5 text-xs text-slate-500"><span class="h-2 w-2 rounded-full bg-slate-400"></span>Total Anggaran (Pagu)</p>
+                        <p class="flex items-center gap-1.5 text-xs text-slate-500"><span class="h-2 w-2 rounded-full bg-slate-800"></span>Total Anggaran (Pagu)</p>
                         <p id="s-pagu" class="{{ $kpiAngka }}">-</p>
                         <p id="s-scope" class="mt-0.5 truncate text-[11px] text-slate-400">Semua unit</p>
                     </div>
                 </div>
                 <div class="{{ $kpiKartu }}">
                     <div class="min-w-0">
-                        <p class="flex items-center gap-1.5 text-xs text-slate-500"><span class="h-2 w-2 rounded-full bg-indigo-500"></span>Sudah Terpakai (Realisasi)</p>
+                        <p class="flex items-center gap-1.5 text-xs text-slate-500"><span class="h-2 w-2 rounded-full bg-blue-600"></span>Sudah Terpakai (Realisasi)</p>
                         <p id="s-real" class="{{ $kpiAngka }}">-</p>
                         <div class="mt-1.5 flex items-center gap-2">
                             <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
-                                <div id="s-bar" class="h-full w-0 rounded-full bg-indigo-500 transition-all duration-500"></div>
+                                <div id="s-bar" class="h-full w-0 rounded-full bg-blue-600 warna-polos transition-all duration-500"></div>
                             </div>
                             <span id="s-pct" class="text-[11px] font-semibold tabular-nums text-slate-700">-</span>
                         </div>
@@ -259,12 +259,12 @@
                         <div class="relative mx-auto h-40 w-full max-w-[260px]"><canvas id="ch-total"></canvas></div>
                         <div class="space-y-3">
                             <div class="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-                                <div id="t-seg-real" class="h-full w-0 bg-indigo-500 transition-all duration-700"></div>
+                                <div id="t-seg-real" class="h-full w-0 bg-blue-600 warna-polos transition-all duration-700"></div>
                                 <div id="t-seg-out" class="h-full w-0 border-l-2 border-white bg-amber-500 transition-all duration-700"></div>
                                 <div id="t-seg-ef" class="h-full w-0 border-l-2 border-white bg-teal-500 transition-all duration-700"></div>
                             </div>
                             <ul class="space-y-1.5 text-xs">
-                                @foreach ([['t-real', 'Realisasi', 'bg-indigo-500'], ['t-out', 'Outstanding memo', 'bg-amber-500'], ['t-ef', 'Sisa efektif', 'bg-teal-500']] as [$tid, $tlbl, $tdot])
+                                @foreach ([['t-real', 'Realisasi', 'bg-blue-600'], ['t-out', 'Outstanding memo', 'bg-amber-500'], ['t-ef', 'Sisa efektif', 'bg-teal-500']] as [$tid, $tlbl, $tdot])
                                     <li class="flex items-center justify-between gap-3">
                                         <span class="flex items-center gap-2 text-slate-500"><span class="h-2 w-2 rounded-full {{ $tdot }}"></span>{{ $tlbl }}</span>
                                         <span class="tabular-nums"><b id="{{ $tid }}" class="font-semibold text-slate-800">-</b> <span id="{{ $tid }}-pct" class="text-slate-400"></span></span>
@@ -441,7 +441,7 @@
                 Uraian mengambil sisa lebar dan satu-satunya kolom yang boleh membungkus. --}}
                 <div class="ang-scroll">
                     <table class="w-full text-[11.5px] leading-snug tabular-nums">
-                        <thead class="sticky top-0 z-10 bg-blue-600 text-[11px] text-white">
+                        <thead class="warna-polos sticky top-0 z-10 bg-blue-600 text-[11px] text-white">
                             <tr>
                                 <th class="text-left px-2 py-2 font-semibold">Kode</th>
                                 <th class="text-left px-2 py-2 font-semibold">Uraian</th>
@@ -539,7 +539,7 @@
             // Angka kartu ditampilkan penuh, tanpa pembulatan
             const short = (n) => 'Rp ' + rp(n);
             // Palet grafik anggaran: lembut tapi tetap jelas (sudah dicek aman untuk buta warna).
-            //   Realisasi = indigo, Outstanding = amber, Sisa Efektif = teal, Pagu/Sisa = abu-abu.
+            //   Realisasi = biru, Outstanding = amber, Sisa Efektif = teal, Pagu = navy, Sisa = abu-abu.
             // Warna dari satu sumber (App\Support\Warna, kelompok 'anggaran'), sama dengan Dashboard & Monitoring
             const W = @json(\App\Support\Warna::hexMap('anggaran'));
             const PALET = { real: W.realisasi, out: W.outstanding, efektif: W.sisa_efektif, pagu: W.pagu, sisa: W.sisa, jalur: '#e2e8f0' };
@@ -925,7 +925,7 @@
             const groupKey = (u) => isBiro(u) ? SEKRE : u;
 
             // Warna batang pada grafik "Pagu dan Realisasi per Unit Kerja".
-            // Pagu = indigo muda, Realisasi = indigo. Unit "Belum dipetakan" abu-abu.
+            // Realisasi = biru. Unit "Belum dipetakan" abu-abu.
             const WARNA_UTAMA = PALET.real;
             const unitClr = (u) => u === BELUM ? '#94a3b8' : WARNA_UTAMA;
             // Urutan grafik: D1..D4, lalu kelompok Sekretariat (Inspektorat paling atas, lalu Biro), "Belum dipetakan" terakhir
@@ -1486,7 +1486,7 @@
 
                 // Baris berlabel (kiri: label, kanan: angka) supaya angka penuh tidak saling menimpa
                 // [warna titik, warna angka]: titik pakai PALET, angka versi tua dari warna yang sama supaya mudah dibaca
-                const CLR = { pagu: [PALET.pagu, '#334155'], real: [PALET.real, '#4338ca'], sisa: [PALET.sisa, '#334155'], out: [PALET.out, '#b45309'], efektif: [PALET.efektif, '#0f766e'] };
+                const CLR = { pagu: [PALET.pagu, '#0f172a'], real: [PALET.real, '#1d4ed8'], sisa: [PALET.sisa, '#334155'], out: [PALET.out, '#b45309'], efektif: [PALET.efektif, '#0f766e'] };
                 const dRow = (label, v, key, strong) => `<div class="flex items-center justify-between gap-3 py-2">
                     <dt class="flex items-center gap-2 text-xs text-slate-500"><span class="h-2 w-2 rounded-full" style="background:${CLR[key][0]}"></span>${label}</dt>
                     <dd class="tabular-nums text-[13px] ${strong ? 'font-semibold' : 'font-medium'}" style="color:${CLR[key][1]}">${short(v)}</dd></div>`;

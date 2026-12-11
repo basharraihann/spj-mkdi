@@ -22,10 +22,10 @@
         // melainkan tampilan untuk memo yang statusnya sudah SP2D.
         $tahapLabel = [
             'draft' => 'Draft, belum dikirim',
-            'dikirim' => 'Menunggu K2',
-            'lolos_spk' => 'Lolos K2, menunggu input SAKTI',
-            'sakti' => 'Menunggu K3',
-            'otp_ppk' => 'OTP PPK',
+            'dikirim' => 'Verifikasi SPK',
+            'lolos_spk' => 'Lolos SPK, menunggu input SAKTI',
+            'sakti' => 'Sudah di SAKTI, verifikasi PPK',
+            'otp_ppk' => 'Lolos PPK, menunggu OTP',
             'ppspm' => 'PPSPM, menunggu pencairan',
             'sp2d' => 'SP2D, uang sudah cair',
             'dikembalikan' => 'Dikembalikan ke unit',
@@ -499,14 +499,14 @@
                                                                                             {{-- Aksi tahap (tetap tampil, juga saat ada pengajuan) --}}
                                                                                             <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
                                                                                                 @if ($tahap === 'dikirim' || $tahap === 'sakti')
-                                                                                                    @php $gerbang = $tahap === 'dikirim' ? 'K2' : 'K3'; @endphp
+                                                                                                    @php $gerbang = $tahap === 'dikirim' ? 'K2' : 'K3'; $namaG = $tahap === 'dikirim' ? 'SPK' : 'PPK'; @endphp
                                                                                                     <x-aksi-button varian="hijau" :url="route('memo.verifikasi', $m['id'])" :fields="['gerbang' => $gerbang, 'lolos' => 1]"
-                                                                                                        :konfirmasi="'Verifikasi ' . $gerbang . ': lengkap dan sesuai?'">
-                                                                                                        {{ $gerbang }} lolos
+                                                                                                        :konfirmasi="'Verifikasi ' . $namaG . ': lengkap dan sesuai?'">
+                                                                                                        Lolos verifikasi {{ $namaG }}
                                                                                                     </x-aksi-button>
                                                                                                     <x-aksi-button varian="merah" :url="route('memo.verifikasi', $m['id'])" :fields="['gerbang' => $gerbang, 'lolos' => 0]"
-                                                                                                        prompt="alasan" :wajib="true" :prompt-label="'Alasan tidak lolos ' . $gerbang . ' (wajib diisi). Memo akan dikembalikan ke unit kerja:'">
-                                                                                                        {{ $gerbang }} tidak lolos
+                                                                                                        prompt="alasan" :wajib="true" :prompt-label="'Alasan tidak lolos verifikasi ' . $namaG . ' (wajib diisi). Memo akan dikembalikan ke unit kerja:'">
+                                                                                                        Tidak lolos {{ $namaG }}
                                                                                                     </x-aksi-button>
                                                                                                 @endif
 
@@ -1019,16 +1019,16 @@
 
         /* Tombol utama: gradasi biru yang sama dengan "Kirim ke Keuangan" di halaman memo */
         .btn-utama {
-            background-image: linear-gradient(90deg, #2563eb 0%, #4f46e5 100%);
-            background-color: #2563eb;
+            background-image: var(--ui-grad);
+            background-color: var(--ui-biru);
             border: 1px solid transparent;
-            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 4px 12px -4px rgba(37, 99, 235, .35);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 4px 12px -4px var(--ui-biru-bayang);
             transition: background .15s, box-shadow .15s, transform .05s;
             cursor: pointer;
         }
 
         .btn-utama:hover {
-            background-image: linear-gradient(90deg, #1d4ed8 0%, #4338ca 100%);
+            background-image: var(--ui-grad-hover);
             box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 6px 14px -4px rgba(37, 99, 235, .45);
         }
 

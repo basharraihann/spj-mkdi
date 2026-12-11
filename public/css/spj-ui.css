@@ -1196,14 +1196,40 @@ html {
 }
 
 /* =========================================================================
-   Biru utama = gradasi biru -> ungu/indigo (sama dengan menu aktif di sidebar).
-   Berlaku otomatis untuk semua elemen ber-kelas bg-blue-600 / bg-blue-700
-   (tombol utama, badge, ikon, progres). Pengecualian: tambahkan kelas .warna-polos.
+   Biru utama = biru SOLID #2563EB (tanpa gradasi), hover #1D4ED8.
+   Variabel --ui-grad tetap dipakai (isinya warna polos) supaya semua aturan lama ikut.
+   Hover menu sidebar = biru muda polos.
+   Berlaku otomatis untuk semua elemen ber-kelas bg-blue-600 / bg-blue-700 dan
+   gradasi Tailwind from-blue-600 to-indigo-600. Pengecualian: tambahkan kelas .warna-polos.
    ========================================================================= */
 :root {
-    --ui-grad: linear-gradient(90deg, #2563eb 0%, #4f46e5 100%);
-    --ui-grad-hover: linear-gradient(90deg, #1d4ed8 0%, #4338ca 100%);
-    --ui-biru: #2563eb;
+    --ui-grad: linear-gradient(#2563EB, #2563EB);
+    --ui-grad-hover: linear-gradient(#1D4ED8, #1D4ED8);
+    --ui-grad-muda: linear-gradient(#EFF6FF, #EFF6FF);
+    --ui-biru: #2563EB;
+    --ui-biru-tua: #1D4ED8;
+    --ui-biru-bayang: rgba(37, 99, 235, .30);
+}
+
+/* Gradasi Tailwind lama (biru -> ungu) ikut palet baru */
+.bg-gradient-to-r.from-blue-600.to-indigo-600,
+.bg-gradient-to-br.from-blue-600.to-indigo-600 {
+    background-image: var(--ui-grad) !important;
+}
+
+.shadow-blue-600\/25 {
+    --tw-shadow-color: rgba(37, 99, 235, .25) !important;
+}
+
+/* Hover menu sidebar: biru langit, teks biru tua */
+.nav-hover:hover {
+    background-image: var(--ui-grad-muda);
+    color: var(--ui-biru-tua);
+}
+
+.nav-hover:hover .nav-tile {
+    background-color: rgba(255, 255, 255, .7);
+    color: var(--ui-biru);
 }
 
 .bg-blue-600:not(.warna-polos),
@@ -1221,7 +1247,7 @@ html {
 /* Tombol & tautan: kilau tipis + bayangan biru lembut, hover sedikit lebih gelap */
 :is(a, button, label).bg-blue-600:not(.warna-polos):not(:focus-visible),
 :is(a, button, label).bg-blue-700:not(.warna-polos):not(:focus-visible) {
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 4px 12px -4px rgba(37, 99, 235, .35);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 4px 12px -4px var(--ui-biru-bayang);
 }
 
 :is(a, button, label).bg-blue-600:not(.warna-polos):not(:disabled):hover,
@@ -1248,8 +1274,8 @@ html {
     height: 2px;
     transform: scaleX(0);
     transform-origin: left center;
-    background: linear-gradient(90deg, #2563eb 0%, #4f46e5 100%);
-    box-shadow: 0 0 6px rgba(79, 70, 229, .45);
+    background: #2563EB;
+    box-shadow: 0 0 6px rgba(37, 99, 235, .45);
     opacity: 0;
     pointer-events: none;
     transition: transform .25s ease-out, opacity .2s;
@@ -1273,18 +1299,72 @@ html {
 
 .tab-pil:hover {
     background-color: #fff;
-    color: #1d4ed8;
+    color: var(--ui-biru-tua);
+    background-image: var(--ui-grad-muda);
     box-shadow: inset 0 0 0 1px #e2e8f0, 0 1px 2px rgba(15, 23, 42, .05);
 }
 
 .tab-pil.is-aktif,
 .tab-pil.is-aktif:hover {
     color: #fff;
-    background-color: #2563eb;
+    background-color: var(--ui-biru);
     background-image: var(--ui-grad);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 4px 12px -4px rgba(37, 99, 235, .45);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 4px 12px -4px var(--ui-biru-bayang);
 }
 
 .tab-pil.is-aktif:hover {
     background-image: var(--ui-grad-hover);
+}
+
+/* =========================================================================
+   Motion (gerak) — halus & singkat. Animasi CSS otomatis diputar ulang
+   saat elemen tampil lagi dari display:none (x-show). Kelas dipasang manual
+   atau otomatis oleh public/js/gerak.js. Matikan per bagian: data-tanpa-gerak.
+   ========================================================================= */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+
+@keyframes gerak-naik { from { opacity: 0; transform: translateY(6px); } }
+@keyframes gerak-tumbuh { from { transform: scaleX(0); } }
+@keyframes gerak-cincin { from { stroke-dasharray: 0 100.53; } }
+@keyframes gerak-muncul { from { opacity: 0; transform: translateY(-4px) scale(.985); } }
+@keyframes gerak-pudar { from { opacity: 0; } }
+
+.gerak-tumpuk > * { animation: gerak-naik .45s cubic-bezier(.2,.7,.2,1) both; }
+.gerak-tumpuk > :nth-child(2) { animation-delay: 45ms; }
+.gerak-tumpuk > :nth-child(3) { animation-delay: 90ms; }
+.gerak-tumpuk > :nth-child(4) { animation-delay: 135ms; }
+.gerak-tumpuk > :nth-child(5) { animation-delay: 180ms; }
+.gerak-tumpuk > :nth-child(6) { animation-delay: 225ms; }
+.gerak-tumpuk > :nth-child(7) { animation-delay: 270ms; }
+.gerak-tumpuk > :nth-child(8) { animation-delay: 315ms; }
+.gerak-tumpuk > :nth-child(9) { animation-delay: 360ms; }
+.gerak-tumpuk > :nth-child(10) { animation-delay: 405ms; }
+.gerak-tumpuk > :nth-child(11) { animation-delay: 450ms; }
+.gerak-tumpuk > :nth-child(n+12) { animation-delay: 495ms; }
+
+/* Baris tabel: cukup pudar (transform di <tr> tidak andal), 15 baris pertama saja */
+.gerak-baris > tr { animation: gerak-pudar .4s ease-out both; }
+.gerak-baris > tr:nth-child(2) { animation-delay: 30ms; }
+.gerak-baris > tr:nth-child(3) { animation-delay: 60ms; }
+.gerak-baris > tr:nth-child(4) { animation-delay: 90ms; }
+.gerak-baris > tr:nth-child(5) { animation-delay: 120ms; }
+.gerak-baris > tr:nth-child(6) { animation-delay: 150ms; }
+.gerak-baris > tr:nth-child(7) { animation-delay: 180ms; }
+.gerak-baris > tr:nth-child(8) { animation-delay: 210ms; }
+.gerak-baris > tr:nth-child(9) { animation-delay: 240ms; }
+.gerak-baris > tr:nth-child(10) { animation-delay: 270ms; }
+.gerak-baris > tr:nth-child(n+11) { animation-delay: 300ms; }
+.gerak-baris > tr:nth-child(n+16) { animation: none; }
+
+.gerak-bar { transform-origin: left; animation: gerak-tumbuh .8s cubic-bezier(.2,.7,.2,1) .15s both; }
+.gerak-cincin { animation: gerak-cincin .9s cubic-bezier(.2,.7,.2,1) .2s both; }
+.gerak-muncul { animation: gerak-muncul .35s cubic-bezier(.2,.7,.2,1) both; }
+.gerak-angkat { transition: transform .2s ease, background-color .2s ease, box-shadow .2s ease; }
+.gerak-angkat:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -14px rgba(15,23,42,.35); }
+
+@media (prefers-reduced-motion: reduce) {
+    .gerak-tumpuk > *, .gerak-baris > tr, .gerak-bar, .gerak-cincin, .gerak-muncul { animation: none !important; }
+    .gerak-angkat:hover { transform: none; }
+    ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }
