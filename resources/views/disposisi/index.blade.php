@@ -131,7 +131,7 @@
         li[data-selesai]:hover > *, li[data-selesai]:focus-within > * { opacity: 1; }
     </style>
 
-    <div class="mx-auto max-w-7xl space-y-5 px-4 py-8 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-7xl space-y-5 px-3 py-4 sm:px-6 sm:py-8 lg:px-8">
 
         {{-- Tab + pencarian + filter + daftar dalam satu kartu --}}
         <x-disposisi.kartu-atas tampil="daftar"
@@ -183,7 +183,7 @@
                         <p class="mt-1 text-xs text-slate-500">{{ $adaFilter ? 'Coba ubah atau reset pencarian.' : 'Klik "Input disposisi" untuk mencatat surat masuk.' }}</p>
                     </div>
                 @else
-                    <ul class="space-y-2.5 p-3 sm:p-4">
+                    <ul class="space-y-2 p-2.5 sm:space-y-2.5 sm:p-4">
                         @foreach ($surat as $s)
                             @php
                                 $i = $info($s);
@@ -213,23 +213,23 @@
                                 // Waktu disposisi terakhir dibuat pada surat ini
                                 $terakhir = $s->disposisi->sortByDesc('created_at')->first()?->created_at;
                             @endphp
-                            <li class="group relative flex flex-col gap-3 rounded-xl border border-slate-200 p-3 transition hover:border-slate-300 hover:shadow-sm md:flex-row md:items-center md:gap-0 {{ $selesaiSurat ? 'bg-slate-50' : 'bg-white' }}"
+                            <li class="group relative grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-xl border border-slate-200 p-3 transition hover:border-slate-300 hover:shadow-sm md:flex md:flex-row md:items-center md:gap-0 {{ $selesaiSurat ? 'bg-slate-50' : 'bg-white' }}"
                                 @if ($selesaiSurat) data-selesai="1" @endif>
 
                                 {{-- Blok tanggal --}}
-                                <div class="flex flex-none items-baseline gap-2 md:w-16 md:flex-col md:items-center md:gap-0 md:text-center" title="{{ $adaKegiatan ? 'Tanggal kegiatan' : 'Tanggal diterima' }}">
-                                    <span class="text-xs font-medium {{ $hariIni ? 'text-orange-600' : 'text-slate-500' }}">{{ $blok?->translatedFormat('D') ?? '–' }}</span>
-                                    <span class="text-2xl font-semibold leading-none md:mt-0.5 {{ $hariIni ? 'text-orange-600' : 'text-slate-700' }}">{{ $blok?->format('d') ?? '–' }}</span>
-                                    <span class="text-[11px] text-slate-400 md:mt-0.5">{{ $blok?->translatedFormat('M Y') }}</span>
+                                <div class="row-span-3 flex flex-none flex-col items-center self-start rounded-lg bg-slate-50 py-1.5 text-center md:w-16 md:self-auto md:bg-transparent md:py-0" title="{{ $adaKegiatan ? 'Tanggal kegiatan' : 'Tanggal diterima' }}">
+                                    <span class="text-[10.5px] font-medium md:text-xs {{ $hariIni ? 'text-orange-600' : 'text-slate-500' }}">{{ $blok?->translatedFormat('D') ?? '–' }}</span>
+                                    <span class="mt-0.5 text-xl font-semibold leading-none md:text-2xl {{ $hariIni ? 'text-orange-600' : 'text-slate-700' }}">{{ $blok?->format('d') ?? '–' }}</span>
+                                    <span class="mt-0.5 text-[10px] leading-tight text-slate-400 md:text-[11px]"><span class="md:hidden">{{ $blok?->translatedFormat('M') }}</span><span class="hidden md:inline">{{ $blok?->translatedFormat('M Y') }}</span></span>
                                     @unless ($adaKegiatan)
-                                        <span class="text-[10px] uppercase tracking-wide text-slate-300">Diterima</span>
+                                        <span class="text-[9px] uppercase tracking-wide text-slate-300 md:text-[10px]">Diterima</span>
                                     @endunless
                                 </div>
 
                                 <div class="hidden h-14 w-px flex-none bg-slate-200 md:mx-4 md:block"></div>
 
                                 {{-- Jam, dari siapa, tempat --}}
-                                <div class="space-y-1.5 text-xs text-slate-600 md:w-48 md:flex-none">
+                                <div class="order-2 flex min-w-0 flex-wrap gap-x-3 gap-y-1 [&>p]:min-w-0 [&>p]:max-w-full text-[11.5px] text-slate-600 md:order-none md:block md:w-48 md:flex-none md:space-y-1.5 md:text-xs">
                                     <p class="flex items-center gap-1.5">
                                         <svg class="h-3.5 w-3.5 flex-none text-slate-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                                         @if ($adaKegiatan)
@@ -239,7 +239,7 @@
                                         @endif
                                     </p>
 
-                                    <p class="flex items-center gap-1.5" title="Dari: {{ $s->asal_surat }}">
+                                    <p class="flex min-w-0 max-w-full items-center gap-1.5" title="Dari: {{ $s->asal_surat }}">
                                         <svg class="h-3.5 w-3.5 flex-none text-slate-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
                                         <span class="min-w-0 truncate">{{ $s->asal_surat }}</span>
                                     </p>
@@ -274,14 +274,14 @@
                                 </div>
 
                                 {{-- Perihal dan penerima --}}
-                                <div class="min-w-0 flex-1 md:px-4">
+                                <div class="order-1 min-w-0 flex-1 md:order-none md:px-4">
                                     <div class="flex flex-wrap items-center gap-1.5">
                                         <span class="inline-flex rounded-full px-2 py-px text-[11px] font-medium ring-1 ring-inset {{ $badgeSifat[$s->sifat] ?? $badgeSifat['biasa'] }}">{{ $s->sifat_label }}</span>
                                         <span class="text-[11px] text-slate-400">{{ $s->nomor_surat }}@if ($s->nomor_agenda) · Agenda {{ $s->nomor_agenda }}@endif</span>
                                     </div>
-                                    <p class="mt-1 line-clamp-2 text-sm font-medium text-slate-900">{{ $s->perihal }}</p>
+                                    <p class="mt-1 line-clamp-2 text-[13.5px] font-medium leading-snug text-slate-900 md:text-sm">{{ $s->perihal }}</p>
 
-                                    <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                                    <div class="mt-1.5 flex md:mt-2 flex-wrap items-center gap-x-3 gap-y-1.5">
                                         @if ($tampilan->isNotEmpty())
                                             <div class="flex min-w-0 items-center gap-2">
                                                 <div class="flex flex-none -space-x-1.5">
@@ -306,7 +306,7 @@
                                 </div>
 
                                 {{-- Lampiran surat + waktu, tepat sebelum status --}}
-                                <div class="space-y-1.5 md:w-56 md:flex-none md:px-4">
+                                <div class="order-3 flex flex-wrap items-center gap-x-3 gap-y-1 {{ ($file || $terakhir) ? '' : 'max-md:hidden' }} md:order-none md:block md:w-56 md:flex-none md:space-y-1.5 md:px-4">
                                     @if ($file)
                                         <a href="{{ $file['url'] }}" target="_blank" rel="noopener noreferrer" title="Buka lampiran: {{ $file['nama'] }}"
                                             class="relative z-10 inline-flex max-w-full items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-600 transition hover:border-blue-300 hover:text-blue-700">
@@ -325,8 +325,8 @@
                                 </div>
 
                                 {{-- Status, batas waktu, progres, aksi --}}
-                                <div class="flex items-center justify-between gap-3 border-t border-slate-100 pt-2.5 md:w-56 md:flex-none md:border-0 md:pl-4 md:pt-0">
-                                    <div class="min-w-0 flex-1 space-y-1">
+                                <div class="order-4 col-span-2 flex items-center justify-between gap-3 border-t border-slate-100 pt-2 md:order-none md:w-56 md:flex-none md:border-0 md:pl-4 md:pt-0">
+                                    <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1 md:block md:space-y-1">
                                         <span class="inline-flex items-center gap-1.5 rounded-full px-2 py-px text-[11px] font-medium ring-1 ring-inset {{ $selesaiSurat ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-blue-50 text-blue-700 ring-blue-200' }}">
                                             <span class="h-1.5 w-1.5 rounded-full {{ $selesaiSurat ? 'bg-emerald-500' : 'bg-blue-500' }}"></span>
                                             {{ $selesaiSurat ? 'Selesai' : 'Proses' }}

@@ -39,7 +39,7 @@
     {{-- KPI --}}
     <section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
         @foreach ([
-            ['ikon' => $ikon['orang'], 'warna' => 'from-blue-500 to-blue-600 shadow-blue-500/25', 'label' => 'Pegawai yang perdin', 'nilai' => $daftar->count() . ' orang',
+            ['ikon' => $ikon['orang'], 'warna' => 'from-blue-600 to-indigo-600 shadow-blue-600/25', 'label' => 'Pegawai yang perdin', 'nilai' => $daftar->count() . ' orang',
                 'sub' => $daftar->where('status', 'PNS')->count() . ' PNS · ' . $daftar->where('status', '!=', 'PNS')->count() . ' Non PNS'],
             ['ikon' => $ikon['koper'], 'warna' => 'from-indigo-500 to-violet-600 shadow-indigo-500/25', 'label' => 'Perjalanan dinas', 'nilai' => $rk['jumlahPerjalanan'] . ' perjalanan',
                 'sub' => 'dari ' . $rk['jumlahAgenda'] . ' agenda'],

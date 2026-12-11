@@ -10,12 +10,12 @@
     @endphp
 
     <div class="min-h-full">
-        <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-8 lg:px-8">
             <section class="overflow-clip rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 p-2">
-                    <form method="GET" class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                    <form method="GET" class="flex w-full items-center gap-2 sm:w-auto">
                         <input type="search" name="q" value="{{ $q }}" placeholder="Cari nomor / kegiatan / nama peserta…"
-                            class="{{ $inp }} w-full sm:w-72">
+                            class="{{ $inp }} min-w-0 flex-1 sm:w-72 sm:flex-none">
                         <button type="submit" class="{{ $btn }}">Cari</button>
                         @if ($q !== '')
                             <a href="{{ route('surat-tugas.index') }}" class="text-xs font-medium text-blue-600 hover:underline">Reset</a>
@@ -27,7 +27,7 @@
                 </div>
 
                 <div class="overflow-x-auto">
-                    <table class="w-full border-separate border-spacing-0 text-[13px]">
+                    <table class="tabel-hp w-full border-separate border-spacing-0 text-[13px]">
                         <thead>
                             <tr>
                                 <th class="{{ $th }} w-12">No</th>
@@ -40,16 +40,17 @@
                         <tbody>
                             @forelse ($daftar as $st)
                                 <tr class="group">
-                                    <td class="border-b border-slate-100 px-4 py-3 align-top text-gray-700 group-hover:bg-blue-50/40">{{ $daftar->firstItem() + $loop->index }}</td>
-                                    <td class="border-b border-slate-100 px-4 py-3 align-top group-hover:bg-blue-50/40">
+                                    <td data-hp="nomor" class="border-b border-slate-100 px-4 py-3 align-top text-gray-700 group-hover:bg-blue-50/40">{{ $daftar->firstItem() + $loop->index }}</td>
+                                    <td data-hp="judul" class="border-b border-slate-100 px-4 py-3 align-top group-hover:bg-blue-50/40">
                                         <div class="font-semibold text-gray-900">{{ $st->nomor }}</div>
                                         <div class="mt-0.5 text-[11px] text-gray-400">{{ $st->tanggal_surat?->format('d/m/Y') }}@if (auth()->user()->isAdmin() && $st->unit) · {{ $st->unit->nama }}@endif</div>
                                     </td>
                                     <td class="border-b border-slate-100 px-4 py-3 align-top text-gray-700 group-hover:bg-blue-50/40">
-                                        <div>{{ \Illuminate\Support\Str::limit($st->kegiatan, 110) }}</div>
+                                        <div class="max-md:line-clamp-2">{{ \Illuminate\Support\Str::limit($st->kegiatan, 110) }}</div>
                                         <div class="mt-0.5 text-[11px] text-gray-400">{{ $st->rentang_label }}@if ($st->tempat) · {{ \Illuminate\Support\Str::limit($st->tempat, 50) }}@endif</div>
                                     </td>
-                                    <td class="border-b border-slate-100 px-4 py-3 align-top text-gray-700 group-hover:bg-blue-50/40">
+                                    <td data-label="Peserta" class="border-b border-slate-100 px-4 py-3 align-top text-gray-700 group-hover:bg-blue-50/40">
+                                        <div>
                                         @if ($st->peserta->count() > 1)
                                             <span class="mb-1 inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">{{ $st->peserta->count() }} pegawai · lampiran</span>
                                         @endif
@@ -58,8 +59,9 @@
                                         @empty
                                             <span class="text-gray-300">—</span>
                                         @endforelse
+                                        </div>
                                     </td>
-                                    <td class="border-b border-slate-100 px-4 py-3 align-top group-hover:bg-blue-50/40">
+                                    <td data-hp="aksi" class="border-b border-slate-100 px-4 py-3 align-top group-hover:bg-blue-50/40">
                                         <div class="flex flex-wrap justify-end gap-1.5">
                                             <x-tombol-aksi jenis="ubah" :href="route('surat-tugas.edit', $st)" />
                                             <x-tombol-aksi jenis="pdf" :href="route('surat-tugas.pdf', $st)" target="_blank" />

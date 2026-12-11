@@ -68,10 +68,10 @@
 
         // Kelas untuk bar filter
         $fl = 'block mb-1 text-[10px] font-semibold uppercase tracking-wide text-gray-500';
-        $fi = 'rounded-md border border-gray-300 bg-white px-2 py-1.5 text-xs text-gray-700 focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none';
+        $fi = 'w-full sm:w-auto rounded-md border border-gray-300 bg-white px-2 py-1.5 max-sm:pr-7 max-sm:bg-[position:right_.35rem_center] text-xs text-gray-700 focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none';
     @endphp
 
-    <div class="py-6 px-4 sm:px-6 lg:px-8 max-w-[96rem] mx-auto space-y-5">
+    <div class="py-4 px-3 sm:py-6 sm:px-6 lg:px-8 max-w-[96rem] mx-auto space-y-3 sm:space-y-5">
 
         @if ($errors->any())
             <div class="rounded-xl bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm" role="alert">
@@ -93,18 +93,18 @@
                 $unitTeratas = $unitRingkasan->sortByDesc('total')->take(8);
                 $maksUnit = max(1, (int) $unitTeratas->max('total'));
             @endphp
-            <section aria-label="Ringkasan keseluruhan memo" class="bg-white shadow-sm rounded-2xl border border-gray-100 px-4 py-4 sm:px-6 sm:py-5">
+            <section aria-label="Ringkasan keseluruhan memo" class="bg-white shadow-sm rounded-2xl border border-gray-100 p-3.5 sm:px-6 sm:py-5">
                 <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <h3 class="text-lg font-bold text-gray-800">Ringkasan keseluruhan</h3>
-                    <p class="text-sm text-gray-500"><b class="text-gray-800">{{ $grandJumlah }}</b> memo ·
+                    <h3 class="text-base font-bold text-gray-800 sm:text-lg">Ringkasan keseluruhan</h3>
+                    <p class="text-xs text-gray-500 sm:text-sm"><b class="text-gray-800">{{ $grandJumlah }}</b> memo ·
                         <b class="text-gray-800">{{ $rp($grandTotal) }}</b></p>
                 </div>
 
-                <div class="mt-4 grid gap-5 lg:grid-cols-2">
+                <div class="mt-3 grid gap-4 sm:mt-4 sm:gap-5 lg:grid-cols-2">
                     {{-- Komposisi status (nominal) --}}
                     <div>
                         <p class="mb-2 text-[10px] font-semibold uppercase tracking-wide text-gray-400">Komposisi status (nominal)</p>
-                        <div class="flex h-4 w-full overflow-hidden rounded-full bg-gray-100" role="img"
+                        <div class="flex h-3 w-full overflow-hidden rounded-full bg-gray-100 sm:h-4" role="img"
                             aria-label="Komposisi nominal memo berdasarkan status">
                             @foreach ($ringkasStatus as $k => [$lbl, $warna, $jml, $nom])
                                 @if ($nom > 0)
@@ -113,16 +113,16 @@
                                 @endif
                             @endforeach
                         </div>
-                        <div class="mt-3 grid grid-cols-3 gap-2">
+                        <div class="mt-2.5 grid grid-cols-3 gap-1.5 sm:mt-3 sm:gap-2">
                             @foreach ($ringkasStatus as $k => [$lbl, $warna, $jml, $nom])
-                                <div class="min-w-0 rounded-xl border border-gray-100 bg-gray-50/60 px-2.5 py-2">
+                                <div class="min-w-0 rounded-xl border border-gray-100 bg-gray-50/60 px-2 py-1.5 sm:px-2.5 sm:py-2">
                                     <div class="flex items-center gap-1.5 text-[11px] font-medium text-gray-500">
                                         <span class="h-2 w-2 flex-none rounded-full" style="background: {{ $warna }};"></span>
                                         <span class="truncate">{{ $lbl }}</span>
                                     </div>
                                     <div class="mt-0.5 text-base font-bold leading-tight text-gray-800">{{ $jml }}
                                         <span class="text-[11px] font-medium text-gray-400">memo</span></div>
-                                    <div class="text-[11px] leading-tight text-gray-500">{{ $rp($nom) }}<br>{{ $persenDari($nom, $grandTotal) }}%</div>
+                                    <div class="text-[10.5px] leading-tight text-gray-500 tabular-nums break-words sm:text-[11px]">{{ $rp($nom) }}<br>{{ $persenDari($nom, $grandTotal) }}%</div>
                                 </div>
                             @endforeach
                         </div>
@@ -159,18 +159,18 @@
         {{-- ============ Progres per unit ============ --}}
         @if ($unitRingkasan->isNotEmpty())
             <section aria-labelledby="judul-unit" class="bg-white shadow-sm rounded-2xl border border-gray-100">
-                <div class="px-4 pt-4 sm:px-6 sm:pt-6 pb-4">
-                    <h3 id="judul-unit" class="text-lg font-bold text-gray-800">Progres per unit</h3>
-                    <p class="mt-0.5 text-sm text-gray-500 max-w-3xl">
+                <div class="px-3.5 pt-3.5 pb-3 sm:px-6 sm:pt-6 sm:pb-4">
+                    <h3 id="judul-unit" class="text-base font-bold text-gray-800 sm:text-lg">Progres per unit</h3>
+                    <p class="mt-0.5 text-xs text-gray-500 max-w-3xl sm:text-sm">
                         Klik Show buat lihat daftar memo unit. SP2D cuma bulan ini.
                     </p>
 
                     {{-- Legenda dua baris. Labelnya sama dengan judul kolom tabel di bawah. --}}
-                    <div class="mt-3 space-y-1.5 text-xs text-gray-500">
+                    <div class="mt-2.5 space-y-1.5 text-[11px] text-gray-500 sm:mt-3 sm:text-xs">
                         {{-- Status memo --}}
-                        <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-5 sm:gap-y-1.5">
                             <span
-                                class="w-full sm:w-28 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-gray-400">Status
+                                class="hidden sm:inline sm:w-28 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-gray-400">Status
                                 memo</span>
                             <span class="inline-flex items-center gap-1.5"><span
                                     class="h-2 w-2 rounded-full bg-amber-500"></span><b
@@ -184,9 +184,9 @@
                         </div>
 
                         {{-- Perlu tindakan --}}
-                        <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-5 sm:gap-y-1.5">
                             <span
-                                class="w-full sm:w-28 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-gray-400">Perlu
+                                class="hidden sm:inline sm:w-28 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-gray-400">Perlu
                                 tindakan</span>
                             <span class="inline-flex items-center gap-1.5"><b class="font-semibold text-red-600">merah</b>
                                 pengajuan menunggu keputusan</span>
@@ -197,15 +197,15 @@
                 </div>
 
                 {{-- Filter & pencarian --}}
-                <div class="px-4 pb-4 sm:px-6">
+                <div class="px-3 pb-3 sm:px-6 sm:pb-4">
                     <div id="filter-bar"
-                        class="flex flex-wrap items-end gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3">
-                        <div class="grow basis-64">
+                        class="grid grid-cols-3 items-end gap-2 rounded-xl border border-gray-200 bg-gray-50 p-2.5 sm:flex sm:flex-wrap sm:gap-3 sm:p-3">
+                        <div class="col-span-3 sm:grow sm:basis-64">
                             <label for="f-cari" class="{{ $fl }}">Cari</label>
                             <input id="f-cari" type="search" autocomplete="off"
                                 placeholder="Nomor memo, kegiatan, MAK, PIC, nomor SPP/SPBy, unit" class="w-full {{ $fi }}">
                         </div>
-                        <div>
+                        <div class="min-w-0">
                             <label for="f-status" class="{{ $fl }}">Status</label>
                             <select id="f-status" class="{{ $fi }}">
                                 <option value="">Semua</option>
@@ -215,7 +215,7 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div>
+                        <div class="min-w-0">
                             <label for="f-tahap" class="{{ $fl }}">Progres</label>
                             <select id="f-tahap" class="{{ $fi }}">
                                 <option value="">Semua</option>
@@ -224,7 +224,7 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div>
+                        <div class="min-w-0">
                             <label for="f-dok" class="{{ $fl }}">SPP/SPBy</label>
                             <select id="f-dok" class="{{ $fi }}">
                                 <option value="">Semua</option>
@@ -233,10 +233,10 @@
                                 <option value="kosong">Nomor belum diisi</option>
                             </select>
                         </div>
-                        <label class="inline-flex items-center gap-1.5 pb-1.5 text-xs text-gray-700 cursor-pointer">
+                        <label class="inline-flex items-center gap-1.5 pb-1.5 text-[11px] text-gray-700 cursor-pointer sm:text-xs">
                             <input id="f-pengajuan" type="checkbox" class="rounded border-gray-300"> Ada pengajuan
                         </label>
-                        <label class="inline-flex items-center gap-1.5 pb-1.5 text-xs text-gray-700 cursor-pointer">
+                        <label class="inline-flex items-center gap-1.5 pb-1.5 text-[11px] text-gray-700 cursor-pointer sm:text-xs">
                             <input id="f-lama" type="checkbox" class="rounded border-gray-300"> &gt; 30 hari
                         </label>
                         <button type="button" id="f-reset"
@@ -271,10 +271,10 @@
                                 $jp = (int) $u['sp2d_jumlah'];
                             @endphp
                             <div class="js-unit">
-                                <div class="pu-grid px-4 sm:px-6 py-3.5 hover:bg-gray-50 transition">
+                                <div class="pu-grid px-3.5 py-3 sm:px-6 sm:py-3.5 hover:bg-gray-50 transition">
                                     {{-- Unit --}}
                                     <div class="min-w-0">
-                                        <p class="text-sm font-semibold text-gray-800 break-words">{{ $u['label'] }}</p>
+                                        <p class="text-sm font-semibold text-gray-800 break-words">{{ $u['label'] }}<span class="ml-1.5 text-xs font-normal text-gray-400 md:hidden">· {{ $u['jumlah'] }} memo</span></p>
                                         @if ($u['lama'] > 0)
                                             <p class="mt-0.5 text-[11px] font-medium text-red-600">{{ $u['lama'] }} memo &gt; 30
                                                 hari</p>
@@ -339,12 +339,12 @@
 
                                 {{-- Detail memo unit (tersembunyi sampai Show diklik) --}}
                                 <div id="unit-detail-{{ $loop->index }}"
-                                    class="hidden border-t border-gray-200 bg-gray-50 px-4 py-4 sm:px-6">
+                                    class="hidden border-t border-gray-200 bg-gray-50 p-2.5 sm:px-6 sm:py-4">
                                     @if ($daftar->isEmpty())
                                         <p class="text-xs text-gray-500">Belum ada memo.</p>
                                     @else
                                         <div class="rounded-xl border border-gray-200 bg-white overflow-hidden">
-                                            <table class="w-full table-fixed text-sm">
+                                            <table class="tabel-hp w-full table-fixed text-sm">
                                                 <colgroup>
                                                     <col style="width:15%"> {{-- Memo (+ jenis) --}}
                                                     <col style="width:10%"> {{-- Status --}}
@@ -402,20 +402,20 @@
                                                                                     data-status="{{ $st }}" data-tahap="{{ $tahapTampil }}"
                                                                                     data-dok="{{ $dok }}" data-pengajuan="{{ $pengajuan ? 1 : 0 }}"
                                                                                     data-umur="{{ (int) ($m['umur'] ?? 0) }}" data-log="{{ $logId }}">
-                                                                                    <td class="pl-4 pr-2 py-2.5 align-top">
-                                                                                        <p class="text-xs font-semibold text-gray-900 tabular-nums break-words">
+                                                                                    <td data-hp="judul" class="pl-4 pr-2 py-2.5 align-top">
+                                                                                        <p class="text-xs font-semibold text-gray-900 tabular-nums break-words max-md:text-[13px]">
                                                                                             {!! str_replace(['.', '/'], ['.<wbr>', '/<wbr>'], e($m['nomor_memo'])) !!}
                                                                                         </p>
                                                                                         @if (!empty($m['label']))
                                                                                             <span
                                                                                                 class="mt-1 inline-flex px-2 py-0.5 rounded-full border text-[10px] font-semibold {{ \App\Support\Warna::badge('pegawai', $m['label'] === 'PNS' ? 'pns' : 'non_pns') }}">{{ $m['label'] }}</span>
                                                                                         @endif
-                                                                                        <div class="mt-1">
+                                                                                        <div class="mt-1 max-md:ml-1 max-md:inline-block">
                                                                                             <span
                                                                                                 class="inline-flex whitespace-nowrap px-2 py-0.5 rounded-full border text-[10px] font-semibold {{ ($m['jenis'] ?? null) === 'perdin' ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-gray-50 text-gray-700 border-gray-200' }}">{{ $m['jenis_label'] ?? '-' }}</span>
                                                                                         </div>
                                                                                     </td>
-                                                                                    <td class="px-2 py-2.5 align-top">
+                                                                                    <td data-hp="pojok" class="px-2 py-2.5 align-top">
                                                                                         <span
                                                                                             class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-semibold {{ $statusBadge($st) }}">
                                                                                             <span class="h-1.5 w-1.5 rounded-full {{ $statusDot($st) }}"></span>
@@ -440,20 +440,20 @@
                                                                                     </td>
 
                                                                                     {{-- MAK: boleh turun baris, tidak melebarkan tabel --}}
-                                                                                    <td class="px-2 py-2.5 align-top">
+                                                                                    <td data-label="MAK" class="px-2 py-2.5 align-top">
                                                                                         {{-- Turun baris hanya di titik antar segmen
                                                                                         (7457.AAG.E01.051.0A.521211), bukan di tengah angka --}}
                                                                                         <p class="font-mono text-[11px] text-gray-700 break-words">
                                                                                             {!! str_replace('.', '.<wbr>', e($m['mak'] ?: '-')) !!}
                                                                                         </p>
                                                                                     </td>
-                                                                                    <td
-                                                                                        class="px-2 py-2.5 align-top text-right text-xs font-semibold text-gray-800 tabular-nums">
+                                                                                    <td data-label="Nominal"
+                                                                                        class="px-2 py-2.5 align-top text-right text-xs font-semibold text-gray-800 tabular-nums max-md:text-[13px]">
                                                                                         {{ $rp($m['nominal']) }}
                                                                                     </td>
 
                                                                                     {{-- Progres + aksi --}}
-                                                                                    <td class="px-2 py-2.5 align-top">
+                                                                                    <td data-hp="kotak" class="px-2 py-2.5 align-top">
                                                                                         <p
                                                                                             class="inline-flex items-start gap-1.5 text-[11px] font-medium leading-snug {{ $tahapTampil === 'dikembalikan' ? 'text-red-600' : 'text-gray-600' }}">
                                                                                             <span
@@ -573,12 +573,12 @@
                                                                                     </td>
 
                                                                                     {{-- Berkas Fisik: posisi disimpan sendiri, tidak terkait tahap memo --}}
-                                                                                    <td class="px-2 py-2.5 align-top">
+                                                                                    <td data-label="Berkas fisik" class="px-2 py-2.5 align-top">
                                                                                         @php $berkas = $berkasPerMemo->get($m['id'], ''); @endphp
                                                                                         <select aria-label="Berkas fisik memo {{ $m['nomor_memo'] }}"
                                                                                             data-url="{{ route('memo.berkas-fisik', $m['id']) }}"
                                                                                             data-awal="{{ $berkas }}" data-memo="{{ $m['nomor_memo'] }}"
-                                                                                            @disabled(!$bisaKelola) class="js-berkas w-full min-w-0 rounded-md border py-1 pl-1.5 pr-6 text-[11px] font-semibold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 {{ \App\Support\Warna::badge('berkas', $berkas) }}">
+                                                                                            @disabled(!$bisaKelola) class="js-berkas w-full min-w-0 max-md:w-auto rounded-md border py-1 pl-1.5 pr-6 text-[11px] font-semibold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 {{ \App\Support\Warna::badge('berkas', $berkas) }}">
                                                                                             <option value="" disabled @selected($berkas === '')>Belum diatur
                                                                                             </option>
                                                                                             @foreach (['Tim Keuangan', 'PPSPM', 'Unit'] as $o)
@@ -587,7 +587,7 @@
                                                                                         </select>
                                                                                     </td>
                                                                                     {{-- Log --}}
-                                                                                    <td class="pl-2 pr-4 py-2.5 align-top text-right">
+                                                                                    <td data-label="Riwayat" class="pl-2 pr-4 py-2.5 align-top text-right">
                                                                                         <button type="button" data-key="{{ $m['nomor_memo'] }}"
                                                                                             data-target="{{ $logId }}" aria-expanded="false"
                                                                                             @disabled($logs->isEmpty())
@@ -1019,17 +1019,17 @@
 
         /* Tombol utama: gradasi biru yang sama dengan "Kirim ke Keuangan" di halaman memo */
         .btn-utama {
-            background-image: linear-gradient(to bottom, #2563eb, #1d4ed8);
-            background-color: #1d4ed8;
-            border: 1px solid #1e40af;
-            box-shadow: 0 1px 2px rgba(30, 64, 175, .35), inset 0 1px 0 rgba(255, 255, 255, .15);
+            background-image: linear-gradient(90deg, #2563eb 0%, #4f46e5 100%);
+            background-color: #2563eb;
+            border: 1px solid transparent;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 4px 12px -4px rgba(37, 99, 235, .35);
             transition: background .15s, box-shadow .15s, transform .05s;
             cursor: pointer;
         }
 
         .btn-utama:hover {
-            background-image: linear-gradient(to bottom, #1d4ed8, #1e40af);
-            box-shadow: 0 2px 6px rgba(30, 64, 175, .4), inset 0 1px 0 rgba(255, 255, 255, .15);
+            background-image: linear-gradient(90deg, #1d4ed8 0%, #4338ca 100%);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 6px 14px -4px rgba(37, 99, 235, .45);
         }
 
         .btn-utama:active {
@@ -1058,6 +1058,19 @@
 
         .pu-head {
             display: none;
+        }
+
+        @media (max-width: 767.98px) {
+            .pu-grid:not(.pu-head) {
+                grid-template-columns: minmax(0, 1fr) auto;
+                gap: .375rem .75rem;
+                align-items: center;
+            }
+
+            .pu-grid:not(.pu-head)> :nth-child(2) { display: none; }
+            .pu-grid:not(.pu-head)> :nth-child(3) { grid-column: 1 / -1; }
+            .pu-grid:not(.pu-head)> :nth-child(5) { text-align: right; }
+            .pu-grid:not(.pu-head)> :nth-child(6) { grid-column: 2; grid-row: 1; }
         }
 
         @media (min-width: 768px) {

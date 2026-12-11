@@ -831,13 +831,13 @@ body.spj-body .bg-gray-100.min-h-screen {
 }
 
 .ag-btn-primary {
-    background: var(--ui-pri);
+    background: var(--ui-grad, var(--ui-pri));
     color: #fff;
     box-shadow: none;
 }
 
 .ag-btn-primary:hover {
-    background: var(--ui-pri-600);
+    background: var(--ui-grad-hover, var(--ui-pri-600));
 }
 
 .ag-btn-primary:disabled {
@@ -1077,4 +1077,214 @@ html {
     .fg-3 {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+}
+
+/* =========================================================================
+   .tabel-hp — tabel daftar berubah jadi kartu ringkas di HP (< 768px).
+   Desktop tidak berubah. Atur tiap <td> dengan data-hp:
+     judul    baris pertama, kiri (judul kartu)
+     nomor    pojok kanan atas, angka kecil "#1"
+     pojok    pojok kanan atas, isi bebas (mis. badge status)
+     sembunyi tidak tampil di HP
+     aksi     baris tombol paling bawah, dipisah garis putus-putus
+   <td data-label="Nominal"> = label kecil di kiri, nilai di kanan.
+   <td> tanpa keduanya = selebar kartu.
+   Baris yang disembunyikan JS (atribut hidden / kelas .hidden) tetap tersembunyi.
+   ========================================================================= */
+@media (max-width: 767.98px) {
+
+    .tabel-hp,
+    .tabel-hp tbody {
+        display: block;
+        width: 100%;
+    }
+
+    .tabel-hp thead,
+    .tabel-hp colgroup {
+        display: none;
+    }
+
+    .tabel-hp tr:not([hidden]):not(.hidden) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 6px 12px;
+        padding: 12px 14px;
+        border-bottom: 1px solid #eef2f7;
+    }
+
+    .tabel-hp tbody>tr:last-child {
+        border-bottom: 0;
+    }
+
+    .tabel-hp td {
+        display: block;
+        grid-column: 1 / -1;
+        min-width: 0;
+        padding: 0 !important;
+        border: 0 !important;
+        background: none !important;
+        text-align: left !important;
+        font-size: 13px;
+    }
+
+    .tabel-hp td[data-hp="judul"] {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .tabel-hp td[data-hp="nomor"],
+    .tabel-hp td[data-hp="pojok"] {
+        grid-column: 2;
+        grid-row: 1;
+        text-align: right !important;
+    }
+
+    .tabel-hp td[data-hp="nomor"] {
+        font-size: 11px;
+        font-weight: 600;
+        color: #94a3b8;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .tabel-hp td[data-hp="nomor"]::before {
+        content: "#";
+    }
+
+    .tabel-hp td[data-hp="sembunyi"] {
+        display: none;
+    }
+
+    .tabel-hp td[data-label] {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+    }
+
+    .tabel-hp td[data-label]::before {
+        content: attr(data-label);
+        flex: none;
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        color: #94a3b8;
+    }
+
+    .tabel-hp td[data-label]>* {
+        min-width: 0;
+        text-align: right;
+    }
+
+    .tabel-hp td[data-hp="aksi"] {
+        margin-top: 4px;
+        padding-top: 10px !important;
+        border-top: 1px dashed #e2e8f0 !important;
+    }
+
+    .tabel-hp td[data-hp="aksi"]>div {
+        justify-content: flex-start;
+    }
+
+    /* kotak: isi penting (mis. progres + tombol) dalam kotak abu lembut */
+    .tabel-hp td[data-hp="kotak"] {
+        margin-top: 2px;
+        padding: 8px 10px !important;
+        border-radius: 8px;
+        background: #f8fafc !important;
+    }
+}
+
+/* =========================================================================
+   Biru utama = gradasi biru -> ungu/indigo (sama dengan menu aktif di sidebar).
+   Berlaku otomatis untuk semua elemen ber-kelas bg-blue-600 / bg-blue-700
+   (tombol utama, badge, ikon, progres). Pengecualian: tambahkan kelas .warna-polos.
+   ========================================================================= */
+:root {
+    --ui-grad: linear-gradient(90deg, #2563eb 0%, #4f46e5 100%);
+    --ui-grad-hover: linear-gradient(90deg, #1d4ed8 0%, #4338ca 100%);
+    --ui-biru: #2563eb;
+}
+
+.bg-blue-600:not(.warna-polos),
+.bg-blue-700:not(.warna-polos) {
+    background-color: var(--ui-biru);
+    background-image: var(--ui-grad);
+}
+
+/* Garis tepi polos menutupi gradasi: biarkan gradasi sampai ke tepi */
+.bg-blue-600[class*="border-blue"]:not(.warna-polos),
+.bg-blue-700[class*="border-blue"]:not(.warna-polos) {
+    border-color: transparent;
+}
+
+/* Tombol & tautan: kilau tipis + bayangan biru lembut, hover sedikit lebih gelap */
+:is(a, button, label).bg-blue-600:not(.warna-polos):not(:focus-visible),
+:is(a, button, label).bg-blue-700:not(.warna-polos):not(:focus-visible) {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 4px 12px -4px rgba(37, 99, 235, .35);
+}
+
+:is(a, button, label).bg-blue-600:not(.warna-polos):not(:disabled):hover,
+:is(a, button, label).bg-blue-700:not(.warna-polos):not(:disabled):hover {
+    background-image: var(--ui-grad-hover);
+}
+
+/* Bottom nav (HP): item aktif ikut gradasi biru */
+.spj-bn-item.is-active {
+    color: var(--ui-biru);
+}
+
+.spj-bn-item.is-active::before {
+    background: var(--ui-grad);
+}
+
+/* Garis loading global (resources/views/layouts/partials/loading-bar.blade.php) */
+#spj-loading {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 9999;
+    height: 2px;
+    transform: scaleX(0);
+    transform-origin: left center;
+    background: linear-gradient(90deg, #2563eb 0%, #4f46e5 100%);
+    box-shadow: 0 0 6px rgba(79, 70, 229, .45);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform .25s ease-out, opacity .2s;
+}
+
+#spj-loading.is-jalan {
+    opacity: 1;
+}
+
+#spj-loading.is-selesai {
+    transform: scaleX(1) !important;
+    opacity: 0;
+    transition: transform .2s ease-out, opacity .3s ease .15s;
+}
+
+/* Tab pil (mis. tab Disposisi): hover = pil putih teks biru, aktif = gradasi biru -> ungu */
+.tab-pil {
+    color: #475569;
+    transition: background-color .15s, color .15s, box-shadow .15s;
+}
+
+.tab-pil:hover {
+    background-color: #fff;
+    color: #1d4ed8;
+    box-shadow: inset 0 0 0 1px #e2e8f0, 0 1px 2px rgba(15, 23, 42, .05);
+}
+
+.tab-pil.is-aktif,
+.tab-pil.is-aktif:hover {
+    color: #fff;
+    background-color: #2563eb;
+    background-image: var(--ui-grad);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 4px 12px -4px rgba(37, 99, 235, .45);
+}
+
+.tab-pil.is-aktif:hover {
+    background-image: var(--ui-grad-hover);
 }

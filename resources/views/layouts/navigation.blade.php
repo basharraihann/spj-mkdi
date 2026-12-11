@@ -7,12 +7,12 @@ Ikon: Heroicons v2 outline (stroke 1.6).
         sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
         sidebarCollapsed ? 'lg:w-20' : 'lg:w-60'
     ]"
-    class="sb-aside fixed inset-y-0 left-0 z-40 flex w-60 flex-col border-r border-slate-200/80 bg-gradient-to-b from-white via-white to-slate-50 shadow-[4px_0_24px_-12px_rgba(15,23,42,.12)] transition-all duration-200 ease-in-out">
+    class="sb-aside fixed inset-y-0 left-0 z-40 flex w-60 flex-col border-r border-slate-200/80 bg-gradient-to-b from-white via-white to-slate-50 shadow-[4px_0_24px_-12px_rgba(15,23,42,.12)] transition-[transform,width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] will-change-[transform,width]">
 
     <!-- Desktop collapse toggle: sibling langsung dari aside, tidak kena overflow-hidden -->
     <button @click="sidebarCollapsed = !sidebarCollapsed" aria-label="Lipat / buka sidebar"
         class="group absolute -right-3 top-1/2 z-50 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-400 shadow-md transition-all duration-150 hover:border-blue-200 hover:text-blue-600 lg:flex">
-        <svg class="h-3.5 w-3.5 transition-transform duration-200" :class="sidebarCollapsed ? 'rotate-180' : ''"
+        <svg class="h-3.5 w-3.5 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]" :class="sidebarCollapsed ? 'rotate-180' : ''"
             fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
         </svg>
@@ -39,10 +39,10 @@ Ikon: Heroicons v2 outline (stroke 1.6).
             @endphp
             <div class="px-3 pt-4 [@media(max-height:820px)]:pt-2">
                 <a href="{{ route('profile.edit') }}" title="{{ $saya->name }}{{ $jabatanSaya ? ' · ' . $jabatanSaya : '' }}"
-                    class="group/profil flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-2.5 transition hover:border-blue-200 hover:bg-blue-50/40 [@media(max-height:820px)]:p-2"
-                    :class="sidebarCollapsed ? 'lg:justify-center lg:border-transparent lg:bg-transparent lg:p-1' : ''">
+                    class="group/profil flex items-center gap-3 overflow-hidden rounded-2xl border border-slate-200/80 bg-white px-[7px] py-2.5 transition-colors duration-300 hover:border-blue-200 hover:bg-blue-50/40 [@media(max-height:820px)]:px-[9px] [@media(max-height:820px)]:py-2"
+                    :class="ikonSaja ? 'lg:border-transparent lg:bg-transparent' : ''">
                     <x-avatar :user="$saya" class="h-10 w-10 text-sm ring-2 ring-white shadow-sm [@media(max-height:820px)]:h-9 [@media(max-height:820px)]:w-9" />
-                    <span x-show="sidebarOpen || !sidebarCollapsed" x-cloak class="min-w-0 flex-1">
+                    <span :class="ikonSaja ? 'lg:opacity-0 lg:duration-100' : 'lg:delay-100'" class="w-[140px] flex-none transition-opacity duration-200">
                         <span class="block truncate text-[13.5px] font-semibold leading-tight text-slate-900">{{ $saya->name }}</span>
                         @if ($jabatanSaya)
                             <span class="mt-0.5 line-clamp-2 block text-[11.5px] leading-snug text-slate-500">{{ $jabatanSaya }}</span>
@@ -54,21 +54,34 @@ Ikon: Heroicons v2 outline (stroke 1.6).
 
                 {{-- Tahun anggaran aktif (dipilih saat login). Ganti = semua halaman ikut tahun ini. --}}
                 @php $taAktif = \App\Support\TahunAnggaran::aktif(); @endphp
-                <form method="POST" action="{{ route('tahun-anggaran.set') }}" class="mt-2"
-                    :class="sidebarCollapsed ? 'lg:hidden' : ''">
+                <div class="relative mt-2 overflow-hidden">
+                <form method="POST" action="{{ route('tahun-anggaran.set') }}" class="transition-opacity duration-200"
+                    :class="ikonSaja ? 'lg:pointer-events-none lg:opacity-0 lg:duration-100' : 'lg:delay-100'">
                     @csrf
-                    <label class="flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/60 px-2.5 py-1.5">
-                        <svg class="h-4 w-4 shrink-0 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" /></svg>
-                        <span class="text-[11px] font-semibold uppercase tracking-wide text-blue-700">Tahun Anggaran</span>
-                        <select name="tahun" onchange="this.form.submit()" aria-label="Tahun anggaran"
-                            class="ml-auto cursor-pointer rounded-lg border-0 bg-white py-0.5 pl-2 pr-7 text-xs font-bold text-slate-900 shadow-sm ring-1 ring-blue-100 focus:ring-2 focus:ring-blue-500">
+                    {{-- Satu kartu polos. <select> asli dibuat transparan menutupi seluruh kartu: klik di mana saja
+                         membuka daftar tahun bawaan browser/HP. data-no-search: jangan diubah jadi kotak cari. --}}
+                    <label class="relative flex h-10 min-w-[214px] cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-xl border border-slate-200/80 bg-white pl-[7px] pr-3 transition-colors hover:border-blue-200 hover:bg-blue-50/40 focus-within:border-blue-300 focus-within:ring-2 focus-within:ring-blue-500/20 [@media(max-height:820px)]:h-9" data-no-search>
+                        <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" /></svg>
+                        </span>
+                        <span class="text-[12px] font-medium text-slate-500">Tahun Anggaran</span>
+                        <span class="ml-auto text-[13.5px] font-bold tabular-nums text-slate-900">{{ $taAktif }}</span>
+                        <svg class="-ml-1 h-3.5 w-3.5 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
+                        <select name="tahun" onchange="this.form.submit()" aria-label="Tahun anggaran" data-no-search
+                            class="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0">
                             @foreach (\App\Support\TahunAnggaran::pilihan() as $th)
                                 <option value="{{ $th }}" @selected($th === $taAktif)>{{ $th }}</option>
                             @endforeach
                         </select>
                     </label>
                 </form>
-                <p x-show="sidebarCollapsed" x-cloak class="mt-1 hidden text-center text-[10px] font-bold text-blue-700 lg:block" title="Tahun anggaran {{ $taAktif }}">TA {{ $taAktif }}</p>
+                {{-- Mode ikon: kotak kecil "TA 2026" setinggi pemilih di atas, pas di kolom ikon --}}
+                <p class="pointer-events-none absolute inset-y-0 left-0 hidden w-14 flex-col items-center justify-center rounded-xl border border-slate-200/80 bg-white leading-none text-blue-700 transition-opacity duration-200 lg:flex"
+                    :class="ikonSaja ? 'opacity-100 delay-100' : 'opacity-0'" title="Tahun anggaran {{ $taAktif }}">
+                    <span class="text-[8.5px] font-semibold uppercase tracking-wider text-blue-500">TA</span>
+                    <span class="mt-0.5 text-[11.5px] font-bold tabular-nums">{{ $taAktif }}</span>
+                </p>
+                </div>
             </div>
         @endauth
 
@@ -179,7 +192,7 @@ Ikon: Heroicons v2 outline (stroke 1.6).
             ];
 
             // Kelas bersama (layar pendek < 820px otomatis dirapatkan)
-            $link = 'group/link relative flex w-full items-center gap-3 rounded-xl px-2.5 py-1 text-[13.5px] font-medium transition-all duration-150 [@media(max-height:820px)]:py-0.5';
+            $link = 'group/link relative flex w-full items-center gap-3 overflow-hidden rounded-xl px-3.5 py-1 text-[13.5px] font-medium transition-all duration-150 [@media(max-height:820px)]:py-0.5';
             $linkAktif = 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-600/25';
             $linkBiasa = 'text-slate-800 hover:bg-slate-100 hover:text-slate-950';
             $tile = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors duration-150';
@@ -195,36 +208,43 @@ Ikon: Heroicons v2 outline (stroke 1.6).
 
                     @if ($group['label'])
                         {{-- Sidebar melebar: judul kelompok + panah lipat --}}
-                        <button type="button" @click="open = !open" x-show="sidebarOpen || !sidebarCollapsed" x-cloak
-                            class="mb-0.5 flex w-full items-center gap-2 px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-500 transition hover:text-slate-800 [@media(max-height:820px)]:py-0.5">
+                        <div class="relative">
+                        <button type="button" @click="open = !open" :tabindex="ikonSaja ? -1 : 0"
+                            :class="ikonSaja ? 'lg:pointer-events-none lg:opacity-0 lg:duration-100' : 'lg:delay-100'"
+                            class="mb-0.5 flex w-full items-center gap-2 whitespace-nowrap px-3.5 py-1 transition-opacity duration-200 text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-500 hover:text-slate-800 [@media(max-height:820px)]:py-0.5">
                             <span>{{ $group['label'] }}</span>
                             <span class="h-px flex-1 bg-gradient-to-r from-slate-200 to-transparent"></span>
-                            <svg class="h-3 w-3 transition-transform duration-150" :class="open ? '' : '-rotate-90'"
+                            <svg class="h-3 w-3 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]" :class="open ? '' : '-rotate-90'"
                                 fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                             </svg>
                         </button>
-                        {{-- Sidebar mode ikon: garis pemisah antar kelompok --}}
-                        <div x-show="!(sidebarOpen || !sidebarCollapsed)" x-cloak class="mx-3 mb-2 border-t border-slate-200"></div>
+                        {{-- Sidebar mode ikon: garis pemisah antar kelompok (memudar, tidak menggeser ikon) --}}
+                        <div class="pointer-events-none absolute left-3 top-1/2 hidden w-8 border-t border-slate-200 transition-opacity duration-200 lg:block"
+                            :class="ikonSaja ? 'opacity-100 delay-100' : 'opacity-0'"></div>
+                        </div>
                     @elseif (!$loop->first)
                         <div class="mx-3 mb-2 border-t border-slate-200"></div>
                     @endif
 
-                    <div x-show="open || !(sidebarOpen || !sidebarCollapsed)" class="space-y-0.5">
+                    <div x-show="open || !(sidebarOpen || !sidebarCollapsed)" class="space-y-0.5"
+                        x-transition:enter="transition-[max-height,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] overflow-hidden"
+                        x-transition:enter-start="max-h-0 opacity-0" x-transition:enter-end="max-h-96 opacity-100"
+                        x-transition:leave="transition-[max-height,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] overflow-hidden"
+                        x-transition:leave-start="max-h-96 opacity-100" x-transition:leave-end="max-h-0 opacity-0">
                         @foreach ($group['items'] as $item)
                             <a href="{{ route($item['route']) }}" :title="sidebarCollapsed ? '{{ $item['label'] }}' : ''"
                                 @if ($item['active']) aria-current="page" @endif
-                                class="{{ $link }} {{ $item['active'] ? $linkAktif : $linkBiasa }}"
-                                :class="sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''">
+                                class="{{ $link }} {{ $item['active'] ? $linkAktif : $linkBiasa }}">
                                 <span class="{{ $tile }} {{ $item['active'] ? $tileAktif : $tileBiasa }}">
                                     <svg class="h-[17px] w-[17px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="{{ $item['icon'] }}" />
                                     </svg>
                                 </span>
-                                <span x-show="sidebarOpen || !sidebarCollapsed" x-cloak class="truncate">{{ $item['label'] }}</span>
+                                <span :class="ikonSaja ? 'lg:opacity-0 lg:duration-100' : 'lg:delay-100'" class="truncate whitespace-nowrap transition-opacity duration-200">{{ $item['label'] }}</span>
                                 @if (!empty($item['badge']))
-                                    <span x-show="sidebarOpen || !sidebarCollapsed" x-cloak
-                                        class="ml-auto inline-flex min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
+                                    <span :class="ikonSaja ? 'lg:opacity-0 lg:duration-100' : 'lg:delay-100'"
+                                        class="ml-auto inline-flex transition-opacity duration-200 min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
                                 @endif
                             </a>
                         @endforeach
@@ -237,10 +257,10 @@ Ikon: Heroicons v2 outline (stroke 1.6).
         <div class="space-y-0.5 border-t border-slate-200/80 bg-white/60 px-3 pb-4 pt-3 [@media(max-height:820px)]:py-2">
             {{-- Tombol Web Push (dulu di menu pengguna kanan atas). Disembunyikan sampai public/js/push.js
                  memastikan browser mendukung, lalu teksnya diisi push.js ("Aktifkan/Matikan notifikasi HP"). --}}
-            <div x-show="sidebarOpen || !sidebarCollapsed" x-cloak>
+            <div :class="ikonSaja ? 'lg:opacity-0 lg:duration-100' : 'lg:delay-100'" class="transition-opacity duration-200">
                 <button type="button" data-push-toggle hidden data-url-key="{{ route('push.key') }}"
                     data-url-simpan="{{ route('push.simpan') }}" data-url-hapus="{{ route('push.hapus') }}"
-                    class="mb-1 w-full rounded-lg px-2.5 py-1 text-left text-xs font-medium text-blue-700 transition hover:bg-blue-50 disabled:text-slate-400 disabled:hover:bg-transparent">
+                    class="mb-1 w-full whitespace-nowrap rounded-lg px-3.5 py-1 text-left text-xs font-medium text-blue-700 transition hover:bg-blue-50 disabled:text-slate-400 disabled:hover:bg-transparent">
                     Aktifkan notifikasi HP
                 </button>
             </div>
@@ -249,26 +269,24 @@ Ikon: Heroicons v2 outline (stroke 1.6).
                     <form method="POST" action="{{ route($item['route']) }}">
                         @csrf
                         <button type="submit" :title="sidebarCollapsed ? '{{ $item['label'] }}' : ''"
-                            class="{{ $link }} text-slate-800 hover:bg-red-50 hover:text-red-600"
-                            :class="sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''">
+                            class="{{ $link }} text-slate-800 hover:bg-red-50 hover:text-red-600">
                             <span class="{{ $tile }} bg-slate-100 text-slate-700 group-hover/link:bg-red-100 group-hover/link:text-red-600">
                                 <svg class="h-[17px] w-[17px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="{{ $item['icon'] }}" />
                                 </svg>
                             </span>
-                            <span x-show="sidebarOpen || !sidebarCollapsed" x-cloak>{{ $item['label'] }}</span>
+                            <span :class="ikonSaja ? 'lg:opacity-0 lg:duration-100' : 'lg:delay-100'" class="whitespace-nowrap transition-opacity duration-200">{{ $item['label'] }}</span>
                         </button>
                     </form>
                 @else
                     <a href="{{ route($item['route']) }}" :title="sidebarCollapsed ? '{{ $item['label'] }}' : ''"
-                        class="{{ $link }} {{ $item['active'] ? $linkAktif : $linkBiasa }}"
-                        :class="sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''">
+                        class="{{ $link }} {{ $item['active'] ? $linkAktif : $linkBiasa }}">
                         <span class="{{ $tile }} {{ $item['active'] ? $tileAktif : $tileBiasa }}">
                             <svg class="h-[17px] w-[17px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="{{ $item['icon'] }}" />
                             </svg>
                         </span>
-                        <span x-show="sidebarOpen || !sidebarCollapsed" x-cloak>{{ $item['label'] }}</span>
+                        <span :class="ikonSaja ? 'lg:opacity-0 lg:duration-100' : 'lg:delay-100'" class="whitespace-nowrap transition-opacity duration-200">{{ $item['label'] }}</span>
                     </a>
                 @endif
             @endforeach

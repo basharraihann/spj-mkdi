@@ -33,7 +33,7 @@
             'api' => 'M15.362 5.214A8.252 8.252 0 0112 21 8.25 8.25 0 016.038 7.048 8.287 8.287 0 009 9.6a8.983 8.983 0 013.361-6.867 8.21 8.21 0 003 2.48z M12 18a3.75 3.75 0 00.495-7.467 5.99 5.99 0 00-1.925 3.546 5.974 5.974 0 01-2.133-1A3.75 3.75 0 0012 18z',
         ];
         $kpi = [
-            ['ikon' => $ikon['surat'], 'warna' => 'from-blue-500 to-blue-600 shadow-blue-500/25', 'label' => 'Disposisi diterima', 'nilai' => number_format($rg['total'], 0, ',', '.'),
+            ['ikon' => $ikon['surat'], 'warna' => 'from-blue-600 to-indigo-600 shadow-blue-600/25', 'label' => 'Disposisi diterima', 'nilai' => number_format($rg['total'], 0, ',', '.'),
                 'sub' => $jumlahHari . ' hari · ' . $labelPeriode],
             ['ikon' => $ikon['orang'], 'warna' => 'from-indigo-500 to-violet-600 shadow-indigo-500/25', 'label' => 'Pegawai terlibat', 'nilai' => $rg['aktif'] . ' / ' . $rg['pegawai'],
                 'sub' => 'rata-rata ' . number_format($rg['rata'], 1, ',', '.') . ' disposisi / pegawai'],

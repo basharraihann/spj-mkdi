@@ -60,12 +60,11 @@ Tab 'perlu' (Perlu Disposisi) hanya muncul untuk Eselon II.
 ]) aria-label="Tampilan disposisi">
     @foreach ($tabs as [$kunci, $nama, $url, $ikon, $angka])
         <a href="{{ $url }}" data-tab @if ($tampil === $kunci) aria-current="page" @endif @class([
-            'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-100',
+            'tab-pil inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-100',
             'flex-none' => $menyatu,
             'flex-1 flex-none sm:flex-none' => !$menyatu,
-            'bg-blue-600 text-white shadow-sm' => $tampil === $kunci,
-            'text-slate-600 hover:bg-white hover:text-slate-900' => $tampil !== $kunci && $menyatu,
-            'text-slate-600 hover:text-slate-900' => $tampil !== $kunci && !$menyatu,
+            // Warna tab (biasa / hover / aktif): kelas .tab-pil di public/css/spj-ui.css
+            'is-aktif' => $tampil === $kunci,
         ])>
             <svg class="h-4 w-4 flex-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"
                 aria-hidden="true">
@@ -82,19 +81,6 @@ Tab 'perlu' (Perlu Disposisi) hanya muncul untuk Eselon II.
 
 @once
     <style>
-        #tab-loading {
-            position: fixed;
-            top: 0;
-            left: 0;
-            height: 3px;
-            width: 0;
-            background: #2563eb;
-            z-index: 9999;
-            box-shadow: 0 0 8px rgb(37 99 235 / .6);
-            transition: width 6s cubic-bezier(.1, .7, .2, 1);
-            pointer-events: none;
-        }
-
         nav[aria-label="Tampilan disposisi"].sedang-pindah a:not(.tab-tuju) {
             opacity: .6;
         }
@@ -102,7 +88,7 @@ Tab 'perlu' (Perlu Disposisi) hanya muncul untuk Eselon II.
     <script>
         (function () {
             var SEL = 'nav[aria-label="Tampilan disposisi"] a[data-tab]';
-            var AKTIF = ['bg-blue-600', 'text-white', 'shadow-sm'];
+
 
             // 1) Prefetch begitu kursor/jari mendekat, supaya klik terasa instan
             var sudah = {};
@@ -114,24 +100,15 @@ Tab 'perlu' (Perlu Disposisi) hanya muncul untuk Eselon II.
                 document.head.appendChild(l);
             }
 
-            // 2) Feedback instan: tab langsung aktif + progress bar tipis
+            // 2) Feedback instan: tab tujuan langsung aktif (garis loading di atas layar ditangani
+            //    layouts/partials/loading-bar secara global)
             function mulai(a) {
                 var nav = a.closest('nav');
                 nav.classList.add('sedang-pindah');
                 nav.querySelectorAll('a[data-tab]').forEach(function (x) {
-                    AKTIF.forEach(function (c) { x.classList.remove(c); });
-                    x.classList.add('text-slate-600');
-                    x.classList.remove('tab-tuju');
+                    x.classList.remove('is-aktif', 'tab-tuju');
                 });
-                a.classList.remove('text-slate-600');
-                AKTIF.forEach(function (c) { a.classList.add(c); });
-                a.classList.add('tab-tuju');
-
-                var bar = document.getElementById('tab-loading');
-                if (!bar) { bar = document.createElement('div'); bar.id = 'tab-loading'; document.body.appendChild(bar); }
-                bar.style.transition = 'none'; bar.style.width = '0';
-                void bar.offsetWidth;
-                bar.style.transition = ''; bar.style.width = '85%';
+                a.classList.add('is-aktif', 'tab-tuju');
             }
 
             function pasang(root) {
@@ -153,7 +130,6 @@ Tab 'perlu' (Perlu Disposisi) hanya muncul untuk Eselon II.
             // Bersihkan bar kalau halaman dipulihkan dari bfcache (tombol Back)
             window.addEventListener('pageshow', function (e) {
                 if (!e.persisted) return;
-                var bar = document.getElementById('tab-loading'); if (bar) bar.style.width = '0';
                 document.querySelectorAll('nav.sedang-pindah').forEach(function (n) { n.classList.remove('sedang-pindah'); });
             });
         })();

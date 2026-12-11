@@ -18,7 +18,7 @@
     <!-- Scripts -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     {{-- Harus setelah Vite CSS supaya bisa menimpa. File CSS biasa, tanpa build. --}}
-    <link rel="stylesheet" href="{{ asset('css/spj-ui.css') }}?v=8">
+    <link rel="stylesheet" href="{{ asset('css/spj-ui.css') }}?v=12">
 
     <!-- SweetAlert2 (dipakai untuk konfirmasi hapus, dialog aksi, dan toast yang seragam di semua halaman) -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -26,6 +26,7 @@
 
 <body class="spj-body font-sans antialiased" x-data="{
         sidebarOpen: false,
+        get ikonSaja() { return this.sidebarCollapsed && !this.sidebarOpen },
         sidebarCollapsed: (() => {
             try { return localStorage.getItem('sidebarCollapsed') !== 'false'; }
             catch (e) { return true; }
@@ -40,10 +41,10 @@
 
         @include('layouts.navigation')
 
-        <div x-show="sidebarOpen" x-cloak @click="sidebarOpen = false" class="fixed inset-0 bg-black/40 z-30 lg:hidden">
+        <div x-show="sidebarOpen" x-cloak x-transition.opacity.duration.300ms @click="sidebarOpen = false" class="fixed inset-0 bg-black/40 z-30 lg:hidden">
         </div>
 
-        <div x-cloak class="flex-1 flex flex-col min-w-0 transition-all duration-200"
+        <div x-cloak class="flex-1 flex flex-col min-w-0 transition-[margin] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
             :class="sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-60'">
 
             <!-- Top bar: logo + (pasang aplikasi) + lonceng notifikasi. Profil ada di sidebar. -->
@@ -216,11 +217,11 @@
                 }
 
                 .swal-btn-confirm-biru {
-                    background: #2563eb !important;
+                    background: linear-gradient(90deg, #2563eb 0%, #4f46e5 100%) !important;
                 }
 
                 .swal-btn-confirm-biru:hover {
-                    background: #1d4ed8 !important;
+                    background: linear-gradient(90deg, #1d4ed8 0%, #4338ca 100%) !important;
                 }
 
                 .swal-btn-confirm-hijau {
@@ -582,9 +583,8 @@
                 })();
             </script>
             @include('layouts.partials.pwa-scripts')
-            @include('layouts.partials.pwa-scripts')
+            @include('layouts.partials.loading-bar')
             <script src="{{ asset('js/push.js') }}?v=1" defer></script>
-</body>
 </body>
 
 </html>

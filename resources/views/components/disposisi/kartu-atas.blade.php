@@ -73,24 +73,24 @@
     {{-- Pencarian + filter (disembunyikan kalau $cari = false, mis. tab Perlu Disposisi) --}}
     @if ($cari)
         <form method="GET" action="{{ $action ?: route('disposisi.index') }}" @if ($formId) id="{{ $formId }}" @endif
-            class="space-y-3 p-4 @isset($bawah) border-b border-slate-100 @endisset">
+            class="space-y-3 p-3 sm:p-4 @isset($bawah) border-b border-slate-100 @endisset">
 
             <div hidden>{{ $hidden ?? '' }}</div>
-            <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <div class="relative flex-1">
+            <div class="flex items-center gap-2">
+                <div class="relative min-w-0 flex-1">
                     <label for="cari" class="sr-only">Cari disposisi</label>
                     <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
                     </svg>
                     <input id="cari" type="search" name="q" value="{{ $q }}" maxlength="100" placeholder="{{ $placeholder }}"
-                        class="block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 pl-9 text-sm text-slate-900 placeholder:text-slate-400 shadow-none outline-none transition hover:border-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100">
+                        class="block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 pl-9 text-sm sm:py-2.5 text-slate-900 placeholder:text-slate-400 shadow-none outline-none transition hover:border-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100">
                 </div>
 
-                <div class="flex gap-2">
-                    <button class="inline-flex flex-1 items-center justify-center rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 sm:flex-none">Cari</button>
+                <div class="flex flex-none gap-1 sm:gap-2">
+                    <button class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold sm:px-5 sm:py-2.5 text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 sm:flex-none">Cari</button>
                     @if ($resetUrl)
                         <a href="{{ $resetUrl }}"
-                            class="inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-200">Reset</a>
+                            class="inline-flex items-center justify-center rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 sm:px-4 sm:py-2.5 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-200">Reset</a>
                     @endif
                 </div>
             </div>
@@ -109,7 +109,7 @@
                         @endif
                     </summary>
 
-                    <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div class="mt-3 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
                         {{ $slot }}
                     </div>
                 </details>

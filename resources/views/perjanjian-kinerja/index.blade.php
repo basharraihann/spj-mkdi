@@ -9,7 +9,7 @@
 
 
 <div class="min-h-full" x-data="{ log: null, judulLog: '' }" @keydown.escape.window="log = null">
-        <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-8 lg:px-8">
 
             {{-- Satu wrapper besar: bar filter + tombol di atas, daftar menyatu di bawah (gaya sama dengan Disposisi / Kinerja) --}}
             <section class="overflow-clip rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -29,19 +29,19 @@
                         @endif
                     </form>
 
-                    <div class="max-sm:[&>a]:flex-[1_1_100%] max-sm:[&>a]:justify-center flex w-full flex-wrap gap-2 sm:w-auto">
+                    <div class="max-sm:[&>*]:flex-1 max-sm:[&>*]:justify-center flex w-full flex-wrap gap-2 sm:w-auto">
                         <x-tombol-aksi jenis="log" ukuran="md" x-on:click="judulLog = 'Aktivitas terakhir'; log = {{ \Illuminate\Support\Js::from($logTerbaru) }}">Log aktivitas</x-tombol-aksi>
                         @if ($bolehKelolaPejabat)
                             <a href="{{ route('pk.pejabat.index') }}" class="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-4 text-sm font-medium no-underline transition-colors border-slate-300 bg-white text-slate-700 hover:bg-slate-50">
                                 Data Pejabat <span class="inline-block rounded-full bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700">{{ $jumlahPejabat }}</span>
                             </a>
                         @endif
-                        <a href="{{ route('pk.create') }}" class="inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-blue-700 bg-blue-700 px-4 text-sm font-medium text-white no-underline transition-colors hover:border-blue-800 hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-1 sm:w-auto"><span class="inline-flex items-center justify-center gap-1.5"><svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span>Buat Perjanjian Kinerja</span></span></a>
+                        <a href="{{ route('pk.create') }}" class="max-sm:!basis-full inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-blue-700 bg-blue-700 px-4 text-sm font-medium text-white no-underline transition-colors hover:border-blue-800 hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-1 sm:w-auto"><span class="inline-flex items-center justify-center gap-1.5"><svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span>Buat Perjanjian Kinerja</span></span></a>
                     </div>
                 </div>
 
                 <div class="overflow-x-auto">
-                    <table class="w-full border-separate border-spacing-0 text-[13px] [&_.judul]:font-semibold [&_.judul]:text-gray-900 [&_.sub]:mt-0.5 [&_.sub]:text-[11px] [&_.sub]:text-gray-400 [&_td]:border-b [&_td]:border-slate-100 [&_td]:px-3.5 [&_td]:py-3 [&_td]:align-top [&_td]:text-gray-700 [&_th]:whitespace-nowrap [&_th]:border-b [&_th]:border-gray-200 [&_th]:bg-slate-50 [&_th]:px-3.5 [&_th]:py-3 [&_th]:text-left [&_th]:text-[11px] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-slate-500 [&_tr:hover_td]:bg-[#fafcff]">
+                    <table class="tabel-hp w-full border-separate border-spacing-0 text-[13px] [&_.judul]:font-semibold [&_.judul]:text-gray-900 [&_.sub]:mt-0.5 [&_.sub]:text-[11px] [&_.sub]:text-gray-400 [&_td]:border-b [&_td]:border-slate-100 [&_td]:px-3.5 [&_td]:py-3 [&_td]:align-top [&_td]:text-gray-700 [&_th]:whitespace-nowrap [&_th]:border-b [&_th]:border-gray-200 [&_th]:bg-slate-50 [&_th]:px-3.5 [&_th]:py-3 [&_th]:text-left [&_th]:text-[11px] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-slate-500 [&_tr:hover_td]:bg-[#fafcff]">
                         <thead>
                             <tr>
                                 <th class="w-12">No</th>
@@ -56,8 +56,8 @@
                         <tbody>
                             @forelse ($daftar as $pk)
                                 <tr>
-                                    <td>{{ $daftar->firstItem() + $loop->index }}</td>
-                                    <td>
+                                    <td data-hp="nomor">{{ $daftar->firstItem() + $loop->index }}</td>
+                                    <td data-hp="judul">
                                         <div class="judul">PK {{ $pk->tahun }} · {{ $pk->judul_jabatan }}</div>
                                         <div class="sub">
                                             Diperbarui {{ $pk->updated_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
@@ -66,20 +66,24 @@
                                             @endif
                                         </div>
                                     </td>
-                                    <td>
-                                        <div>{{ $pk->pihak1_nama }}</div>
-                                        <div class="sub">{{ $pk->pihak1_jabatan }}</div>
+                                    <td data-label="Pihak I">
+                                        <div>
+                                            <div>{{ $pk->pihak1_nama }}</div>
+                                            <div class="sub">{{ $pk->pihak1_jabatan }}</div>
+                                        </div>
                                     </td>
-                                    <td>
-                                        <div>{{ $pk->pihak2_nama }}</div>
-                                        <div class="sub">{{ $pk->pihak2_jabatan }}</div>
+                                    <td data-label="Pihak II">
+                                        <div>
+                                            <div>{{ $pk->pihak2_nama }}</div>
+                                            <div class="sub">{{ $pk->pihak2_jabatan }}</div>
+                                        </div>
                                     </td>
-                                    <td class="text-center"><span class="inline-block rounded-full bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700">{{ $pk->jumlahIndikator() }}</span>
+                                    <td data-label="Indikator" class="text-center"><span class="inline-block rounded-full bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700">{{ $pk->jumlahIndikator() }}</span>
                                     </td>
-                                    <td class="whitespace-nowrap text-right">
+                                    <td data-label="Anggaran" class="whitespace-nowrap text-right">
                                         {{ $pk->totalAnggaran() ? \App\Models\PerjanjianKinerja::rupiah($pk->totalAnggaran()) : '—' }}
                                     </td>
-                                    <td>
+                                    <td data-hp="aksi">
                                         <div class="flex flex-wrap justify-end gap-1.5">
                                             <x-tombol-aksi jenis="ubah" :href="route('pk.edit', $pk)" />
                                             <x-tombol-aksi jenis="pdf" :href="route('pk.pdf', $pk)" target="_blank" />
