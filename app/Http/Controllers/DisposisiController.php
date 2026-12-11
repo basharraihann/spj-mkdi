@@ -309,7 +309,7 @@ class DisposisiController extends Controller
 
     public function edit(Request $request, DisposisiSurat $surat)
     {
-        abort_unless($this->bolehUbah($request->user(), $surat), 403, 'Anda tidak berhak mengubah surat ini.');
+        abort_unless($this->bolehUbah($request->user(), $surat), 403, 'Surat ini nggak bisa kamu ubah, ya.');
 
         return view('disposisi.edit', [
             'surat' => $surat,
@@ -325,7 +325,7 @@ class DisposisiController extends Controller
      */
     public function update(Request $request, DisposisiSurat $surat)
     {
-        abort_unless($this->bolehUbah($request->user(), $surat), 403, 'Anda tidak berhak mengubah surat ini.');
+        abort_unless($this->bolehUbah($request->user(), $surat), 403, 'Surat ini nggak bisa kamu ubah, ya.');
 
         $data = $request->validate([
             'nomor_surat' => ['required', 'string', 'max:150'],
@@ -384,7 +384,7 @@ class DisposisiController extends Controller
 
         if (!$berubah) {
             return redirect()->route('disposisi.show', $surat)
-                ->with('success', $ikuBerubah ? 'IKU surat disimpan.' : 'Tidak ada perubahan.');
+                ->with('success', $ikuBerubah ? 'Sip, IKU suratnya sudah disimpan.' : 'Nggak ada yang berubah, kok.');
         }
 
         // Hanya kalau ada yang tampil di event Google / relevan bagi penerima
@@ -404,7 +404,7 @@ class DisposisiController extends Controller
             'link_berkas',
         ]));
 
-        $pesan = 'Perubahan surat disimpan.';
+        $pesan = 'Sip, perubahan suratnya sudah disimpan.';
 
         if ($memengaruhiEvent) {
             // Notifikasi lonceng: tidak bergantung pada Google Calendar aktif atau tidak
@@ -424,7 +424,7 @@ class DisposisiController extends Controller
                     $pesan .= ' Google Calendar: ' . implode(', ', $bagian) . '.';
                 }
                 if ($g['gagal']) {
-                    $pesan .= " {$g['gagal']} event Google gagal diperbarui, coba simpan ulang atau cek log.";
+                    $pesan .= " Tapi {$g['gagal']} event Google gagal diperbarui, coba simpan ulang, ya.";
                 }
             }
         }
@@ -437,7 +437,7 @@ class DisposisiController extends Controller
     public function show(Request $request, DisposisiSurat $surat)
     {
         $user = $request->user();
-        abort_unless($surat->bolehDilihat($user), 403, 'Anda tidak terlibat dalam disposisi surat ini.');
+        abort_unless($surat->bolehDilihat($user), 403, 'Kamu nggak terlibat di disposisi surat ini.');
 
         // Disposisi untuk saya yang belum dibaca -> tandai dibaca
         Disposisi::where('surat_id', $surat->id)
@@ -479,12 +479,12 @@ class DisposisiController extends Controller
         abort_unless((int) $disposisi->kepada_user_id === (int) $user->id, 403);
 
         if ($disposisi->status === 'selesai') {
-            return back()->with('error', 'Disposisi ini sudah selesai, tidak bisa diteruskan lagi.');
+            return back()->with('error', 'Disposisi ini sudah selesai, jadi nggak bisa diteruskan lagi.');
         }
 
         // Yang sudah diteruskan diubah lewat ubahTeruskan(), bukan dikirim ulang.
         if ($disposisi->status === 'diteruskan') {
-            return back()->with('error', 'Disposisi ini sudah diteruskan. Gunakan tombol Ubah disposisi.');
+            return back()->with('error', 'Disposisi ini sudah diteruskan. Pakai tombol Ubah disposisi aja, ya.');
         }
 
         $this->gabungInstruksi($request);
@@ -493,7 +493,7 @@ class DisposisiController extends Controller
             $this->aturanTujuan($user) + ['ikut' => ['nullable', 'boolean']],
             [
                 'kepada.required' => 'Pilih minimal satu penerima.',
-                'instruksi.required' => 'Pilih minimal satu instruksi.',
+                'instruksi.required' => 'Pilih minimal satu instruksi, ya.',
             ]
         );
 
@@ -505,7 +505,7 @@ class DisposisiController extends Controller
         $data['kepada'] = array_values(array_diff(array_map('intval', $data['kepada']), $sudah));
 
         if (empty($data['kepada'])) {
-            return back()->withInput()->with('error', 'Semua penerima yang dipilih sudah mendapat disposisi untuk surat ini.');
+            return back()->withInput()->with('error', 'Semua penerima yang kamu pilih sudah dapat disposisi surat ini, kok.');
         }
 
         $iku = $this->bacaIku($request, $disposisi->surat, true);
@@ -542,7 +542,7 @@ class DisposisiController extends Controller
         abort_unless((int) $disposisi->kepada_user_id === (int) $user->id, 403);
 
         if ($disposisi->status !== 'diteruskan') {
-            return back()->with('error', 'Disposisi ini belum diteruskan, gunakan tombol Teruskan.');
+            return back()->with('error', 'Disposisi ini belum diteruskan. Pakai tombol Teruskan dulu, ya.');
         }
 
         $this->gabungInstruksi($request);
@@ -550,7 +550,7 @@ class DisposisiController extends Controller
         // Penerima boleh kosong: mis. hanya mengubah tanda "ikut" atau menarik semua penerima.
         $data = $request->validate(
             array_merge($this->aturanTujuan($user), ['kepada' => ['nullable', 'array']]),
-            ['instruksi.required' => 'Pilih minimal satu instruksi.']
+            ['instruksi.required' => 'Pilih minimal satu instruksi, ya.']
         );
 
         $minta = collect($data['kepada'] ?? [])->map(fn($i) => (int) $i)->unique()->values();
@@ -621,7 +621,7 @@ class DisposisiController extends Controller
         abort_unless((int) $disposisi->kepada_user_id === (int) $user->id, 403);
 
         if ($disposisi->status === 'selesai') {
-            return back()->with('error', 'Disposisi ini sudah selesai.');
+            return back()->with('error', 'Disposisi ini sudah selesai, kok.');
         }
 
         $data = $request->validate([
@@ -704,9 +704,9 @@ class DisposisiController extends Controller
             GoogleKalenderService::sinkron($r->fresh());
         }
 
-        $pesan = 'Disposisi ditandai selesai.';
+        $pesan = 'Beres! Disposisi sudah ditandai selesai.';
         if ($rekan->isNotEmpty()) {
-            $pesan .= ' ' . $rekan->count() . ' penerima lain pada disposisi yang sama ikut selesai.';
+            $pesan .= ' ' . $rekan->count() . ' penerima lain di disposisi yang sama ikut selesai.';
         }
 
         return $this->kembali($request, $disposisi->surat_id, $pesan);
@@ -757,7 +757,7 @@ class DisposisiController extends Controller
         abort_unless((int) $disposisi->dari_user_id === (int) $user->id, 403);
 
         if (!in_array($disposisi->status, ['baru', 'dibaca'], true)) {
-            return back()->with('error', 'Penerima sudah meneruskan atau menyelesaikan, disposisi tidak bisa dibatalkan.');
+            return back()->with('error', 'Penerimanya sudah meneruskan atau menyelesaikan, jadi disposisi ini nggak bisa dibatalkan lagi.');
         }
 
         $nama = $disposisi->kepada?->name ?? 'penerima';
@@ -863,9 +863,9 @@ class DisposisiController extends Controller
         $surat->delete();
         Storage::disk('local')->deleteDirectory($folder);
 
-        $pesan = 'Surat dihapus.';
+        $pesan = 'Suratnya sudah dihapus.';
         if ($gagal) {
-            $pesan .= ' Peringatan: ' . count($gagal) . ' event Google Calendar belum terhapus (id tercatat di log), penerimanya mungkin belum dapat email pembatalan.';
+            $pesan .= ' Tapi ' . count($gagal) . ' event Google Calendar belum kehapus, jadi penerimanya mungkin belum dapat email pembatalan.';
         }
 
         return redirect()->route('disposisi.index')->with('success', $pesan);
@@ -997,7 +997,7 @@ class DisposisiController extends Controller
 
         if ($v === '') {
             if ($wajibJikaBelum && !$sudah && SasaranKegiatan::pilihan()->isNotEmpty()) {
-                throw ValidationException::withMessages(['iku' => 'Pilih IKU untuk kegiatan ini, atau Non-IKU kalau di luar IKU.']);
+                throw ValidationException::withMessages(['iku' => 'Pilih IKU buat kegiatan ini dulu, atau Non-IKU kalau di luar IKU.']);
             }
 
             return ['ada' => false];
@@ -1010,7 +1010,7 @@ class DisposisiController extends Controller
         $iku = ctype_digit($v) ? Iku::find((int) $v) : null;
         // IKU nonaktif hanya boleh bila itu memang yang sudah terpasang di surat ini
         if (!$iku || (!$iku->aktif && (int) ($surat?->iku_id) !== $iku->id)) {
-            throw ValidationException::withMessages(['iku' => 'IKU yang dipilih tidak valid.']);
+            throw ValidationException::withMessages(['iku' => 'IKU yang dipilih nggak valid. Coba pilih ulang, ya.']);
         }
 
         return ['ada' => true, 'iku_id' => $iku->id, 'non_iku' => false];

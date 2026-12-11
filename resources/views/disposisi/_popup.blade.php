@@ -211,7 +211,7 @@ Membutuhkan CSS dari disposisi/_gaya (kelas pp-*, kd-*) untuk bagian info/zoom/b
                 }
             } catch (e) {
                 if (aktif === id && !cache.has(id)) {
-                    $('m-perihal').textContent = 'Gagal memuat';
+                    $('m-perihal').textContent = 'Gagal dimuat, coba lagi ya';
                     $('m-isi').innerHTML = '<p class="text-red-600">Waduh, detail disposisinya nggak bisa dibuka.</p>';
                 }
             }
@@ -297,7 +297,7 @@ Membutuhkan CSS dari disposisi/_gaya (kelas pp-*, kd-*) untuk bagian info/zoom/b
                                 <span class="text-gray-500">${esc(d.dari || '-')}</span>
                                 <span class="mx-1 text-gray-400">→</span>
                                 <span class="font-semibold text-gray-900">${esc(d.kepada || '-')}</span>
-                                ${d.saya ? '<span class="ml-1 rounded bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">Anda</span>' : ''}
+                                ${d.saya ? '<span class="ml-1 rounded bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">Kamu</span>' : ''}
                                 ${d.ikut ? '<span class="ml-1 rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700 ring-1 ring-inset ring-blue-200">Ikut</span>' : ''}
                                 ${d.kepada_unit ? `<div class="text-xs text-gray-400">${esc(d.kepada_unit)}</div>` : ''}
                             </div>
@@ -320,7 +320,7 @@ Membutuhkan CSS dari disposisi/_gaya (kelas pp-*, kd-*) untuk bagian info/zoom/b
                         <p class="text-[11px] ${f.saya ? 'text-blue-100' : 'text-slate-500'}">${esc(f.nama)} · ${esc(f.waktu)}</p>
                         <p class="whitespace-pre-line text-left">${esc(f.isi)}</p>
                     </div>
-                </li>`).join('') : '<li class="rounded-xl bg-slate-50 px-3 py-4 text-center text-xs text-gray-400">Belum ada feedback.</li>';
+                </li>`).join('') : '<li class="rounded-xl bg-slate-50 px-3 py-4 text-center text-xs text-gray-400">Belum ada feedback nih.</li>';
 
             isi.innerHTML = `${infoHtml}${zoom}${berkas}
                 <div><p class="pp-sec">Alur disposisi <i>${s.disposisi.length}</i></p><ul class="space-y-3">${alur}</ul></div>

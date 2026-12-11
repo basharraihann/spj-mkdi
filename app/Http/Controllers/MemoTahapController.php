@@ -119,7 +119,7 @@ class MemoTahapController extends Controller
             return back()->withErrors(['tarik' => $e->getMessage()]);
         }
 
-        return back()->with('success', 'Memo sudah ditarik kembali ke unit kerja.');
+        return back()->with('success', 'Sip, memonya sudah ditarik balik ke unit kerja.');
     }
     // ---- Helper ----
 
@@ -173,7 +173,7 @@ class MemoTahapController extends Controller
             ]);
         }
         if ($entry->perlu_nominatif && !$entry->nominatifs()->withoutGlobalScope('unit')->exists()) {
-            throw new \DomainException('Memo ini ditandai perlu nominatif. Buat minimal satu nominatif sebelum dikirim ke Keuangan.');
+            throw new \DomainException('Memo ini perlu nominatif. Bikin minimal satu nominatif dulu sebelum dikirim ke Keuangan, ya.');
         }
     }
 

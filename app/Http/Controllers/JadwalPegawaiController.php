@@ -69,7 +69,7 @@ class JadwalPegawaiController extends Controller
 
         $daftar = $this->pegawaiBoleh($user);
         $pegawai = $daftar->firstWhere('id', (int) $request->query('pegawai', $user->id));
-        abort_unless($pegawai, 403, 'Anda tidak boleh melihat jadwal pegawai ini.');
+        abort_unless($pegawai, 403, 'Jadwal pegawai ini nggak bisa kamu lihat, ya.');
 
         $f = $this->filter($request);
         $mode = 'agenda';

@@ -35,7 +35,7 @@
     :class="{ 'spj-lock': sidebarOpen }" @keydown.escape.window="sidebarOpen = false">
 
     {{-- Penanda offline (PWA) --}}
-    <div id="spj-offline" class="spj-offline" role="status" aria-live="polite"><i></i> Anda sedang offline</div>
+    <div id="spj-offline" class="spj-offline" role="status" aria-live="polite"><i></i> Kamu lagi offline nih</div>
 
     <div class="min-h-screen bg-gray-100 flex">
 

@@ -438,7 +438,7 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
                     this.setSelect(1, pj1.id);
                     this.pilih(1, pj1.id);
                 } else {
-                    this.catatan.push({ t: 'warn', teks: 'Belum ada pejabat di unit ' + (unit ? unit.kode : '') + '. Pihak Pertama tidak diubah; isi manual atau tambahkan di Data Pejabat.' });
+                    this.catatan.push({ t: 'warn', teks: 'Belum ada pejabat di unit ' + (unit ? unit.kode : '') + '. Pihak Pertama dibiarkan dulu, isi manual atau tambahkan di Data Pejabat, ya.' });
                 }
 
                 const at = this.atasanDari(this.unitId);
@@ -447,7 +447,7 @@ lewat input tersembunyi sasaran_json & kegiatan_json.
                     this.pilih(2, at.pj.id);
                     this.catatan.push({ t: 'ok', teks: 'Pihak Kedua: atasan di ' + at.unit.kode + '.' });
                 } else {
-                    this.catatan.push({ t: 'warn', teks: 'Tidak ada pejabat atasan di pohon unit. Pihak Kedua tidak diubah.' });
+                    this.catatan.push({ t: 'warn', teks: 'Pejabat atasannya nggak ketemu di pohon unit, jadi Pihak Kedua dibiarkan dulu.' });
                 }
 
                 const th = this.tahunIku();

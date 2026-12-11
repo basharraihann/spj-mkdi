@@ -125,7 +125,7 @@
                                     @if (auth()->id() === $u->id)
                                         <span
                                             class="bg-blue-50 text-blue-700 text-[10px] font-semibold px-2 py-0.5 rounded-full border border-blue-200">
-                                            Anda
+                                            Kamu
                                         </span>
                                     @endif
                                 </div>
@@ -232,7 +232,7 @@
             // Konfirmasi hapus (nama user diambil dari data-name, aman untuk tanda kutip)
             document.querySelectorAll('.js-delete-user').forEach(function (form) {
                 form.addEventListener('submit', function (e) {
-                    if (!confirm('Apakah Anda yakin ingin menghapus user ' + form.dataset.name + '?')) {
+                    if (!confirm('Yakin mau hapus user ' + form.dataset.name + '?')) {
                         e.preventDefault();
                     }
                 });

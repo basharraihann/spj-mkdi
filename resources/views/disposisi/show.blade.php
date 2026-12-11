@@ -115,7 +115,7 @@
                     <div class="space-y-2 border-t border-slate-100 px-4 py-3">
                         @if (!$permohonan && count($m->instruksi_label))
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="text-xs font-semibold text-slate-500">Instruksi untuk Anda:</span>
+                                <span class="text-xs font-semibold text-slate-500">Instruksi buat kamu:</span>
                                 @foreach ($m->instruksi_label as $ins)
                                     <span
                                         class="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-800 ring-1 ring-inset ring-blue-100">{{ $ins }}</span>
@@ -158,7 +158,7 @@
 
                         @if ($edit)
                             <p class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                                Disposisi ini sudah Anda teruskan. Lepas pilihan untuk menarik penerima (hanya yang belum
+                                Disposisi ini sudah kamu teruskan. Lepas pilihan untuk menarik penerima (hanya yang belum
                                 memproses), atau pilih penerima baru untuk menambahkan.
                             </p>
                         @endif
@@ -451,7 +451,7 @@
                             @empty
                                 <li
                                     class="rounded-lg border border-dashed border-slate-300 px-4 py-4 text-center text-sm text-slate-500">
-                                    Belum ada feedback.</li>
+                                    Belum ada feedback nih.</li>
                             @endforelse
                         </ul>
 
@@ -508,7 +508,7 @@
             const file = input.files && input.files[0];
             const tampil = (pesan, warna) => { status.textContent = pesan; status.className = 'mt-1.5 text-xs ' + warna; };
             if (!file) { status.className = 'hidden'; return; }
-            if (!/\.(pdf|jpe?g|png)$/i.test(file.name)) { tampil('Format ini tidak dibaca otomatis (hanya PDF, JPG, PNG). Silakan ketik laporan.', 'text-slate-500'); return; }
+            if (!/\.(pdf|jpe?g|png)$/i.test(file.name)) { tampil('Format ini nggak bisa dibaca otomatis (cuma PDF, JPG, PNG). Ketik laporannya manual aja, ya.', 'text-slate-500'); return; }
 
             tampil('AI sedang membaca lampiran…', 'text-blue-600');
             input.disabled = true;
@@ -522,7 +522,7 @@
                 });
                 const json = await res.json().catch(() => ({}));
                 if (!res.ok || !json.teks) {
-                    tampil(json.galat || 'Lampiran tidak bisa dibaca. Silakan ketik laporan.', 'text-amber-700');
+                    tampil(json.galat || 'Lampirannya nggak kebaca. Ketik laporannya manual aja, ya.', 'text-amber-700');
                 } else {
                     const lama = area.value.trim();
                     area.value = (lama ? lama + '\n\n' : '') + json.teks;
@@ -530,7 +530,7 @@
                     tampil('Isi lampiran sudah dituliskan ke laporan. Periksa dan edit bila perlu.', 'text-emerald-700');
                 }
             } catch (err) {
-                tampil('Gagal menghubungi server. Silakan ketik laporan.', 'text-amber-700');
+                tampil('Server lagi nggak bisa dihubungi. Ketik laporannya manual aja, ya.', 'text-amber-700');
             } finally {
                 input.disabled = false;
             }

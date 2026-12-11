@@ -56,7 +56,7 @@ class MenuAksesController extends Controller
 
         MenuAkses::lupakan();
 
-        return redirect()->route('menu-akses.edit')->with('success', 'Pengaturan menu per role disimpan.');
+        return redirect()->route('menu-akses.edit')->with('success', 'Sip, pengaturan menu per role sudah disimpan!');
     }
 
     public function reset()
@@ -64,6 +64,6 @@ class MenuAksesController extends Controller
         DB::table('menu_akses')->delete();
         MenuAkses::lupakan();
 
-        return redirect()->route('menu-akses.edit')->with('success', 'Semua menu kembali ke aturan bawaan.');
+        return redirect()->route('menu-akses.edit')->with('success', 'Oke, semua menu balik ke aturan bawaan.');
     }
 }

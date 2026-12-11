@@ -1317,54 +1317,73 @@ html {
 }
 
 /* =========================================================================
-   Motion (gerak) — halus & singkat. Animasi CSS otomatis diputar ulang
-   saat elemen tampil lagi dari display:none (x-show). Kelas dipasang manual
-   atau otomatis oleh public/js/gerak.js. Matikan per bagian: data-tanpa-gerak.
+   Motion (gerak) — pelan & halus. Animasi CSS otomatis diputar ulang saat
+   elemen tampil lagi dari display:none (x-show). Kelas dipasang manual atau
+   otomatis oleh public/js/gerak.js, yang juga menahan animasi (.gerak-tunggu)
+   sampai elemen terlihat saat di-scroll. Matikan per bagian: data-tanpa-gerak.
    ========================================================================= */
-@view-transition { navigation: auto; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+:root {
+    --gerak-kurva: cubic-bezier(.16, 1, .3, 1);   /* ease-out lembut, berhenti pelan */
+    --gerak-durasi: .9s;
+    --gerak-jeda: 80ms;                            /* jeda antar-kartu */
+}
 
-@keyframes gerak-naik { from { opacity: 0; transform: translateY(6px); } }
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .4s; animation-timing-function: ease-in-out; }
+
+@keyframes gerak-naik { from { opacity: 0; transform: translateY(18px); } }
+@keyframes gerak-sorot { from { opacity: 0; transform: translateY(28px); } }
 @keyframes gerak-tumbuh { from { transform: scaleX(0); } }
 @keyframes gerak-cincin { from { stroke-dasharray: 0 100.53; } }
-@keyframes gerak-muncul { from { opacity: 0; transform: translateY(-4px) scale(.985); } }
-@keyframes gerak-pudar { from { opacity: 0; } }
+@keyframes gerak-muncul { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
+@keyframes gerak-pudar { from { opacity: 0; transform: translateY(6px); } }
 
-.gerak-tumpuk > * { animation: gerak-naik .45s cubic-bezier(.2,.7,.2,1) both; }
-.gerak-tumpuk > :nth-child(2) { animation-delay: 45ms; }
-.gerak-tumpuk > :nth-child(3) { animation-delay: 90ms; }
-.gerak-tumpuk > :nth-child(4) { animation-delay: 135ms; }
-.gerak-tumpuk > :nth-child(5) { animation-delay: 180ms; }
-.gerak-tumpuk > :nth-child(6) { animation-delay: 225ms; }
-.gerak-tumpuk > :nth-child(7) { animation-delay: 270ms; }
-.gerak-tumpuk > :nth-child(8) { animation-delay: 315ms; }
-.gerak-tumpuk > :nth-child(9) { animation-delay: 360ms; }
-.gerak-tumpuk > :nth-child(10) { animation-delay: 405ms; }
-.gerak-tumpuk > :nth-child(11) { animation-delay: 450ms; }
-.gerak-tumpuk > :nth-child(n+12) { animation-delay: 495ms; }
+/* Kartu dalam grid: muncul bergantian */
+.gerak-tumpuk > * { animation: gerak-naik var(--gerak-durasi) var(--gerak-kurva) both; }
+.gerak-tumpuk > :nth-child(2) { animation-delay: calc(var(--gerak-jeda) * 1); }
+.gerak-tumpuk > :nth-child(3) { animation-delay: calc(var(--gerak-jeda) * 2); }
+.gerak-tumpuk > :nth-child(4) { animation-delay: calc(var(--gerak-jeda) * 3); }
+.gerak-tumpuk > :nth-child(5) { animation-delay: calc(var(--gerak-jeda) * 4); }
+.gerak-tumpuk > :nth-child(6) { animation-delay: calc(var(--gerak-jeda) * 5); }
+.gerak-tumpuk > :nth-child(7) { animation-delay: calc(var(--gerak-jeda) * 6); }
+.gerak-tumpuk > :nth-child(8) { animation-delay: calc(var(--gerak-jeda) * 7); }
+.gerak-tumpuk > :nth-child(9) { animation-delay: calc(var(--gerak-jeda) * 8); }
+.gerak-tumpuk > :nth-child(10) { animation-delay: calc(var(--gerak-jeda) * 9); }
+.gerak-tumpuk > :nth-child(11) { animation-delay: calc(var(--gerak-jeda) * 10); }
+.gerak-tumpuk > :nth-child(n+12) { animation-delay: calc(var(--gerak-jeda) * 11); }
 
-/* Baris tabel: cukup pudar (transform di <tr> tidak andal), 15 baris pertama saja */
-.gerak-baris > tr { animation: gerak-pudar .4s ease-out both; }
-.gerak-baris > tr:nth-child(2) { animation-delay: 30ms; }
-.gerak-baris > tr:nth-child(3) { animation-delay: 60ms; }
-.gerak-baris > tr:nth-child(4) { animation-delay: 90ms; }
-.gerak-baris > tr:nth-child(5) { animation-delay: 120ms; }
-.gerak-baris > tr:nth-child(6) { animation-delay: 150ms; }
-.gerak-baris > tr:nth-child(7) { animation-delay: 180ms; }
-.gerak-baris > tr:nth-child(8) { animation-delay: 210ms; }
-.gerak-baris > tr:nth-child(9) { animation-delay: 240ms; }
-.gerak-baris > tr:nth-child(10) { animation-delay: 270ms; }
-.gerak-baris > tr:nth-child(n+11) { animation-delay: 300ms; }
+/* Blok besar (kartu/section) saat masuk layar ketika di-scroll */
+.gerak-sorot { animation: gerak-sorot 1.1s var(--gerak-kurva) both; }
+
+/* Baris tabel: pudar + geser tipis, 15 baris pertama */
+.gerak-baris > tr { animation: gerak-pudar .8s var(--gerak-kurva) both; }
+.gerak-baris > tr:nth-child(2) { animation-delay: 50ms; }
+.gerak-baris > tr:nth-child(3) { animation-delay: 100ms; }
+.gerak-baris > tr:nth-child(4) { animation-delay: 150ms; }
+.gerak-baris > tr:nth-child(5) { animation-delay: 200ms; }
+.gerak-baris > tr:nth-child(6) { animation-delay: 250ms; }
+.gerak-baris > tr:nth-child(7) { animation-delay: 300ms; }
+.gerak-baris > tr:nth-child(8) { animation-delay: 350ms; }
+.gerak-baris > tr:nth-child(9) { animation-delay: 400ms; }
+.gerak-baris > tr:nth-child(10) { animation-delay: 450ms; }
+.gerak-baris > tr:nth-child(n+11) { animation-delay: 500ms; }
 .gerak-baris > tr:nth-child(n+16) { animation: none; }
 
-.gerak-bar { transform-origin: left; animation: gerak-tumbuh .8s cubic-bezier(.2,.7,.2,1) .15s both; }
-.gerak-cincin { animation: gerak-cincin .9s cubic-bezier(.2,.7,.2,1) .2s both; }
-.gerak-muncul { animation: gerak-muncul .35s cubic-bezier(.2,.7,.2,1) both; }
-.gerak-angkat { transition: transform .2s ease, background-color .2s ease, box-shadow .2s ease; }
-.gerak-angkat:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -14px rgba(15,23,42,.35); }
+.gerak-bar { transform-origin: left; animation: gerak-tumbuh 1.5s var(--gerak-kurva) .3s both; }
+.gerak-cincin { animation: gerak-cincin 1.6s var(--gerak-kurva) .35s both; }
+.gerak-muncul { animation: gerak-muncul .7s var(--gerak-kurva) both; }
+.gerak-angkat { transition: transform .45s var(--gerak-kurva), background-color .3s ease, box-shadow .45s var(--gerak-kurva); }
+.gerak-angkat:hover { transform: translateY(-3px); box-shadow: 0 12px 28px -18px rgba(15,23,42,.4); }
+
+/* Ditahan sampai terlihat di layar (dilepas oleh gerak.js) */
+.gerak-tunggu.gerak-sorot,
+.gerak-tunggu.gerak-bar,
+.gerak-tunggu > *,
+.gerak-tunggu .gerak-bar,
+.gerak-tunggu .gerak-cincin { animation-play-state: paused; }
 
 @media (prefers-reduced-motion: reduce) {
-    .gerak-tumpuk > *, .gerak-baris > tr, .gerak-bar, .gerak-cincin, .gerak-muncul { animation: none !important; }
+    .gerak-tumpuk > *, .gerak-baris > tr, .gerak-bar, .gerak-cincin, .gerak-muncul, .gerak-sorot { animation: none !important; }
     .gerak-angkat:hover { transform: none; }
     ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }

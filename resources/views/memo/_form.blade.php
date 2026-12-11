@@ -258,7 +258,7 @@ Mau ubah form memo? Cukup ubah file ini.
                         <span>
                             <span class="block text-sm font-medium text-gray-700">Memo ini perlu nominatif</span>
                             <span class="block text-xs text-gray-400 mt-0.5">
-                                Kalau dicentang, memo baru bisa dikirim ke Keuangan setelah ada minimal satu nominatif.
+                                Kalau dicentang, memo baru bisa dikirim ke Keuangan kalau sudah ada minimal satu nominatif.
                             </span>
                             @if ($kunciCentang)
                                 <span class="block text-xs text-amber-600 mt-1">
@@ -551,7 +551,7 @@ Mau ubah form memo? Cukup ubah file ini.
                                         @php $sectionSaatIni = $section; @endphp
                                         <div class="mak-section px-3.5 pt-2.5 pb-1.5 text-[10px] font-bold uppercase tracking-wider {{ $isRekom ? 'text-emerald-700 bg-emerald-50' : 'text-gray-500 bg-white border-t border-gray-100' }}"
                                             data-section="{{ $section }}">
-                                            {{ $isRekom ? '★ Rekomendasi untuk unit Anda' : 'MAK unit lain' }}
+                                            {{ $isRekom ? '★ Rekomendasi buat unit kamu' : 'MAK unit lain' }}
                                         </div>
                                     @endif
 
@@ -790,7 +790,7 @@ Mau ubah form memo? Cukup ubah file ini.
                     input.classList.add('ring-2', 'ring-green-200', 'border-green-300');
                     setTimeout(() => input.classList.remove('ring-2', 'ring-green-200', 'border-green-300'), 900);
                 } catch (e) {
-                    alert('Gagal mengambil nomor memo. Coba lagi.');
+                    alert('Waduh, nomor memonya gagal diambil. Coba lagi, ya.');
                 } finally {
                     btn.disabled = false;
                     label.textContent = teksAsli;

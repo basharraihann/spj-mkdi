@@ -19,7 +19,7 @@
                 <span class="mx-1 text-gray-400">→</span>
                 <span class="font-semibold text-gray-900">{{ $d->kepada?->name ?? '-' }}</span>
                 @if ($saya)
-                    <span class="ml-1 rounded bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">Anda</span>
+                    <span class="ml-1 rounded bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">Kamu</span>
                 @endif
                 <div class="text-xs text-gray-400">{{ $d->kepada?->unit?->nama }} ·
                     {{ \App\Models\User::ROLE_LABELS[$d->kepada?->role] ?? '' }}</div>

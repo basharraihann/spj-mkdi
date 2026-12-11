@@ -119,7 +119,7 @@
                 @else
                     <div id="ringkasan-ai-{{ $r->id }}" class="flex items-start gap-3 rounded-xl border border-dashed border-slate-300 px-5 py-4">
                         <svg class="mt-0.5 h-5 w-5 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $ikSparkle }}"/></svg>
-                        <p class="text-sm text-slate-500">Belum diringkas. Klik <b class="font-medium text-slate-700">Ringkas dengan AI</b> untuk membuat ringkasan dari laporan kegiatan di bawah.</p>
+                        <p class="text-sm text-slate-500">Belum diringkas nih. Klik <b class="font-medium text-slate-700">Ringkas dengan AI</b>, nanti AI bikinin ringkasan dari laporan kegiatan di bawah.</p>
                     </div>
                 @endif
             </div>
@@ -174,7 +174,7 @@
             <span class="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-slate-100 text-slate-500">
                 <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
             </span>
-            <h3 class="mt-4 text-sm font-semibold text-slate-900">Belum ada ringkasan pada tahun {{ $tahun }}</h3>
+            <h3 class="mt-4 text-sm font-semibold text-slate-900">Belum ada ringkasan di tahun {{ $tahun }}</h3>
             <p class="mx-auto mt-1 max-w-md text-sm text-slate-500">
                 Klik <b class="font-medium text-slate-700">Pilih kegiatan</b>, cari dan centang kegiatannya, lalu klik <b class="font-medium text-slate-700">Buat ringkasan</b>.
             </p>

@@ -227,7 +227,7 @@
 
                                 <div id="kal"></div>
                                 <p id="kal-gagal" class="mt-3 hidden text-sm text-gray-500">
-                                    Kalender gagal dimuat (koneksi ke CDN). Muat ulang halaman atau periksa koneksi internet.
+                                    Kalendernya gagal dimuat. Coba muat ulang halaman atau cek koneksi internet kamu, ya.
                                 </p>
                             </div>
 
@@ -297,7 +297,7 @@
                 displayEventEnd: true,        // jam tampil "08:30 - 12:00"
                 eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
                 allDayText: 'Seharian',
-                noEventsText: 'Tidak ada disposisi',
+                noEventsText: 'Belum ada disposisi nih',
                 multiMonthMaxColumns: 3,
                 // Controller sudah mengirim satu event per surat, jadi tidak perlu disaring lagi
                 events: {

@@ -17,7 +17,7 @@
         @forelse ($kegiatan as $s)
             @include('kinerja._kegiatan-item', ['s' => $s, 'pilih' => false])
         @empty
-            <p class="rounded-lg border border-dashed border-slate-200 px-3 py-3 text-center text-xs text-slate-400">Belum ada kegiatan untuk IKU ini pada tahun {{ $tahun }}.</p>
+            <p class="rounded-lg border border-dashed border-slate-200 px-3 py-3 text-center text-xs text-slate-400">Belum ada kegiatan buat IKU ini di tahun {{ $tahun }}.</p>
         @endforelse
     </div>
 </div>

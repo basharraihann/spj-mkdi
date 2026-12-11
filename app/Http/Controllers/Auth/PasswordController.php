@@ -17,7 +17,7 @@ class PasswordController extends Controller
     {
         // Ganti password lewat halaman Profil dinonaktifkan:
         // password hanya boleh diubah admin melalui User Manajemen.
-        abort(403, 'Password hanya bisa diubah oleh admin melalui User Manajemen.');
+        abort(403, 'Password cuma bisa diganti admin lewat User Manajemen. Kabari admin, ya.');
 
         $validated = $request->validateWithBag('updatePassword', [
             'current_password' => ['required', 'current_password'],

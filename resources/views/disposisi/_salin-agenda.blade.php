@@ -35,7 +35,7 @@
                 url.searchParams.set('unit', this.unitSaja ? 1 : 0);
                 const r = await fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
                 const j = await r.json();
-                if (!r.ok) throw new Error(j.message || 'Gagal memuat agenda.');
+                if (!r.ok) throw new Error(j.message || 'Agendanya gagal dimuat.');
                 this.teks = j.teks; this.jumlah = j.jumlah;
             } catch (e) {
                 this.galat = e.message || 'Gagal memuat agenda. Coba lagi ya.';

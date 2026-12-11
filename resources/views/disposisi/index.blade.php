@@ -180,7 +180,7 @@
                             <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6M7 3h7l5 5v11a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z"/></svg>
                         </div>
                         <p class="text-sm font-semibold text-slate-900">Belum ada disposisi</p>
-                        <p class="mt-1 text-xs text-slate-500">{{ $adaFilter ? 'Coba ubah atau reset pencarian.' : 'Klik "Input disposisi" untuk mencatat surat masuk.' }}</p>
+                        <p class="mt-1 text-xs text-slate-500">{{ $adaFilter ? 'Nggak ketemu nih. Coba ubah atau reset pencariannya.' : 'Klik "Input disposisi" buat catat surat masuk, yuk.' }}</p>
                     </div>
                 @else
                     <ul class="space-y-2 p-2.5 sm:space-y-2.5 sm:p-4">

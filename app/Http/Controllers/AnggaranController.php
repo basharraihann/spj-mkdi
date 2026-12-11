@@ -164,7 +164,7 @@ class AnggaranController extends Controller
     {
         $disk = Storage::disk('local');
         if (!$upload->file_path || !$disk->exists($upload->file_path)) {
-            return back()->with('error', 'Maaf, file asli untuk upload ini nggak tersimpan.');
+            return back()->with('error', 'Maaf, file asli upload ini nggak tersimpan.');
         }
 
         return $disk->download($upload->file_path, $upload->nama_file);
@@ -205,7 +205,7 @@ class AnggaranController extends Controller
         // Tanggal laporan wajib diisi di form (sudah divalidasi di atas), tidak lagi ditebak dari nama file.
         $upload->update(['per_tanggal' => $request->input('per_tanggal')]);
 
-        $pesan = "Data anggaran diperbarui: {$upload->jumlah_item} item ({$upload->periode}).";
+        $pesan = "Sip, data anggaran sudah diperbarui: {$upload->jumlah_item} item ({$upload->periode}).";
 
         // FA tahun anggaran lampau tidak boleh menimpa daftar MAK tahun yang lebih baru (dipakai form memo).
         // Halaman Nomor MAK tetap bisa menampilkan MAK tahun itu langsung dari upload ini.
@@ -220,7 +220,7 @@ class AnggaranController extends Controller
             $r = app(MakSyncService::class)->sync($upload);
             $pesan .= " MAK ikut diperbarui: {$r['baru']} baru, {$r['diperbarui']} diperbarui, {$r['nonaktif']} nonaktif.";
             if (!$r['pagu_cocok']) {
-                $pesan .= ' Peringatan: total pagu MAK tidak sama dengan total upload.';
+                $pesan .= ' Eh, tapi total pagu MAK beda sama total upload. Coba dicek, ya.';
             }
         } catch (Throwable $e) {
             Log::error('Sinkronisasi MAK gagal: ' . $e->getMessage());

@@ -91,7 +91,7 @@
     <section class="gerak-tumpuk grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 shadow-sm sm:grid-cols-2 lg:grid-cols-[1fr_2fr_1fr]">
         {{-- Pagu --}}
         <div class="min-w-0 bg-white px-4 py-4 sm:px-5">
-            <p class="flex items-center gap-2 text-xs font-medium text-slate-500"><span class="h-2 w-2 shrink-0 rounded-full {{ $W::dot('anggaran', 'pagu') }}"></span>Pagu {{ $batasiUnit ? 'unit Anda' : 'seluruh unit' }}</p>
+            <p class="flex items-center gap-2 text-xs font-medium text-slate-500"><span class="h-2 w-2 shrink-0 rounded-full {{ $W::dot('anggaran', 'pagu') }}"></span>Pagu {{ $batasiUnit ? 'unit kamu' : 'seluruh unit' }}</p>
             <p class="mt-2 truncate text-xl font-semibold tabular-nums tracking-tight text-slate-900" title="{{ $rp($paguTotal) }}">{{ $paguTotal ? $rpRingkas($paguTotal) : '–' }}</p>
             @if ($pctPagu !== null)
                 <div class="mt-2.5 h-1 overflow-hidden rounded-full bg-slate-100">
@@ -194,7 +194,7 @@
                 @if ($totalTahun > 0)
                     <canvas id="chart-serapan" aria-label="Grafik tren serapan per bulan" role="img"></canvas>
                 @else
-                    <div class="grid h-full place-items-center rounded-xl border border-dashed border-slate-200 text-sm text-slate-400">Belum ada memo pada {{ $tahun }}.</div>
+                    <div class="grid h-full place-items-center rounded-xl border border-dashed border-slate-200 text-sm text-slate-400">Belum ada memo di {{ $tahun }} nih.</div>
                 @endif
             </div>
         </div>
@@ -204,7 +204,7 @@
     {{-- ============ Anggaran per IKU (bagian utama) ============ --}}
     @if ($sasaran->isEmpty())
         <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-600">
-            {{ $batasiUnit ? 'Belum ada IKU untuk unit Anda' : 'Belum ada master IKU' }} pada tahun {{ $tahun }}.
+            {{ $batasiUnit ? 'Belum ada IKU buat unit kamu' : 'Belum ada master IKU' }} di tahun {{ $tahun }}.
         </div>
     @endif
 
@@ -290,7 +290,7 @@
                     <b class="font-semibold text-slate-700" title="{{ $rp($grandTotal) }}">{{ $rpRingkas($grandTotal) }}</b> untuk {{ $semuaIku->count() }} IKU
                     · {{ $kegBerIku }} kegiatan bertag IKU
                     @if ($outTotal) · <span class="text-amber-700">{{ $outTotal }} memo belum SP2D</span>@endif
-                    · klik IKU untuk melihat chart dan datanya
+                    · klik IKU buat lihat chart dan datanya
                 </p>
             </div>
             <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
@@ -399,7 +399,7 @@
 
         <p x-show="!cocokSalah(@js($semuaTeks))" x-cloak
             class="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500">
-            Tidak ada IKU yang cocok<span x-show="jalan">, coba matikan pilihan <b class="font-semibold">Hanya IKU berjalan</b></span>.
+            IKU-nya nggak ketemu<span x-show="jalan">, coba matikan pilihan <b class="font-semibold">Hanya IKU berjalan</b></span>.
         </p>
         </div>
     </section>
@@ -431,7 +431,7 @@
     <p class="flex items-start gap-2 px-1 text-xs leading-relaxed text-slate-500">
         <svg class="mt-0.5 h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/></svg>
         <span>
-            Anggaran IKU = memo yang bertag IKU tersebut. Realisasi = memo berstatus SP2D.
+            Anggaran IKU = memo yang ditandai IKU itu. Realisasi = memo berstatus SP2D.
             Dalam proses = outstanding dan SAKTI (di SAKTI status bisa kembali ke outstanding). Memo batal tidak dihitung.
             Tahun agenda mengikuti tanggal mulai, tahun memo mandiri mengikuti tanggal memo.
         </span>

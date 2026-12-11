@@ -117,7 +117,7 @@
                             @php $sectionSaatIni = $section; @endphp
                             <div class="mak-section px-4 pt-2.5 pb-1.5 text-[10px] font-bold uppercase tracking-wider {{ $isRekom ? 'text-emerald-700 bg-emerald-50' : 'text-gray-500 bg-white border-t border-gray-100' }}"
                                 data-section="{{ $section }}">
-                                {{ $isRekom ? '★ Rekomendasi untuk unit Anda' : 'MAK unit lain' }}
+                                {{ $isRekom ? '★ Rekomendasi buat unit kamu' : 'MAK unit lain' }}
                             </div>
                         @endif
 
@@ -193,7 +193,7 @@
                         </div>
                     @endforeach
 
-                    <p id="mak-empty" class="hidden px-4 py-3 text-sm text-gray-400">MAK tidak ditemukan.</p>
+                    <p id="mak-empty" class="hidden px-4 py-3 text-sm text-gray-400">MAK-nya nggak ketemu. Coba kata kunci lain, ya.</p>
 
                     <button type="button" data-mak="__manual__" data-search="ketik manual"
                         class="mak-item w-full text-left px-4 py-2.5 text-sm text-blue-600 font-medium border-t border-gray-100 hover:bg-blue-50 transition">
@@ -649,7 +649,7 @@
                 input.value = urutan + ekor;
                 input.dispatchEvent(new Event('input'));
             } catch (e) {
-                alert('Gagal mengambil nomor memo. Coba lagi.');
+                alert('Waduh, nomor memonya gagal diambil. Coba lagi, ya.');
             } finally {
                 btn.disabled = false;
                 btn.textContent = teksAsli;

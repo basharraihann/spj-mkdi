@@ -17,8 +17,8 @@
             e.stopImmediatePropagation();
             var kirim = e.submitter;
             window.appDialog.confirm({
-                judul: 'MAK ini bukan milik unit Anda',
-                pesan: 'MAK ' + select.value + ' tercatat milik ' + pemilik + '. Pastikan memang boleh memakai anggaran unit tersebut sebelum menyimpan.',
+                judul: 'Eh, MAK ini punya unit lain',
+                pesan: 'MAK ' + select.value + ' tercatat milik ' + pemilik + '. Yakin boleh pakai anggaran unit itu? Cek dulu sebelum simpan, ya.',
                 varian: 'merah',
                 teksOk: 'Ya, tetap simpan'
             }).then(function (ya) {

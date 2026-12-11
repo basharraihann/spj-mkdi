@@ -34,7 +34,7 @@
         <div>
             <h4 class="font-semibold text-gray-800">Serapan Anggaran</h4>
             <p class="text-sm text-gray-400">
-                {{ $serapan['bisa_pilih'] ? 'Pagu dan realisasi per unit kerja.' : 'Pagu dan realisasi unit Anda.' }}
+                {{ $serapan['bisa_pilih'] ? 'Pagu dan realisasi per unit kerja.' : 'Pagu dan realisasi unit kamu.' }}
             </p>
             @if ($tglData)
                 <p class="text-xs text-gray-400 mt-1">
@@ -147,7 +147,7 @@
 
                 {{-- Toolbar --}}
                 <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 bg-white border-b border-gray-200">
-                    <p class="text-sm text-gray-500">Klik baris untuk melihat induk &amp; turunannya. Klik panah untuk membuka atau menutup cabang.</p>
+                    <p class="text-sm text-gray-500">Klik baris buat lihat induk &amp; turunannya. Klik panah buat buka atau tutup cabang.</p>
 
                     <div class="flex flex-wrap items-center gap-2">
                         <input type="search" x-model.debounce.200ms="q" placeholder="Cari kode atau uraian"

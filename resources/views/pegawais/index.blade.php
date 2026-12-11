@@ -217,7 +217,7 @@
                             },
                             body: JSON.stringify({ ids: ids }),
                         }).catch(function () {
-                            alert('Gagal menyimpan urutan baru. Coba muat ulang halaman.');
+                            alert('Waduh, urutan barunya gagal disimpan. Coba muat ulang halaman, ya.');
                         });
                     },
                 });

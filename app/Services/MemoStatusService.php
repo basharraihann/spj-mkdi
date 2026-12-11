@@ -68,12 +68,12 @@ class MemoStatusService
             }
 
             if (!in_array($ke, self::BOLEH[$dari] ?? [], true)) {
-                throw new \DomainException("Status tidak bisa langsung diubah dari {$dari} ke {$ke}.");
+                throw new \DomainException("Status nggak bisa langsung loncat dari {$dari} ke {$ke}.");
             }
 
             $maju = (self::MAJU[$dari] ?? null) === $ke;
             if (!$maju && blank($alasan)) {
-                throw new \DomainException('Alasan wajib diisi untuk membatalkan atau mundur status.');
+                throw new \DomainException('Alasannya diisi dulu kalau mau batalkan atau mundurkan status, ya.');
             }
 
             $row->{$kolom['status']} = $ke;

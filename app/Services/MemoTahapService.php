@@ -73,7 +73,7 @@ class MemoTahapService
             self::kunci($memo);
 
             if ((self::statusAnggaran($memo) ?? 'outstanding') !== 'outstanding') {
-                throw new \DomainException('Hanya memo berstatus outstanding yang bisa dikirim.');
+                throw new \DomainException('Cuma memo yang masih outstanding yang bisa dikirim.');
             }
 
             $validasi?->__invoke();
@@ -92,7 +92,7 @@ class MemoTahapService
             throw new \DomainException('Gerbang tidak dikenal.');
         }
         if (!$lolos && blank($alasan)) {
-            throw new \DomainException('Alasan wajib diisi jika tidak lengkap atau tidak sesuai.');
+            throw new \DomainException('Kalau belum lengkap atau belum sesuai, alasannya diisi dulu, ya.');
         }
 
         DB::transaction(function () use ($memo, $gerbang, $lolos, $alasan, $userId) {
@@ -101,7 +101,7 @@ class MemoTahapService
             // Cek tahap dulu (dengan lock), sebelum log ditulis, untuk lolos maupun tolak.
             $sekarang = self::kunci($memo)->tahap;
             if ($sekarang !== $syarat) {
-                throw new \DomainException("Verifikasi " . ($gerbang === 'K2' ? 'SPK' : 'PPK') . " tidak berlaku untuk tahap {$sekarang}.");
+                throw new \DomainException("Verifikasi " . ($gerbang === 'K2' ? 'SPK' : 'PPK') . " nggak berlaku buat tahap {$sekarang}.");
             }
 
             DB::table('memo_verifikasi_logs')->insert([
@@ -138,7 +138,7 @@ class MemoTahapService
             $catatan = $nomor !== null ? "{$jenisDokumen} No. {$nomor}" : null;
 
             if (MemoStatusService::ubah($memo, 'sakti', $tanggal, $catatan, $userId) === false) {
-                throw new \DomainException('Status anggaran memo tidak berubah.');
+                throw new \DomainException('Status anggaran memonya nggak berubah.');
             }
         });
     }
@@ -150,7 +150,7 @@ class MemoTahapService
             $row = self::kunci($memo);
 
             if (!in_array($row->tahap, ['sakti', 'otp_ppk', 'ppspm'], true)) {
-                throw new \DomainException('Nomor hanya bisa diubah setelah memo diinput di SAKTI.');
+                throw new \DomainException('Nomornya baru bisa diubah setelah memo diinput di SAKTI.');
             }
 
             $lama = trim(($row->jenis_dokumen ?? '-') . ' ' . ($row->nomor_spp_spby ?? ''));
@@ -195,13 +195,13 @@ class MemoTahapService
             $dari = self::kunci($memo)->tahap;
 
             if (!in_array($dari, self::BOLEH_KEMBALI, true)) {
-                throw new \DomainException("Memo di tahap {$dari} tidak bisa dikembalikan.");
+                throw new \DomainException("Memo di tahap {$dari} belum bisa dikembalikan.");
             }
 
             // Yang sudah melewati langkah 5 harus melepas SAKTI dan sisa MAK.
             if (in_array($dari, self::SUDAH_SAKTI, true)) {
                 if (MemoStatusService::ubah($memo, 'outstanding', null, $alasan, $userId) === false) {
-                    throw new \DomainException('Status anggaran memo tidak berubah, pengembalian dibatalkan.');
+                    throw new \DomainException('Status anggaran memonya nggak berubah, jadi pengembalian dibatalkan.');
                 }
             }
             DB::table('memo_progres')->where('memo_key', $memo)
@@ -219,28 +219,28 @@ class MemoTahapService
         $alasan = trim($alasan);
 
         if ($alasan === '') {
-            throw new \DomainException('Alasan wajib diisi.');
+            throw new \DomainException('Alasannya diisi dulu, ya.');
         }
 
         DB::transaction(function () use ($memo, $alasan, $userId) {
             $tahap = self::kunci($memo)->tahap;
 
             if ($tahap !== 'ppspm') {
-                throw new \DomainException("Memo di tahap {$tahap} tidak bisa ditarik dari PPSPM.");
+                throw new \DomainException("Memo di tahap {$tahap} belum bisa ditarik dari PPSPM.");
             }
 
             $status = self::statusAnggaran($memo) ?: 'outstanding';
 
             if ($status === 'sp2d') {
-                throw new \DomainException('Uang sudah cair (SP2D). Buka kembali status SP2D dulu sebelum menarik memo.');
+                throw new \DomainException('Uangnya sudah cair (SP2D). Buka lagi status SP2D-nya dulu sebelum tarik memo, ya.');
             }
             if ($status !== 'sakti') {
-                throw new \DomainException("Memo berstatus {$status} tidak bisa ditarik.");
+                throw new \DomainException("Memo yang statusnya {$status} nggak bisa ditarik.");
             }
 
             // Lepas SAKTI dan sisa MAK; alasan otomatis masuk ke log status anggaran.
             if (MemoStatusService::ubah($memo, 'outstanding', null, "Ditarik dari PPSPM: {$alasan}", $userId) === false) {
-                throw new \DomainException('Status anggaran memo tidak berubah, penarikan dibatalkan.');
+                throw new \DomainException('Status anggaran memonya nggak berubah, jadi penarikan dibatalkan.');
             }
 
             DB::table('memo_progres')->where('memo_key', $memo)->update([
@@ -334,7 +334,7 @@ class MemoTahapService
             $dari = self::kunci($memo)->tahap;
 
             if (!in_array($dari, $dariBoleh, true)) {
-                throw new \DomainException("Perpindahan {$dari} → {$ke} tidak diizinkan.");
+                throw new \DomainException("Pindah dari {$dari} ke {$ke} nggak diizinkan.");
             }
 
             DB::table('memo_progres')->where('memo_key', $memo)
@@ -369,7 +369,7 @@ class MemoTahapService
         if (preg_match('/^entry-(\d+)$/', $memo, $m)) {
             $row = DB::table('memo_entries')->where('id', $m[1])->first();
             if (!$row) {
-                throw new \DomainException('Memo tidak ditemukan.');
+                throw new \DomainException('Memonya nggak ketemu.');
             }
             return $row->status_anggaran ?? null;
         }
@@ -379,7 +379,7 @@ class MemoTahapService
             $row = DB::table('agendas')->where('id', $m[1])->first();
 
             if (!$row || blank($row->{$pns ? 'nomor_memo_pns' : 'nomor_memo_non_pns'})) {
-                throw new \DomainException('Memo tidak ditemukan.');
+                throw new \DomainException('Memonya nggak ketemu.');
             }
             return $row->{$pns ? 'status_pns' : 'status_non_pns'} ?? null;
         }

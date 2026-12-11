@@ -197,7 +197,7 @@ class KalenderDisposisiController extends Controller
     {
         if (!GoogleKalenderService::aktif()) {
             return redirect($this->kembali())
-                ->with('error', 'Integrasi Google Calendar belum diatur admin (GOOGLE_CLIENT_ID / SECRET di .env).');
+                ->with('error', 'Google Calendar belum disambungkan sama admin. Kabari admin dulu, ya.');
         }
 
         $state = Str::random(40);
@@ -211,7 +211,7 @@ class KalenderDisposisiController extends Controller
         $state = $request->session()->pull('google_kalender_state');
 
         if ($request->filled('error')) {
-            return redirect($this->kembali())->with('error', 'Izin Google Calendar sudah dibatalkan.');
+            return redirect($this->kembali())->with('error', 'Oke, izin Google Calendar nggak jadi diberikan.');
         }
         if (!$state || !hash_equals($state, (string) $request->query('state')) || !$request->filled('code')) {
             return redirect($this->kembali())->with('error', 'Sesi menghubungkan Google keburu kedaluwarsa. Coba lagi, ya.');
@@ -222,7 +222,7 @@ class KalenderDisposisiController extends Controller
         } catch (\Throwable $e) {
             report($e);
 
-            return redirect($this->kembali())->with('error', 'Gagal menghubungkan Google Calendar: ' . $e->getMessage());
+            return redirect($this->kembali())->with('error', 'Waduh, Google Calendar gagal dihubungkan: ' . $e->getMessage());
         }
 
         $n = GoogleKalenderService::sinkronSemuaMilik($request->user());
@@ -230,7 +230,7 @@ class KalenderDisposisiController extends Controller
         return redirect($this->kembali())->with(
             'success',
             'Google Calendar terhubung' . ($akun->google_email ? " ({$akun->google_email})" : '') . '.'
-            . ($n ? " {$n} disposisi aktif sudah masuk ke kalender Google Anda." : '')
+            . ($n ? " {$n} disposisi aktif sudah masuk ke kalender Google kamu." : '')
         );
     }
 
@@ -252,7 +252,7 @@ class KalenderDisposisiController extends Controller
             GoogleKalenderService::putuskan($akun);
         }
 
-        return redirect($this->kembali())->with('success', 'Google Calendar diputuskan. Event yang sudah ada di Google tidak dihapus.');
+        return redirect($this->kembali())->with('success', 'Google Calendar sudah diputus. Tenang, event yang sudah ada di Google nggak ikut kehapus.');
     }
 
     // ================================================================ helper

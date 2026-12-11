@@ -60,7 +60,7 @@
 
     @if ($daftar->isEmpty())
         <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-14 text-center text-sm text-slate-500">
-            Belum ada perjalanan dinas pada periode {{ $periode['label'] }}.
+            Belum ada perjalanan dinas di periode {{ $periode['label'] }}.
         </div>
     @else
         {{-- Grafik + peringkat --}}
@@ -114,7 +114,7 @@
             <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
                 <div>
                     <h3 class="flex items-center gap-2 text-base font-semibold text-slate-900"><span class="h-4 w-1 shrink-0 rounded-full bg-orange-500" aria-hidden="true"></span>Rekap per pegawai</h3>
-                    <p class="mt-0.5 text-xs text-slate-500">Klik baris untuk melihat detail perjalanan dinasnya.</p>
+                    <p class="mt-0.5 text-xs text-slate-500">Klik baris buat lihat detail perjalanan dinasnya.</p>
                 </div>
                 <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                     <label class="relative w-full sm:w-72">

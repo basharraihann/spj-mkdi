@@ -14,7 +14,7 @@ Sumber data:
         <div id="sisa-mak-card" class="mt-4 rounded-xl border border-gray-200 bg-white overflow-hidden">
 
             <div id="sisa-mak-empty" class="px-4 py-3 text-xs text-gray-400">
-                Pilih MAK dari daftar untuk melihat pagu dan sisa anggaran.
+                Pilih MAK dulu dari daftar, nanti pagu dan sisanya muncul di sini.
             </div>
 
             <div id="sisa-mak-body" class="hidden">
@@ -105,7 +105,7 @@ Sumber data:
                         if (!adaData) {
                             el('sisa-mak-empty').textContent = (opt && opt.value === '__manual__')
                                 ? 'MAK diisi manual, data pagu dan sisa anggaran tidak tersedia.'
-                                : 'Pilih MAK dari daftar untuk melihat pagu dan sisa anggaran.';
+                                : 'Pilih MAK dulu dari daftar, nanti pagu dan sisanya muncul di sini.';
                             return;
                         }
 

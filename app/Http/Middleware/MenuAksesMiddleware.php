@@ -18,7 +18,7 @@ class MenuAksesMiddleware
         $user = $request->user();
 
         if ($user && MenuAkses::dicabut($request->route()?->getName(), $user->role)) {
-            abort(403, 'Menu ini tidak diaktifkan untuk role Anda.');
+            abort(403, 'Menu ini belum dibuka buat role kamu. Kabari admin kalau butuh akses, ya.');
         }
 
         return $next($request);

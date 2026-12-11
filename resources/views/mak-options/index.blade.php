@@ -165,7 +165,7 @@
                         </div>
                     @empty
                         <div class="py-10 text-center text-sm text-gray-400">
-                            Belum ada Nomor MAK untuk tahun anggaran {{ $ta ?? now()->year }}.<br>
+                            Belum ada Nomor MAK buat tahun anggaran {{ $ta ?? now()->year }}.<br>
                             <span class="text-xs">Nomor MAK terbaca otomatis saat FA Detail tahun itu diunggah di Realisasi Anggaran.</span>
                         </div>
                     @endforelse

@@ -10,7 +10,7 @@ class MemoPengajuanService
     public static function ajukan(string $memo, string $alasan, int $userId): int
     {
         if (blank($alasan)) {
-            throw new \DomainException('Alasan pengajuan wajib diisi.');
+            throw new \DomainException('Alasan pengajuannya diisi dulu, ya.');
         }
 
         return DB::transaction(function () use ($memo, $alasan, $userId) {
@@ -18,13 +18,13 @@ class MemoPengajuanService
             $tahap = MemoTahapService::tahapTerkunci($memo);
 
             if (!MemoTahapService::bolehDikembalikan($tahap)) {
-                throw new \DomainException("Memo di tahap {$tahap} tidak bisa diajukan pengembalian.");
+                throw new \DomainException("Memo di tahap {$tahap} belum bisa diajukan pengembalian.");
             }
 
             $ada = DB::table('memo_pengajuan_kembali')
                 ->where('memo_key', $memo)->where('status', 'menunggu')->exists();
             if ($ada) {
-                throw new \DomainException('Masih ada pengajuan yang menunggu keputusan.');
+                throw new \DomainException('Masih ada pengajuan yang nunggu keputusan, tunggu dulu, ya.');
             }
 
             return DB::table('memo_pengajuan_kembali')->insertGetId([
@@ -42,12 +42,12 @@ class MemoPengajuanService
     public static function putuskan(int $pengajuanId, bool $setuju, ?string $catatan, int $userId): void
     {
         if (!$setuju && blank($catatan)) {
-            throw new \DomainException('Catatan wajib diisi jika pengajuan ditolak.');
+            throw new \DomainException('Kalau pengajuan ditolak, catatannya diisi dulu, ya.');
         }
 
         $memo = DB::table('memo_pengajuan_kembali')->where('id', $pengajuanId)->value('memo_key');
         if (!$memo) {
-            throw new \DomainException('Pengajuan tidak ditemukan.');
+            throw new \DomainException('Pengajuannya nggak ketemu.');
         }
 
         DB::transaction(function () use ($pengajuanId, $memo, $setuju, $catatan, $userId) {
@@ -56,10 +56,10 @@ class MemoPengajuanService
 
             $p = DB::table('memo_pengajuan_kembali')->where('id', $pengajuanId)->lockForUpdate()->first();
             if (!$p) {
-                throw new \DomainException('Pengajuan tidak ditemukan.');
+                throw new \DomainException('Pengajuannya nggak ketemu.');
             }
             if ($p->status !== 'menunggu') {
-                throw new \DomainException('Pengajuan sudah diputuskan.');
+                throw new \DomainException('Pengajuan ini sudah diputuskan, kok.');
             }
 
             // Putusan ditulis dulu, supaya kembalikan() tidak menggugurkannya sebagai "menunggu".

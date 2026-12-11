@@ -72,7 +72,7 @@ class UnduhMassalController extends Controller
         $baris = $this->barisTandaTerima($request);
 
         if ($baris->isEmpty()) {
-            return back()->with('error', 'Belum ada memo dengan nomor SPP/SPM di filter ini. Nomor SPP/SPM diisi Keuangan saat Input SAKTI di Monitoring Memo.');
+            return back()->with('error', 'Belum ada memo yang punya nomor SPP/SPM di filter ini. Nomor itu diisi Keuangan waktu Input SAKTI di Monitoring Memo.');
         }
 
         $namaUnit = Unit::query()->pluck('nama', 'kode');

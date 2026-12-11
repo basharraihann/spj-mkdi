@@ -15,7 +15,7 @@
         @csrf
         @method('delete')
 
-        <h3 class="pf-title" style="color:#111827">Hapus akun Anda?</h3>
+        <h3 class="pf-title" style="color:#111827">Yakin mau hapus akun kamu?</h3>
         <p class="pf-desc" style="margin-top:.5rem">
             Semua data akun bakal dihapus permanen. Masukkan password buat konfirmasi.
         </p>

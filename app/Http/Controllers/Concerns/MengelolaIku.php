@@ -70,7 +70,7 @@ trait MengelolaIku
         if (filled($request->input('surat_tugas_id'))) {
             $st = SuratTugas::find((int) $request->input('surat_tugas_id')); // dibatasi unit (BelongsToUnit)
             if (!$st) {
-                throw ValidationException::withMessages(['surat_tugas_id' => 'Surat tugas tidak ditemukan.']);
+                throw ValidationException::withMessages(['surat_tugas_id' => 'Surat tugasnya nggak ketemu.']);
             }
             if (blank($request->input('surat_id')) && $st->disposisi_surat_id) {
                 $request->merge(['surat_id' => $st->disposisi_surat_id]);
@@ -87,7 +87,7 @@ trait MengelolaIku
                 || (int) ($lama?->surat_id) === $surat->id
             );
             if (!$boleh) {
-                throw ValidationException::withMessages(['surat_id' => 'Surat disposisi tidak ditemukan.']);
+                throw ValidationException::withMessages(['surat_id' => 'Surat disposisinya nggak ketemu.']);
             }
         }
         $hasil = ['surat_id' => $surat?->id];
@@ -112,7 +112,7 @@ trait MengelolaIku
         }
 
         if ($v === '') {
-            throw ValidationException::withMessages(['iku' => 'Pilih IKU untuk kegiatan ini, atau Non-IKU kalau di luar IKU.']);
+            throw ValidationException::withMessages(['iku' => 'Pilih IKU buat kegiatan ini dulu, atau Non-IKU kalau di luar IKU.']);
         }
 
         if ($v === 'non') {
@@ -121,7 +121,7 @@ trait MengelolaIku
         } else {
             $iku = ctype_digit($v) ? Iku::find((int) $v) : null;
             if (!$iku || (!$ikuDariSurat && !$iku->aktif && (int) ($lama?->iku_id) !== $iku->id)) {
-                throw ValidationException::withMessages(['iku' => 'IKU yang dipilih tidak valid.']);
+                throw ValidationException::withMessages(['iku' => 'IKU yang dipilih nggak valid. Coba pilih ulang, ya.']);
             }
             if (!$ikuDariSurat && (int) $iku->tahun !== $tahun) {
                 throw ValidationException::withMessages([

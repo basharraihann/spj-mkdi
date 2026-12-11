@@ -150,7 +150,7 @@
                         <header class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3">
                             <div>
                                 <h3 class="text-sm font-semibold text-slate-900">Matriks pegawai × tanggal</h3>
-                                <p class="text-xs text-slate-500">{{ $labelPeriode }} · klik nama untuk membuka aktivitasnya di Jadwal Pegawai.</p>
+                                <p class="text-xs text-slate-500">{{ $labelPeriode }} · klik nama buat buka aktivitasnya di Jadwal Pegawai.</p>
                             </div>
                         </header>
                         <div class="jp-scroll">

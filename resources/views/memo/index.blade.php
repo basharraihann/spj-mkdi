@@ -431,7 +431,7 @@
 
                                             @if ($jmlNom === 0 && !$nomTerkunci)
                                                 <p class="mt-1.5 text-[11px] text-amber-700">
-                                                    Memo ini baru bisa dikirim ke Keuangan setelah ada minimal satu nominatif.
+                                                    Memo ini baru bisa dikirim ke Keuangan kalau sudah ada minimal satu nominatif.
                                                 </p>
                                             @endif
                                         </div>
@@ -611,7 +611,7 @@
                                                         <span class="aksi-kirim">
                                                             <x-aksi-button varian="biru"
                                                                 :url="route('memo.kirim', $memo['id'])"
-                                                                :konfirmasi="'Kirim memo ' . $memo['nomor_memo'] . ' ke Keuangan? Setelah dikirim, memo tidak bisa diedit.'">
+                                                                :konfirmasi="'Kirim memo ' . $memo['nomor_memo'] . ' ke Keuangan? Kalau sudah dikirim, memonya nggak bisa diedit lagi, ya.'">
                                                                 <svg class="w-3.5 h-3.5 -ml-0.5 mr-1 inline-block" fill="none"
                                                                     stroke="currentColor" viewBox="0 0 24 24"
                                                                     aria-hidden="true">
@@ -700,7 +700,7 @@
                                                         @if ($tahap === 'otp_ppk')
                                                             <x-aksi-button varian="biru"
                                                                 :url="route('memo.selesai-otp', $memo['id'])"
-                                                                konfirmasi="OTP PPK selesai? Setelah ini memo tidak bisa dikembalikan lagi.">
+                                                                konfirmasi="OTP PPK sudah beres? Habis ini memonya nggak bisa dikembalikan lagi, ya.">
                                                                 Selesai OTP
                                                             </x-aksi-button>
                                                         @endif
@@ -1033,7 +1033,7 @@
                 }).catch(function () {
                     if (dlg.open) dlg.close();
                     batal();
-                    window.tampilToast('Gagal menyimpan posisi berkas fisik.', 'error');
+                    window.tampilToast('Waduh, posisi berkas fisiknya gagal disimpan. Coba lagi, ya.', 'error');
                 });
             }
 

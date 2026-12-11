@@ -359,7 +359,7 @@
                                             </label>
                                         @endforeach
                                     </div>
-                                    <p class="{{ $bantu }}">Klik kartu buat memilih, klik lagi buat batal.</p>
+                                    <p class="{{ $bantu }}">Klik kartu buat milih, klik lagi buat batal.</p>
                                 @endif
 
                                 @error('kepada') <p class="{{ $galat }}">{{ $message }}</p> @enderror

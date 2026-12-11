@@ -87,7 +87,7 @@ class MemoIzinMinusService
     public static function ajukan(string $memoKey, array $hitung, string $alasan, ?string $dasar, ?int $userId): int
     {
         if (blank($alasan)) {
-            throw new \DomainException('Alasan izin minus wajib diisi.');
+            throw new \DomainException('Alasan izin minusnya diisi dulu, ya.');
         }
 
         return DB::transaction(function () use ($memoKey, $hitung, $alasan, $dasar, $userId) {
@@ -137,16 +137,16 @@ class MemoIzinMinusService
     public static function putuskan(int $id, bool $setuju, ?string $catatan, int $userId): void
     {
         if (!$setuju && blank($catatan)) {
-            throw new \DomainException('Catatan wajib diisi jika izin minus ditolak.');
+            throw new \DomainException('Kalau izin minus ditolak, catatannya diisi dulu, ya.');
         }
 
         DB::transaction(function () use ($id, $setuju, $catatan, $userId) {
             $row = DB::table('memo_izin_minus')->where('id', $id)->lockForUpdate()->first();
             if (!$row) {
-                throw new \DomainException('Pengajuan izin tidak ditemukan.');
+                throw new \DomainException('Pengajuan izinnya nggak ketemu.');
             }
             if ($row->status !== 'menunggu') {
-                throw new \DomainException('Pengajuan izin sudah diputuskan.');
+                throw new \DomainException('Pengajuan izin ini sudah diputuskan, kok.');
             }
 
             DB::table('memo_izin_minus')->where('id', $id)->update([
@@ -173,7 +173,7 @@ class MemoIzinMinusService
         }
 
         if ($izin && $izin->status === 'menunggu') {
-            throw new \DomainException('Memo ini melebihi sisa anggaran dan izin minusnya masih menunggu persetujuan PPK/Keuangan.');
+            throw new \DomainException('Memo ini lewat dari sisa anggaran, dan izin minusnya masih nunggu persetujuan PPK/Keuangan.');
         }
 
         if ($izin && $izin->status === 'disetujui'

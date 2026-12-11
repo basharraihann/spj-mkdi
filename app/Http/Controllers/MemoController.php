@@ -452,8 +452,8 @@ class MemoController extends Controller
 
             if ($terkunci) {
                 return redirect()->route('memo.index')
-                    ->with('error', 'Agenda tidak bisa dihapus karena memo sudah SAKTI/SP2D. '
-                        . 'Ubah status memo menjadi Batal terlebih dahulu jika memang dibatalkan.');
+                    ->with('error', 'Agenda ini belum bisa dihapus karena memonya sudah SAKTI/SP2D. '
+                        . 'Kalau memang batal, ubah dulu status memonya jadi Batal, ya.');
             }
 
             // Memo agenda yang sudah dikirim ke Keuangan tidak boleh hilang begitu saja.
@@ -482,8 +482,8 @@ class MemoController extends Controller
 
             if (!in_array($entry->status_anggaran ?? 'outstanding', ['outstanding', 'batal'], true)) {
                 return redirect()->route('memo.index')
-                    ->with('error', 'Memo tidak bisa dihapus karena sudah SAKTI/SP2D. '
-                        . 'Ubah status memo menjadi Batal terlebih dahulu jika memang dibatalkan.');
+                    ->with('error', 'Memo ini belum bisa dihapus karena sudah SAKTI/SP2D. '
+                        . 'Kalau memang batal, ubah dulu status memonya jadi Batal, ya.');
             }
 
             if (!MemoTahapService::bisaDiedit($id)) {

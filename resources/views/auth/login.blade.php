@@ -1,7 +1,7 @@
 <x-guest-layout title="Login" :split="true">
 
     <h2 class="city-card-title">Login</h2>
-    <p class="city-card-sub">Masukkan username dan password Anda</p>
+    <p class="city-card-sub">Masuk pakai username dan password kamu, ya</p>
 
     {{-- Session Status --}}
     @if (session('status'))

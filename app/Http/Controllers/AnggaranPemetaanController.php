@@ -169,10 +169,10 @@ class AnggaranPemetaanController extends Controller
             return back()->with('galat_pemetaan', $e->getMessage());
         } catch (Throwable $e) {
             Log::error('Upload pemetaan gagal: ' . $e->getMessage());
-            return back()->with('galat_pemetaan', 'File tidak bisa dibaca. Pastikan memakai template dan formatnya .xlsx.');
+            return back()->with('galat_pemetaan', 'File-nya nggak kebaca. Pakai template yang disediakan dan simpan sebagai .xlsx, ya.');
         }
 
-        $pesan = "Pemetaan diperbarui: {$r['baru']} aturan baru, {$r['diubah']} diubah, {$r['sama']} tidak berubah";
+        $pesan = "Sip, pemetaan sudah diperbarui: {$r['baru']} aturan baru, {$r['diubah']} diubah, {$r['sama']} tidak berubah";
         if ($r['dihapus']) {
             $pesan .= ", {$r['dihapus']} dihapus";
         }

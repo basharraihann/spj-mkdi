@@ -100,7 +100,7 @@ class MonitoringMemoController extends Controller
 
         $pesan = "{$berhasil} memo ditandai " . strtoupper($data['status']) . '.';
         if ($dilewati > 0) {
-            $pesan .= " {$dilewati} dilewati (belum pada tahap yang sesuai atau statusnya sudah berubah).";
+            $pesan .= " {$dilewati} dilewati karena belum di tahap yang pas atau statusnya sudah berubah.";
         }
 
         return redirect()->route('monitoring.index')->with('success', $pesan);

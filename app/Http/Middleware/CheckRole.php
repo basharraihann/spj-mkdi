@@ -21,7 +21,7 @@ class CheckRole
         $bawaan = $user && in_array($user->role, $roles, true);
         $ditambahkan = $user && !$bawaan && MenuAkses::ditambahkan($namaRoute, $user->role, $roles);
 
-        abort_unless($bawaan || $ditambahkan, 403, 'Anda tidak memiliki akses ke halaman ini.');
+        abort_unless($bawaan || $ditambahkan, 403, 'Halaman ini belum dibuka buat kamu. Kabari admin kalau butuh akses, ya.');
 
         // Role dicentang super admin untuk menu ini: pakai hak role acuan menu selama request ini,
         // supaya cek di dalam halaman (isAdmin, Gate, dll.) tidak menolak lagi.

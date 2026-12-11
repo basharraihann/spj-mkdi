@@ -355,7 +355,7 @@
             function check() {
                 var f = file.files[0];
                 if (!f) { reset(); return; }
-                if (!/\.(xlsx|xls)$/i.test(f.name)) { reset(); showError('File harus berformat .xlsx atau .xls.'); return; }
+                if (!/\.(xlsx|xls)$/i.test(f.name)) { reset(); showError('File-nya harus .xlsx atau .xls, ya.'); return; }
                 if (f.size > MAX) { reset(); showError('Ukuran file maksimal 20 MB.'); return; }
                 showError('');
                 nameEl.textContent = f.name;

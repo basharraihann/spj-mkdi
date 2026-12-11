@@ -105,14 +105,14 @@
             </div>
         @endforeach
         <p x-show="q.trim() && !hasil.length" x-cloak class="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500">
-            Tidak ada kegiatan yang cocok dengan "<span x-text="q"></span>".
+            Kegiatan "<span x-text="q"></span>" nggak ketemu. Coba kata lain, ya.
         </p>
     </div>
 
     <div x-show="mode === 'folder'" x-cloak class="space-y-3">
 
     @if ($sasaran->isEmpty() && $totalKeg === 0)
-        <p class="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500">Belum ada sasaran, IKU, atau kegiatan pada tahun {{ $tahun }}.</p>
+        <p class="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500">Belum ada sasaran, IKU, atau kegiatan di tahun {{ $tahun }}.</p>
     @endif
 
     {{-- Level 1: Sasaran Kegiatan --}}
@@ -172,7 +172,7 @@
                             @forelse ($kegIku as $sr)
                                 @include('kinerja._kegiatan-item', ['s' => $sr, 'pilih' => true])
                             @empty
-                                <p class="text-xs text-slate-400">Belum ada kegiatan untuk IKU ini.</p>
+                                <p class="text-xs text-slate-400">Belum ada kegiatan buat IKU ini.</p>
                             @endforelse
                         </div>
                     </div>

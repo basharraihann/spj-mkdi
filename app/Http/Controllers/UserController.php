@@ -173,7 +173,7 @@ class UserController extends Controller
         // Admin tidak boleh mengubah role akunnya sendiri (mencegah kehilangan satu-satunya admin).
         if ($user->id === auth()->id() && $validated['role'] !== $user->role) {
             return back()
-                ->withErrors(['role' => 'Anda tidak bisa mengubah role akun sendiri.'])
+                ->withErrors(['role' => 'Role akun sendiri nggak bisa kamu ubah, ya.'])
                 ->withInput();
         }
 

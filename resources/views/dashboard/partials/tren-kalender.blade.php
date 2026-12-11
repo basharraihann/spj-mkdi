@@ -5,7 +5,7 @@
         <p class="text-sm text-gray-500 mb-4">Total belanja per bulan, tahun anggaran {{ $ta ?? now()->year }}.</p>
         @if ($chartKosong)
             <div class="py-16 text-center text-sm text-gray-400">
-                Belum ada pengeluaran yang tercatat pada tahun anggaran {{ $ta ?? now()->year }}.
+                Belum ada pengeluaran yang tercatat di tahun anggaran {{ $ta ?? now()->year }}.
             </div>
         @else
             <canvas id="chartPengeluaran" height="110"></canvas>
@@ -40,7 +40,7 @@
 
         <div id="kal-grid" class="grid grid-cols-7 gap-1 transition-opacity"></div>
 
-        <p id="kal-error" class="hidden mt-3 text-xs text-red-500">Gagal memuat kalender. Coba lagi.</p>
+        <p id="kal-error" class="hidden mt-3 text-xs text-red-500">Kalendernya gagal dimuat. Coba lagi, ya.</p>
 
         <div id="kalender-detail" class="hidden mt-4 pt-4 border-t border-gray-100 space-y-2.5"></div>
     </div>

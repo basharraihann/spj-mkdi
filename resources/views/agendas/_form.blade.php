@@ -175,7 +175,7 @@
                     @endphp
                     <li>
                         <strong>{{ $label }}</strong>
-                        — {{ str_contains($messages[0], 'validation.') ? 'wajib diisi / formatnya belum sesuai' : $messages[0] }}
+                        — {{ str_contains($messages[0], 'validation.') ? 'belum diisi atau formatnya belum pas' : $messages[0] }}
                     </li>
                 @endforeach
             </ul>
@@ -320,7 +320,7 @@
                                 @endif
                             </label>
                         @empty
-                            <p class="px-1 py-3 text-xs text-gray-400">Tidak ada data.</p>
+                            <p class="px-1 py-3 text-xs text-gray-400">Belum ada data nih.</p>
                         @endforelse
                         <div class="peserta-empty-search hidden px-1 py-8 text-center">
                             <p class="text-sm text-gray-400">Hmm, namanya nggak ketemu. Coba kata kunci lain, ya.</p>

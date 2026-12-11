@@ -139,7 +139,7 @@ class IkuController extends Controller
             'nama' => ['required', 'string', 'max:1000'],
             'urutan' => ['nullable', 'integer', 'min:0', 'max:999'],
             'aktif' => ['required', 'boolean'],
-        ], ['kode.unique' => 'Kode SK itu sudah ada di unit ini untuk tahun ini.']);
+        ], ['kode.unique' => 'Kode SK itu sudah dipakai di unit ini tahun ini. Coba kode lain, ya.']);
 
         $sasaran->update($data + ['urutan' => $data['urutan'] ?? $sasaran->urutan ?? 0]);
 
@@ -172,7 +172,7 @@ class IkuController extends Controller
             'nama' => ['required', 'string', 'max:1000'],
             'target' => ['nullable', 'string', 'max:50'],
             'urutan' => ['nullable', 'integer', 'min:0', 'max:999'],
-        ], ['nomor.unique' => 'Nomor IKU itu sudah dipakai di sasaran ini.']);
+        ], ['nomor.unique' => 'Nomor IKU itu sudah dipakai di sasaran ini. Coba nomor lain, ya.']);
 
         Iku::create($data + ['tahun' => $sasaran->tahun, 'urutan' => $data['urutan'] ?? $data['nomor'], 'aktif' => true]);
 
@@ -189,7 +189,7 @@ class IkuController extends Controller
             'target' => ['nullable', 'string', 'max:50'],
             'urutan' => ['nullable', 'integer', 'min:0', 'max:999'],
             'aktif' => ['required', 'boolean'],
-        ], ['nomor.unique' => 'Nomor IKU itu sudah dipakai di sasaran ini.']);
+        ], ['nomor.unique' => 'Nomor IKU itu sudah dipakai di sasaran ini. Coba nomor lain, ya.']);
 
         $iku->update($data + ['urutan' => $data['urutan'] ?? $data['nomor']]);
 
@@ -221,7 +221,7 @@ class IkuController extends Controller
             'unit_id' => ['required', 'integer', 'exists:units,id'],
             'uraian' => ['required', 'string', 'max:1000'],
             'anggaran' => ['nullable', 'string', 'max:30'],
-        ], ['uraian.required' => 'Uraian kegiatan wajib diisi.']);
+        ], ['uraian.required' => 'Uraian kegiatannya diisi dulu, ya.']);
 
         $urutan = (int) KegiatanAnggaran::where('tahun', $data['tahun'])->where('unit_id', $data['unit_id'])->max('urutan') + 1;
 
@@ -245,7 +245,7 @@ class IkuController extends Controller
             'uraian' => ['required', 'string', 'max:1000'],
             'anggaran' => ['nullable', 'string', 'max:30'],
             'aktif' => ['required', 'boolean'],
-        ], ['uraian.required' => 'Uraian kegiatan wajib diisi.']);
+        ], ['uraian.required' => 'Uraian kegiatannya diisi dulu, ya.']);
 
         $kegiatan->update([
             'uraian' => trim($data['uraian']),

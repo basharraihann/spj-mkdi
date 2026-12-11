@@ -21,7 +21,7 @@ class MakSyncService
     {
         $upload ??= AnggaranUpload::where('is_active', true)->latest('id')->first();
         if (!$upload) {
-            throw new RuntimeException('Belum ada upload FA yang aktif.');
+            throw new RuntimeException('Belum ada upload FA yang aktif nih.');
         }
 
         $tgl = $upload->per_tanggal

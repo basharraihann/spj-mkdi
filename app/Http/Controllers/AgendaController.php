@@ -326,7 +326,7 @@ class AgendaController extends Controller
         if (empty($validated['jenis_perdin'])) {
             unset($validated['jenis_perdin']);
         } elseif ($validated['jenis_perdin'] !== 'jakarta' && ($agenda->induk_jakarta_id || $agenda->anakJakarta()->exists())) {
-            return back()->withInput()->withErrors(['jenis_perdin' => 'Agenda ini sedang ada di memo gabungan Jakarta. Lepaskan dulu dari gabungan sebelum diubah jadi luar kota.']);
+            return back()->withInput()->withErrors(['jenis_perdin' => 'Agenda ini lagi ikut memo gabungan Jakarta. Lepas dulu dari gabungan sebelum diubah jadi luar kota, ya.']);
         }
 
         // Tujuan tambahan (lihat store()). $wasMulti dicatat sebelum apa pun diubah.
@@ -354,8 +354,8 @@ class AgendaController extends Controller
         // SAKTI/SP2D, angkanya sudah tercatat di SAKTI, jadi susunan peserta dikunci.
         if ($this->adaMemoTerkunci($agenda) && ($toDetach->isNotEmpty() || $toAttach->isNotEmpty())) {
             return redirect()->route('agendas.show', $agenda)
-                ->with('warning', 'Peserta tidak bisa ditambah atau dikurangi karena memo sudah SAKTI/SP2D. '
-                    . 'Mundurkan status memo dulu jika perlu koreksi.');
+                ->with('warning', 'Peserta belum bisa ditambah atau dikurangi karena memonya sudah SAKTI/SP2D. '
+                    . 'Kalau perlu koreksi, mundurkan dulu status memonya, ya.');
         }
 
         $agenda->update($validated + $ikuAttr);
@@ -472,8 +472,8 @@ class AgendaController extends Controller
         // angkanya sudah tercatat di SAKTI, jadi rincian tidak boleh berubah.
         if ($this->adaMemoTerkunci($agenda)) {
             return redirect()->route('agendas.show', $agenda)
-                ->with('warning', 'Rincian biaya tidak bisa diubah karena memo sudah SAKTI/SP2D. '
-                    . 'Mundurkan status memo dulu jika perlu koreksi.');
+                ->with('warning', 'Rincian biaya belum bisa diubah karena memonya sudah SAKTI/SP2D. '
+                    . 'Kalau perlu koreksi, mundurkan dulu status memonya, ya.');
         }
 
         // Rentang surat tugas (batas tanggal peserta)
@@ -510,7 +510,7 @@ class AgendaController extends Controller
             $s = $request->input("tanggal_selesai.$pid");
             if ($m && $s && $m > $s) {
                 return back()
-                    ->withErrors(['tanggal' => 'Ada peserta yang tanggal mulainya melebihi tanggal selesai.'])
+                    ->withErrors(['tanggal' => 'Ada peserta yang tanggal mulainya lewat dari tanggal selesai. Cek lagi, ya.'])
                     ->withInput();
             }
         }
@@ -587,7 +587,7 @@ class AgendaController extends Controller
                     $namaPeserta = $agenda->pegawai->firstWhere('id', $pegawaiId)?->nama ?? 'peserta';
 
                     return back()
-                        ->withErrors(['tujuan' => "Pilih minimal satu tujuan untuk {$namaPeserta}."])
+                        ->withErrors(['tujuan' => "Pilih minimal satu tujuan buat {$namaPeserta}, ya."])
                         ->withInput();
                 }
             }
@@ -792,7 +792,7 @@ class AgendaController extends Controller
     {
         if (empty($agenda->komponen_biaya)) {
             return redirect()->route('agendas.peserta', $agenda)
-                ->withErrors(['biaya' => 'Isi rincian biaya dulu sebelum memilih anggaran.']);
+                ->withErrors(['biaya' => 'Isi rincian biayanya dulu, baru pilih anggaran, ya.']);
         }
 
         $agenda->load('pegawai');
@@ -1443,7 +1443,7 @@ class AgendaController extends Controller
         }
         if (!$induk->gabunganJakartaTerbuka()) {
             return redirect()->route($ke, $agenda)
-                ->with('warning', 'Memo gabungan sudah ditutup atau dikirim, agenda tidak bisa dilepas.');
+                ->with('warning', 'Memo gabungannya sudah ditutup atau dikirim, jadi agenda ini nggak bisa dilepas lagi.');
         }
 
         // Pulihkan anggaran agenda sebelum digabung (MAK induk tidak ikut terbawa)
@@ -1470,7 +1470,7 @@ class AgendaController extends Controller
             ? redirect()->route('agendas.jakarta.gabungan', $induk)
             : redirect()->route($ke, $agenda);
 
-        return $tujuan->with('success', 'Agenda dilepas dari memo gabungan. Anggaran sebelum digabung sudah dipulihkan, isi nomor memo sendiri di halaman Anggaran.');
+        return $tujuan->with('success', 'Agenda dilepas dari memo gabungan. Anggaran sebelum digabung sudah dipulihkan, tinggal isi nomor memonya sendiri di halaman Anggaran, ya.');
     }
 
     /** Halaman kumpulan memo gabungan Jakarta: ringkasan + semua agenda di dalamnya. */
@@ -1542,14 +1542,14 @@ class AgendaController extends Controller
         // Kalau memang harus dibatalkan, ubah status memo jadi Batal (dengan alasan) dulu.
         if ($this->adaMemoTerkunci($agenda)) {
             return redirect()->route('agendas.show', $agenda)
-                ->with('warning', 'Agenda tidak bisa dihapus karena memo sudah SAKTI/SP2D. '
-                    . 'Ubah status memo menjadi Batal terlebih dahulu jika memang dibatalkan.');
+                ->with('warning', 'Agenda ini belum bisa dihapus karena memonya sudah SAKTI/SP2D. '
+                    . 'Kalau memang batal, ubah dulu status memonya jadi Batal, ya.');
         }
 
         // Induk memo gabungan Jakarta: agenda nyusulnya harus dilepas dulu (memo mereka ada di sini)
         if ($agenda->anakJakarta()->exists()) {
             return redirect()->route('agendas.show', $agenda)
-                ->with('warning', 'Agenda ini induk memo gabungan Jakarta. Lepaskan dulu agenda yang ikut gabung sebelum menghapus.');
+                ->with('warning', 'Agenda ini induk memo gabungan Jakarta. Lepas dulu agenda yang ikut gabung, baru bisa dihapus.');
         }
 
         // Hapus dokumen fisik yang terkait biar tidak jadi file sampah

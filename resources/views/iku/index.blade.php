@@ -172,7 +172,7 @@
                         ])
                     </table>
                 </div>
-                <p class="mt-2 text-xs text-slate-500">Klik <b class="font-semibold">Tambah IKU</b> untuk indikator berikutnya di sasaran yang sama, atau <b class="font-semibold">Tambah sasaran</b> untuk sasaran lain di unit yang sama.</p>
+                <p class="mt-2 text-xs text-slate-500">Klik <b class="font-semibold">Tambah IKU</b> buat nambah indikator di sasaran yang sama, atau <b class="font-semibold">Tambah sasaran</b> buat sasaran lain di unit yang sama.</p>
             </div>
         </div>
 
@@ -198,7 +198,7 @@
                 <div class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-blue-600">
                     <svg class="h-6 w-6" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zm0 6a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1v-2zm1 5a1 1 0 100 2h12a1 1 0 100-2H4z"/></svg>
                 </div>
-                <p class="mt-4 text-sm font-medium text-slate-800">Belum ada sasaran kegiatan untuk tahun {{ $tahun }}.</p>
+                <p class="mt-4 text-sm font-medium text-slate-800">Belum ada sasaran kegiatan buat tahun {{ $tahun }} nih.</p>
                 <p class="mt-1 text-sm text-slate-500">Salin dari tahun lalu atau tambah sasaran baru, mana yang lebih cepat.</p>
                 <form method="POST" action="{{ route('iku.salin') }}" class="mt-5">
                     @csrf

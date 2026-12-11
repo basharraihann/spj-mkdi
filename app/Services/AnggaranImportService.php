@@ -27,12 +27,12 @@ class AnggaranImportService
         $rows = $reader->load($path)->getActiveSheet()->toArray(null, false, false, false);
 
         if (stripos((string) ($rows[0][0] ?? ''), 'KETERSEDIAAN DANA') === false) {
-            throw new RuntimeException('Format file tidak dikenali. Gunakan Laporan Ketersediaan Dana Detail dari SAKTI.');
+            throw new RuntimeException('Format file-nya nggak dikenali. Pakai Laporan Ketersediaan Dana Detail dari SAKTI, ya.');
         }
 
         $items = $this->parseItems($rows);
         if (!$items) {
-            throw new RuntimeException('Tidak ada item anggaran yang ditemukan di file ini.');
+            throw new RuntimeException('Nggak ada item anggaran yang ketemu di file ini.');
         }
 
         return DB::transaction(function () use ($rows, $items, $originalName, $userId) {
@@ -83,11 +83,11 @@ class AnggaranImportService
         $rows = $reader->load($path)->getActiveSheet()->toArray(null, false, false, false);
 
         if (stripos((string) ($rows[0][0] ?? ''), 'KETERSEDIAAN DANA') === false) {
-            throw new RuntimeException('Format file tidak dikenali. Gunakan Laporan Ketersediaan Dana Detail (FA Detail) dari SAKTI.');
+            throw new RuntimeException('Format file-nya nggak dikenali. Pakai Laporan Ketersediaan Dana Detail (FA Detail) dari SAKTI, ya.');
         }
         $items = $this->parseItems($rows);
         if (!$items) {
-            throw new RuntimeException('Tidak ada item anggaran yang ditemukan di file ini.');
+            throw new RuntimeException('Nggak ada item anggaran yang ketemu di file ini.');
         }
 
         return $items;

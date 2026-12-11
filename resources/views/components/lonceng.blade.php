@@ -207,9 +207,9 @@
                     </svg>
                 </span>
                 <p class="mt-2.5 text-[13px] font-semibold text-gray-900"
-                    x-text="tab === 'belum' ? 'Semua sudah dibaca' : 'Belum ada notifikasi'"></p>
+                    x-text="tab === 'belum' ? 'Semua sudah dibaca' : 'Belum ada notifikasi nih'"></p>
                 <p class="mt-0.5 max-w-[15rem] text-xs text-gray-500"
-                    x-text="tab === 'belum' ? 'Tidak ada notifikasi baru.' : 'Permohonan disposisi dan feedback akan muncul di sini.'">
+                    x-text="tab === 'belum' ? 'Udah beres semua, nggak ada notifikasi baru.' : 'Nanti disposisi dan feedback buat kamu muncul di sini.'">
                 </p>
             </div>
         </div>

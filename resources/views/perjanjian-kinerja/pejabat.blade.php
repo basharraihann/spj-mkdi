@@ -134,7 +134,7 @@
                             @empty
                                 <tr>
                                     <td colspan="5" class="!p-10 text-center !text-gray-400">
-                                        {{ $q !== '' ? 'Tidak ada pejabat yang cocok.' : 'Belum ada data pejabat.' }}
+                                        {{ $q !== '' ? 'Pejabatnya nggak ketemu. Coba kata lain, ya.' : 'Belum ada data pejabat nih.' }}
                                     </td>
                                 </tr>
                             @endforelse

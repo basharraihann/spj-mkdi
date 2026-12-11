@@ -205,7 +205,7 @@ class SuratTugasController extends Controller
         if (!empty($data['disposisi_surat_id'])) {
             $boleh = DisposisiSurat::query()->whereKey($data['disposisi_surat_id'])
                 ->when(!$request->user()->isAdmin(), fn($q) => $q->where('unit_id', $request->user()->unit_id))->exists();
-            abort_unless($boleh, 403, 'Surat disposisi bukan milik unit Anda.');
+            abort_unless($boleh, 403, 'Surat disposisi ini punya unit lain, bukan unit kamu.');
         }
 
         return $data;

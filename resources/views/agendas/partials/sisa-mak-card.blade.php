@@ -106,7 +106,7 @@ Sumber data: atribut data-* pada <select id="mak-select"> (pagu, realisasi,
                 if (!adaData) {
                     el('sisa-mak-empty').textContent = (opt && opt.value === '__manual__')
                         ? 'MAK diisi manual, data pagu dan sisa anggaran tidak tersedia.'
-                        : 'Pilih MAK dari daftar untuk melihat pagu dan sisa anggaran.';
+                        : 'Pilih MAK dulu dari daftar, nanti pagu dan sisanya muncul di sini.';
                     return;
                 }
 

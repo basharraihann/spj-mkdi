@@ -212,7 +212,7 @@ class AnggaranPemetaanExcel
             }
         }
         if (!$peta) {
-            throw new RuntimeException('Judul kolom tidak ditemukan. Pakai template dari tombol "Unduh template" dan jangan ubah baris judulnya.');
+            throw new RuntimeException('Judul kolomnya nggak ketemu. Pakai template dari tombol "Unduh template" dan jangan ubah baris judulnya, ya.');
         }
 
         $ambil = fn(array $row, string $k) => isset($peta[$k]) ? trim((string) ($row[$peta[$k]] ?? '')) : '';
@@ -261,10 +261,10 @@ class AnggaranPemetaanExcel
         }
 
         if ($galat) {
-            throw new RuntimeException("File belum diterapkan, ada kesalahan:\n" . implode("\n", array_slice($galat, 0, 8)) . (count($galat) > 8 ? "\n… dan " . (count($galat) - 8) . ' lainnya.' : ''));
+            throw new RuntimeException("File belum diterapkan, masih ada yang salah nih:\n" . implode("\n", array_slice($galat, 0, 8)) . (count($galat) > 8 ? "\n… dan " . (count($galat) - 8) . ' lainnya.' : ''));
         }
         if (!$baris) {
-            throw new RuntimeException('Tidak ada baris pemetaan yang terisi di file ini (kolom RO dan Unit Kerja wajib diisi).');
+            throw new RuntimeException('Belum ada baris pemetaan yang terisi di file ini (kolom RO dan Unit Kerja harus diisi, ya).');
         }
 
         return DB::transaction(function () use ($baris, $hapusTakTerpakai, $dilewati) {

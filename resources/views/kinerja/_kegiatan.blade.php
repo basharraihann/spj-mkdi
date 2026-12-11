@@ -181,7 +181,7 @@
         @empty
             <div
                 class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-12 text-center text-sm text-slate-600">
-                Belum ada kegiatan pada tahun {{ $tahun }}.
+                Belum ada kegiatan di tahun {{ $tahun }} nih.
             </div>
         @endforelse
 

@@ -165,7 +165,7 @@
         </div>
 
         <p id="ang-empty" class="card hidden py-16 text-center text-slate-400 text-sm">
-            Belum ada data anggaran. @if ($canUpload) Silakan upload file dari SAKTI. @endif
+            Belum ada data anggaran nih. @if ($canUpload) Upload file dari SAKTI dulu, yuk. @endif
         </p>
 
         <div id="ang-body" class="hidden space-y-6">
@@ -298,7 +298,7 @@
                         <div class="flex items-center gap-3">
                             <div>
                                 <p class="{{ $chJudul }}">Jenis Belanja</p>
-                                <p class="{{ $chSub }}">Porsi pagu dan penyerapan per jenis belanja (dari kode akun). Klik untuk menyaring tabel.</p>
+                                <p class="{{ $chSub }}">Porsi pagu dan penyerapan per jenis belanja (dari kode akun). Klik buat nyaring tabel.</p>
                             </div>
                         </div>
                     </div>
@@ -1338,7 +1338,7 @@
                                         const a = A(units[it[0].dataIndex]);
                                         return ['Outstanding: Rp ' + rp(a.out), 'Sisa efektif: Rp ' + rp(a.pagu - a.sd - a.out)];
                                     },
-                                    footer: (it) => isOnly(units[it[0].dataIndex]) ? 'Klik untuk kembali ke semua unit' : 'Klik untuk fokus ke unit ini',
+                                    footer: (it) => isOnly(units[it[0].dataIndex]) ? 'Klik buat balik ke semua unit' : 'Klik buat fokus ke unit ini',
                                 },
                             },
                             dimBars: { dim: (i) => U.units.size > 0 && !isSel(units[i]) },
@@ -1401,7 +1401,7 @@
                             <span class="w-12 shrink-0 text-right text-[10px] font-semibold tabular-nums text-slate-600">${pct2(pp)}</span>
                         </span>
                     </button></li>`;
-                }).join('') : '<li class="py-8 text-center text-xs text-slate-400">Tidak ada data</li>';
+                }).join('') : '<li class="py-8 text-center text-xs text-slate-400">Belum ada data nih</li>';
                 $('ch-jenis-list').onclick = (e) => {
                     const b = e.target.closest('[data-jenis]');
                     if (b) pickJenis(jl[+b.dataset.jenis]);
@@ -1692,7 +1692,7 @@
                        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-yellow-200 inline-block"></span>Cocok</span>
                        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-slate-300 inline-block"></span>Induk (jalur ke atas)</span>
                        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-white border border-slate-300 inline-block"></span>Turunan (semua di bawahnya)</span>`
-                    : `<span>Klik baris untuk melihat induk &amp; turunannya. Klik panah untuk membuka atau menutup cabang.</span>`;
+                    : `<span>Klik baris buat lihat induk &amp; turunannya. Klik panah buat buka atau tutup cabang.</span>`;
 
                 // 5) halaman
                 const totalRows = rows.length;
@@ -1949,7 +1949,7 @@
                 .then((r) => r.json())
                 .then((d) => {
                     if (!d.upload) {
-                        $('ang-meta').textContent = 'Belum ada data realisasi untuk tahun anggaran ' + (d.tahun || '') + '.';
+                        $('ang-meta').textContent = 'Belum ada data realisasi buat tahun anggaran ' + (d.tahun || '') + ' nih.';
                         $('ang-empty').classList.remove('hidden');
                         return;
                     }
@@ -1979,7 +1979,7 @@
                     fillUnitSel();
                     render();
                 })
-                .catch(() => { $('ang-meta').textContent = 'Gagal memuat data.'; });
+                .catch(() => { $('ang-meta').textContent = 'Datanya gagal dimuat. Coba muat ulang halaman, ya.'; });
         })();
     </script>
 </x-app-layout>

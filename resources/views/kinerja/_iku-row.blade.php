@@ -75,7 +75,7 @@
                 @if ($adaChart)
                     <canvas data-iku-chart="{{ $kunci }}" data-seri='@json($seri)' aria-label="Grafik serapan per bulan {{ $kode }}" role="img"></canvas>
                 @else
-                    <div class="grid h-full place-items-center rounded-lg border border-dashed border-slate-200 text-sm text-slate-400">Belum ada memo untuk IKU ini.</div>
+                    <div class="grid h-full place-items-center rounded-lg border border-dashed border-slate-200 text-sm text-slate-400">Belum ada memo buat IKU ini.</div>
                 @endif
             </div>
             <p class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 pb-3 pt-2 text-[11px] text-slate-600">
@@ -111,7 +111,7 @@
             @else
                 <p class="flex items-center gap-2 px-4 py-4 text-xs text-slate-500">
                     <svg class="h-4 w-4 shrink-0 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    {{ $jumlahMemo ? 'Semua memo sudah SP2D.' : 'Belum ada memo untuk IKU ini.' }}
+                    {{ $jumlahMemo ? 'Mantap, semua memo sudah SP2D.' : 'Belum ada memo buat IKU ini.' }}
                 </p>
             @endif
         </section>
@@ -136,7 +136,7 @@
                 @endforeach
             </div>
         @else
-            <p class="px-4 py-4 text-xs text-slate-400">Belum ada kegiatan pada tahun {{ $tahun }}.</p>
+            <p class="px-4 py-4 text-xs text-slate-400">Belum ada kegiatan di tahun {{ $tahun }}.</p>
         @endif
     </section>
 </div>

@@ -534,7 +534,7 @@
 
                                                                                                 @if ($tahap === 'otp_ppk')
                                                                                                     <x-aksi-button varian="biru" :url="route('memo.selesai-otp', $m['id'])"
-                                                                                                        konfirmasi="OTP PPK selesai? Setelah ini memo tidak bisa dikembalikan lagi.">
+                                                                                                        konfirmasi="OTP PPK sudah beres? Habis ini memonya nggak bisa dikembalikan lagi, ya.">
                                                                                                         Selesai OTP
                                                                                                     </x-aksi-button>
                                                                                                 @endif
@@ -856,7 +856,7 @@
     }).catch(function () {
         if (dlgBerkas && dlgBerkas.open) dlgBerkas.close();
         batalBerkas();
-        window.tampilToast('Gagal menyimpan posisi berkas fisik.', 'error');
+        window.tampilToast('Waduh, posisi berkas fisiknya gagal disimpan. Coba lagi, ya.', 'error');
     });
             }
 
@@ -932,7 +932,7 @@
 
                 $('f-info').textContent = !aktif
                     ? total + ' memo'
-                    : (cocok === 0 ? 'Tidak ada memo yang cocok dengan filter.' : 'Menampilkan ' + cocok + ' dari ' + total + ' memo.');
+                    : (cocok === 0 ? 'Nggak ada memo yang cocok sama filternya.' : 'Menampilkan ' + cocok + ' dari ' + total + ' memo.');
                 simpan(K.filter, v);
             }
 

@@ -12,7 +12,7 @@
                 'nilai' => fn($r) => 'Rp ' . $rp($r['sisa_efektif']),
                 'sub' => fn($r) => 'Sisa Rp ' . $rp($r['sisa']) . ' · Outstanding Rp ' . $rp($r['outstanding']),
                 'warna' => 'text-red-600',
-                'kosong' => 'Tidak ada RO dengan sisa efektif negatif.',
+                'kosong' => 'Aman, nggak ada RO yang sisa efektifnya minus.',
             ],
             [
                 'judul' => 'Paling tertinggal dari target',
@@ -40,7 +40,7 @@
     <div class="space-y-3">
         <div>
             <h4 class="font-semibold text-gray-800">Perlu Perhatian</h4>
-            <p class="text-sm text-gray-400">Tingkat RO (rincian output) di unit Anda.</p>
+            <p class="text-sm text-gray-400">Tingkat RO (rincian output) di unit kamu.</p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">

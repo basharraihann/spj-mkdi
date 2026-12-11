@@ -155,7 +155,7 @@
                                         @endforeach
                                     </div>
                                     <div class="db-kosong" id="db-kosong" style="display:none">
-                                        Tidak ada kegiatan untuk tampilan ini.
+                                        Belum ada kegiatan di tampilan ini.
                                         @if ($jumlahFilter)
                                             Coba reset filter.
                                         @else
