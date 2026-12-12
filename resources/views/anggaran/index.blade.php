@@ -153,7 +153,7 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
-                    <x-tombol-aksi jenis="unduh" ukuran="md" id="btn-export" :href="route('anggaran.export')" class="flex-1">Export Excel</x-tombol-aksi>
+                    <x-tombol-aksi jenis="unduh" ukuran="md" id="btn-export" data-unduh :href="route('anggaran.export')" class="flex-1">Export Excel</x-tombol-aksi>
                     @if ($canUpload)
                         <a href="{{ route('anggaran.upload') }}"
                             class="inline-flex h-9 flex-1 items-center justify-center whitespace-nowrap rounded-md border border-blue-700 bg-blue-700 px-4 text-sm font-medium text-white no-underline transition-colors hover:border-blue-800 hover:bg-blue-800">

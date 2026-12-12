@@ -204,7 +204,7 @@
 
                 <div class="grid gap-4 lg:grid-cols-[auto_1fr]">
                     <div class="space-y-3 lg:w-72">
-                        <a href="{{ route('anggaran.pemetaan.template') }}" class="{{ $btnLite }} !px-4 !py-2.5 !text-sm gap-2 shadow-sm w-full">
+                        <a href="{{ route('anggaran.pemetaan.template') }}" data-unduh class="{{ $btnLite }} !px-4 !py-2.5 !text-sm gap-2 shadow-sm w-full">
                             <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
                             Unduh template (.xlsx)
                         </a>

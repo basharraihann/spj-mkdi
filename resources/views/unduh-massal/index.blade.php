@@ -147,9 +147,9 @@
                             </svg>
                             Tanda Terima Berkas ({{ $jumlahTandaTerima }})
                         </a>
-                        <a href="{{ route('unduh.tanda-terima', array_merge(request()->except('page'), ['format' => 'xlsx'])) }}" class="{{ $btn }} !px-3 {{ $jumlahTandaTerima ? '' : 'pointer-events-none opacity-50' }}" title="Unduh Tanda Terima Berkas versi Excel">xlsx</a>
+                        <a data-unduh href="{{ route('unduh.tanda-terima', array_merge(request()->except('page'), ['format' => 'xlsx'])) }}" class="{{ $btn }} !px-3 {{ $jumlahTandaTerima ? '' : 'pointer-events-none opacity-50' }}" title="Unduh Tanda Terima Berkas versi Excel">xlsx</a>
                     </div>
-                    <a href="{{ route('unduh.excel', request()->query()) }}" class="{{ $btn }} max-sm:w-full">
+                    <a data-unduh href="{{ route('unduh.excel', request()->query()) }}" class="{{ $btn }} max-sm:w-full">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round"
                                 d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -160,7 +160,7 @@
             </form>
 
             {{-- Daftar memo --}}
-            <form method="POST" action="{{ route('unduh.zip') }}" x-ref="form" x-data="{
+            <form method="POST" action="{{ route('unduh.zip') }}" data-unduh x-ref="form" x-data="{
                     dipilih: [],
                     maks: {{ $maks }},
                     semua: @js($semuaKeys),
@@ -169,7 +169,7 @@
                         else { this.dipilih = this.dipilih.filter(k => !keys.includes(k)) }
                     },
                     penuh(keys) { return keys.length > 0 && keys.every(k => this.dipilih.includes(k)) },
-                    unduhSatu(keys) { this.dipilih = keys.slice(0, this.maks); this.$nextTick(() => this.$refs.form.submit()) },
+                    unduhSatu(keys, tombol) { this.dipilih = keys.slice(0, this.maks); this.$nextTick(() => { this.$refs.form._pemicu = tombol; this.$refs.form.requestSubmit() }) },
                     semuaTerpilih() { return this.semua.length > 0 && this.dipilih.length === Math.min(this.semua.length, this.maks) },
                     toggleSemua(on) { this.dipilih = on ? this.semua.slice(0, this.maks) : [] }
                 }" class="space-y-3">
@@ -268,7 +268,7 @@
                                 </dl>
 
                                 <div class="mt-3 grid grid-cols-2 gap-2 sm:mt-4 sm:flex sm:flex-wrap">
-                                    <button type="button" @click="unduhSatu(@js($keys))"
+                                    <button type="button" @click="unduhSatu(@js($keys), $el)"
                                         class="{{ $btnPrimary }} !h-8 !px-3 !text-xs">
                                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                                             stroke-width="2">

@@ -28,12 +28,30 @@ Service worker hanya jalan di HTTPS (atau localhost). --}}
         });
 
         // 3) Penanda offline
+        //    Offline: notif tetap tampil. Begitu online lagi: berubah hijau "Koneksi kembali", lalu hilang sendiri.
         var banner = document.getElementById('spj-offline');
         if (banner) {
-            var sync = function () { banner.classList.toggle('is-on', !navigator.onLine); };
-            window.addEventListener('online', sync);
-            window.addEventListener('offline', sync);
-            sync();
+            var judul = banner.querySelector('[data-judul]'), sub = banner.querySelector('[data-sub]');
+            var pernahOffline = false, timerBanner = null;
+            var offline = function () {
+                clearTimeout(timerBanner);
+                pernahOffline = true;
+                banner.classList.remove('is-online');
+                judul.textContent = 'Kamu lagi offline';
+                sub.textContent = 'Perubahan belum bisa disimpan sampai koneksi balik.';
+                banner.classList.add('is-on');
+            };
+            var online = function () {
+                if (!pernahOffline) return;
+                banner.classList.add('is-online');
+                judul.textContent = 'Koneksi kembali';
+                sub.textContent = 'Sip, kamu sudah online lagi.';
+                clearTimeout(timerBanner);
+                timerBanner = setTimeout(function () { banner.classList.remove('is-on'); }, 3000);
+            };
+            window.addEventListener('online', online);
+            window.addEventListener('offline', offline);
+            if (!navigator.onLine) offline();
         }
 
         // 4) Tampilan HP tidak bisa di-zoom (pinch / double-tap) supaya layout tetap rapi.

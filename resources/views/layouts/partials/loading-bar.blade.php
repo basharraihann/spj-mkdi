@@ -24,7 +24,7 @@
             }, 350);
         }
 
-        function mulai() {
+        function mulai(tanpaBatas) {
             clearTimeout(timer); clearTimeout(aman);
             bar.classList.remove('is-selesai');
             bar.classList.add('is-jalan');
@@ -39,8 +39,11 @@
                 bar.style.transform = 'scaleX(.9)';
             }, 250);
             // Jaga-jaga (mis. unduhan file): halaman tidak berganti, tutup sendiri
-            aman = setTimeout(selesai, 8000);
+            if (!tanpaBatas) aman = setTimeout(selesai, 8000);
         }
+
+        // Dipakai public/js/unduh-loading.js: garis tetap jalan sampai file unduhan benar-benar datang
+        window.spjLoading = { mulai: function () { mulai(true); }, selesai: selesai };
 
         document.addEventListener('click', function (e) {
             if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

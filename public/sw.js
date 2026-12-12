@@ -5,7 +5,7 @@
  * - Request non-GET (simpan form, ambil nomor memo) : tidak disentuh sama sekali.
  * - Web Push: tampilkan notifikasi dari server, klik membuka halaman tujuan.
  */
-const VERSION = 'spj-v13';
+const VERSION = 'spj-v14'; // naikkan tiap offline.html/aset precache berubah
 const STATIC_CACHE = VERSION + '-static';
 const BASE = new URL('./', self.location).pathname; // ikut subfolder kalau app tidak di root
 const OFFLINE_URL = BASE + 'offline.html';

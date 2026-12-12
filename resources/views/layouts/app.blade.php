@@ -35,7 +35,16 @@
     :class="{ 'spj-lock': sidebarOpen }" @keydown.escape.window="sidebarOpen = false">
 
     {{-- Penanda offline (PWA) --}}
-    <div id="spj-offline" class="spj-offline" role="status" aria-live="polite"><i></i> Kamu lagi offline nih</div>
+    <div id="spj-offline" class="spj-offline" role="status" aria-live="polite">
+        <span class="spj-offline-ikon" aria-hidden="true">
+            <svg class="ikon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l22 22M16.72 11.06A10.94 10.94 0 0119 12.55M5 12.55a10.94 10.94 0 015.17-2.39M10.71 5.05A16 16 0 0122.58 9M1.42 9a15.91 15.91 0 014.7-2.88M8.53 16.11a6 6 0 016.95 0M12 20h.01"/></svg>
+            <svg class="ikon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0114 0M8.5 16.1a6 6 0 017 0M12 20h.01M1.4 9a16 16 0 0121.2 0"/></svg>
+        </span>
+        <span class="spj-offline-teks">
+            <b data-judul>Kamu lagi offline</b>
+            <small data-sub>Perubahan belum bisa disimpan sampai koneksi balik.</small>
+        </span>
+    </div>
 
     <div class="min-h-screen bg-gray-100 flex">
 
@@ -603,6 +612,7 @@
             <script src="{{ asset('js/gerak.js') }}?v={{ filemtime(public_path('js/gerak.js')) }}"></script>
             {{-- Pindah tab (Disposisi, Kinerja) tanpa memuat ulang halaman: tautan di dalam [data-tab-swap] --}}
             <script src="{{ asset('js/tab-tanpa-reload.js') }}?v={{ filemtime(public_path('js/tab-tanpa-reload.js')) }}"></script>
+            <script src="{{ asset('js/unduh-loading.js') }}?v={{ filemtime(public_path('js/unduh-loading.js')) }}"></script>
             <script src="{{ asset('js/push.js') }}?v={{ filemtime(public_path('js/push.js')) }}" defer></script>
 </body>
 
