@@ -278,6 +278,22 @@ body.spj-body .bg-gray-100.min-h-screen {
 }
 
 /* ---------- Tombol menu HP (kanan atas) ---------- */
+.spj-topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.spj-topbar-left .spj-burger { margin-left: -8px; }
+.spj-profil-top {
+    display: inline-flex;
+    border-radius: 9999px;
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+.spj-profil-top:active { transform: scale(.94); }
+.spj-profil-top:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+@media (min-width: 1024px) { .spj-profil-top { display: none; } }
+
 .spj-burger {
     position: relative;
     width: 40px;

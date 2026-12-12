@@ -4,10 +4,10 @@ Kelas sb-aside tetap dipakai oleh public/css/spj-ui.css (ruang aman notch).
 Ikon: Heroicons v2 outline (stroke 1.6).
 --}}
 <aside x-cloak :class="[
-        sidebarOpen ? 'translate-x-0 shadow-[-12px_0_40px_-16px_rgba(15,23,42,.35)]' : 'translate-x-full lg:translate-x-0',
+        sidebarOpen ? 'translate-x-0 shadow-[12px_0_40px_-16px_rgba(15,23,42,.35)]' : '-translate-x-full lg:translate-x-0',
         sidebarCollapsed ? 'lg:w-20' : 'lg:w-60'
     ]"
-    class="sb-aside fixed inset-y-0 right-0 z-40 flex w-[min(18rem,86vw)] flex-col rounded-l-2xl border-l lg:left-0 lg:right-auto lg:rounded-none lg:border-l-0 lg:border-r border-slate-200/80 bg-gradient-to-b from-white via-white to-slate-50 lg:shadow-[4px_0_24px_-12px_rgba(15,23,42,.12)] transition-[transform,width] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] lg:duration-300 will-change-[transform,width]">
+    class="sb-aside fixed inset-y-0 left-0 z-40 flex w-[min(18rem,86vw)] flex-col rounded-r-2xl border-r lg:rounded-none border-slate-200/80 bg-gradient-to-b from-white via-white to-slate-50 lg:shadow-[4px_0_24px_-12px_rgba(15,23,42,.12)] transition-[transform,width] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] lg:duration-300 will-change-[transform,width]">
 
     <!-- Desktop collapse toggle: sibling langsung dari aside, tidak kena overflow-hidden -->
     <button @click="sidebarCollapsed = !sidebarCollapsed" aria-label="Lipat / buka sidebar"

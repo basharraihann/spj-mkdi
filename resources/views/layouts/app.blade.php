@@ -50,9 +50,16 @@
         <div x-cloak class="flex-1 flex flex-col min-w-0 transition-[margin] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
             :class="sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-60'">
 
-            <!-- Top bar: logo + (pasang aplikasi) + lonceng notifikasi. Profil ada di sidebar. -->
+            <!-- Top bar: (HP: tombol menu di paling kiri) + logo, kanan: pasang aplikasi + lonceng (+ profil di HP). -->
             <div class="spj-topbar">
-                <x-application-logo class="spj-logo" />
+                <div class="spj-topbar-left">
+                    {{-- Tombol menu (HP/tablet): garis tiga berubah jadi silang --}}
+                    <button type="button" class="spj-burger lg:hidden" @click="sidebarOpen = !sidebarOpen"
+                        :class="{ 'is-open': sidebarOpen }" :aria-expanded="sidebarOpen.toString()" aria-label="Buka menu">
+                        <span></span><span></span><span></span>
+                    </button>
+                    <x-application-logo class="spj-logo" />
+                </div>
 
                 <div class="spj-topbar-right">
                     <button type="button" class="spj-install" data-install hidden>
@@ -66,12 +73,13 @@
 
                     <x-lonceng />
 
-                    {{-- Tombol menu (HP/tablet): garis tiga berubah jadi silang --}}
-                    <button type="button" class="spj-burger lg:hidden" @click="sidebarOpen = !sidebarOpen"
-                        :class="{ 'is-open': sidebarOpen }" :aria-expanded="sidebarOpen.toString()" aria-label="Buka menu">
-                        <span></span><span></span><span></span>
-                    </button>
-                    {{-- Profil (avatar + nama, Profile, Log Out) sekarang ada di sidebar, jadi tidak ditampilkan lagi di sini. --}}
+                    {{-- Profil user (HP/tablet). Di desktop profil ada di sidebar. --}}
+                    @auth
+                        <a href="{{ route('profile.edit') }}" class="spj-profil-top lg:hidden"
+                            title="{{ Auth::user()->name }}" aria-label="Profil: {{ Auth::user()->name }}">
+                            <x-avatar :user="Auth::user()" class="h-9 w-9 text-xs ring-2 ring-white shadow-sm" />
+                        </a>
+                    @endauth
                 </div>
             </div>
 
