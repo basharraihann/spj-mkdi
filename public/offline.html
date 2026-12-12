@@ -3,142 +3,101 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2563eb">
+<meta name="theme-color" content="#ffffff">
 <title>Koneksi terputus | SPJ</title>
 <style>
   :root{
     color-scheme:light dark;
-    --bg:#f1f5f9;--bg2:#ffffff;--fg:#0f172a;--mut:#64748b;--line:#e2e8f0;--card:#ffffff;--soft:#f8fafc;
-    --ic:#334155;--btn:#2563eb;--btn2:#1d4ed8;--btnfg:#fff;--acc:#2563eb;
-    /* Tone: biru (utama) + oranye (penanda status) */
-    --biru:#2563eb;--biru-soft:#eff6ff;--biru-line:#bfdbfe;
+    --bg:#ffffff;--fg:#0f172a;--mut:#64748b;--line:#e2e8f0;--card:#ffffff;
+    /* Tone: biru (utama) + oranye (aksen status) */
+    --biru:#2563eb;--biru-tua:#1d4ed8;--biru-soft:#eff6ff;--biru-line:#dbeafe;
     --oren:#f97316;--oren-tua:#c2410c;--oren-soft:#fff7ed;--oren-line:#fed7aa;
+    --glow-biru:rgba(96,165,250,.22);--glow-oren:rgba(251,146,60,.14);
   }
   @media (prefers-color-scheme:dark){
-    :root{--bg:#0b1120;--bg2:#111827;--fg:#e2e8f0;--mut:#94a3b8;--line:#1f2937;--card:#0f172a;--soft:#111a2b;--ic:#cbd5e1;--btn:#3b82f6;--btn2:#2563eb;--btnfg:#fff;--acc:#60a5fa;
-      --biru:#60a5fa;--biru-soft:rgba(59,130,246,.12);--biru-line:rgba(96,165,250,.3);
-      --oren:#fb923c;--oren-tua:#fdba74;--oren-soft:rgba(249,115,22,.12);--oren-line:rgba(251,146,60,.3)}
+    :root{--bg:#0b1120;--fg:#e2e8f0;--mut:#94a3b8;--line:#1e293b;--card:#0f172a;
+      --biru:#3b82f6;--biru-tua:#2563eb;--biru-soft:rgba(59,130,246,.14);--biru-line:rgba(96,165,250,.25);
+      --oren:#fb923c;--oren-tua:#fdba74;--oren-soft:rgba(249,115,22,.12);--oren-line:rgba(251,146,60,.3);
+      --glow-biru:rgba(59,130,246,.16);--glow-oren:rgba(249,115,22,.08)}
   }
   *{box-sizing:border-box}
   body{
     margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    padding:calc(24px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));
+    padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
     color:var(--fg);font-family:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;
-    background:radial-gradient(900px 520px at 50% 0%,var(--bg2),transparent 70%),var(--bg);
+    background:var(--bg);
+    position:relative;overflow-x:hidden;
   }
-  .brand{height:36px;width:auto;margin:0 auto 22px;display:block}
+
+  .brand{position:relative;height:38px;width:auto;margin:0 auto 22px;display:block}
   @media (prefers-color-scheme:dark){.brand{filter:grayscale(1) brightness(1.8)}}
 
   main{
-    width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;
-    box-shadow:0 1px 2px rgba(15,23,42,.04),0 24px 48px -24px rgba(15,23,42,.22);
-    animation:masuk .5s cubic-bezier(.32,.72,0,1) both;position:relative;
+    position:relative;width:100%;max-width:400px;text-align:center;background:var(--card);
+    border:1px solid var(--line);border-radius:22px;padding:34px 28px 24px;overflow:hidden;
+    box-shadow:0 1px 2px rgba(15,23,42,.04),0 24px 48px -24px rgba(30,64,175,.25);
+    animation:masuk .5s cubic-bezier(.32,.72,0,1) both;
   }
-  /* Garis aksen tipis biru -> oranye di tepi atas kartu */
-  main::before{content:'';position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--biru) 0%,var(--biru) 55%,var(--oren) 100%)}
-  .atas{padding:32px 28px 22px;text-align:center}
+  /* Garis aksen: biru, ujungnya oranye */
+  main::before{content:'';position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--biru) 0%,var(--biru) 60%,var(--oren) 100%)}
 
-  /* Ikon: lingkaran tipis + dua gelombang halus */
-  .ic{position:relative;width:76px;height:76px;margin:0 auto 20px;display:grid;place-items:center;border-radius:50%;
-    background:var(--biru-soft);border:1px solid var(--biru-line);color:var(--biru)}
-  .ic::before,.ic::after{content:'';position:absolute;inset:-1px;border-radius:50%;border:1px solid var(--biru-line);animation:gelombang 3s ease-out infinite}
+  /* Ikon biru dengan gelombang halus */
+  .ic{position:relative;width:80px;height:80px;margin:2px auto 18px;display:grid;place-items:center}
+  .ic::before,.ic::after{content:'';position:absolute;inset:0;border-radius:50%;border:1px solid var(--biru-line);animation:gelombang 3s ease-out infinite}
   .ic::after{animation-delay:1.5s}
+  .ic span{position:relative;width:60px;height:60px;border-radius:18px;display:grid;place-items:center;color:#fff;
+    background:var(--biru);box-shadow:0 10px 22px -10px rgba(37,99,235,.65)}
 
-  .chip{display:inline-flex;align-items:center;gap:7px;margin-bottom:12px;padding:4px 11px;border-radius:999px;
-    border:1px solid var(--oren-line);background:var(--oren-soft);font-size:.72rem;font-weight:600;color:var(--oren-tua)}
+  .chip{display:inline-flex;align-items:center;gap:7px;margin-bottom:12px;padding:4px 12px;border-radius:999px;
+    font-size:.72rem;font-weight:600;color:var(--oren-tua);background:var(--oren-soft);border:1px solid var(--oren-line)}
   .chip i{width:6px;height:6px;border-radius:50%;background:var(--oren);animation:kedip 1.6s ease-in-out infinite}
-  .chip.ok{color:#047857;border-color:rgba(16,185,129,.3);background:rgba(16,185,129,.08)}
+  .chip.ok{color:#047857;background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.3)}
   .chip.ok i{background:#10b981;animation:none}
 
-  h1{font-size:1.3rem;font-weight:800;letter-spacing:-.015em;margin:0 0 8px}
-  .lead{margin:0 auto;max-width:320px;color:var(--mut);font-size:.9rem;line-height:1.6}
+  h1{font-size:1.3rem;line-height:1.3;margin:0 0 8px;font-weight:800;letter-spacing:-.015em}
+  .lead{margin:0 auto 22px;max-width:310px;color:var(--mut);font-size:.9rem;line-height:1.6}
 
-  /* Penjelasan: apa yang terjadi dengan data */
-  ul{list-style:none;margin:0;padding:6px 28px;border-top:1px solid var(--line);background:var(--soft)}
-  li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;text-align:left}
-  li+li{border-top:1px dashed var(--line)}
-  li .b{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--card);border:1px solid var(--biru-line);color:var(--biru)}
-  li .b.oren{border-color:var(--oren-line);color:var(--oren);background:var(--oren-soft)}
-  li b{display:block;font-size:.84rem;font-weight:700;margin-bottom:1px}
-  li span{display:block;font-size:.8rem;line-height:1.5;color:var(--mut)}
-
-  .bawah{padding:18px 28px 24px;border-top:1px solid var(--line)}
   button{
-    font:inherit;font-size:.88rem;font-weight:600;width:100%;padding:12px 20px;border:0;border-radius:12px;cursor:pointer;
-    background:linear-gradient(180deg,var(--btn),var(--btn2));color:var(--btnfg);display:inline-flex;align-items:center;justify-content:center;gap:8px;
-    box-shadow:0 10px 20px -10px rgba(37,99,235,.7);transition:opacity .15s ease,transform .15s ease;
+    font:inherit;font-size:.9rem;font-weight:700;width:100%;padding:12px 20px;border:0;border-radius:12px;cursor:pointer;color:#fff;
+    background:var(--biru);display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    box-shadow:0 10px 20px -12px rgba(37,99,235,.75);transition:background-color .15s ease,transform .15s ease;
   }
-  button:hover{opacity:.9}
+  button:hover{background:var(--biru-tua)}
   button:active{transform:scale(.985)}
-  button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
-  button[disabled]{cursor:progress;opacity:.7}
+  button:focus-visible{outline:3px solid var(--biru-line);outline-offset:2px}
+  button[disabled]{cursor:progress;opacity:.8}
   button.putar svg{animation:putar .8s linear infinite}
-  .ket{margin:10px 0 0;text-align:center;font-size:.74rem;color:var(--mut)}
 
-  footer{margin-top:22px;font-size:.72rem;color:var(--mut)}
+  .kecil{margin:14px 0 0;font-size:.75rem;color:var(--mut)}
+  footer{position:relative;margin-top:22px;font-size:.72rem;color:var(--mut)}
 
   @keyframes masuk{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:none}}
-  @keyframes gelombang{0%{transform:scale(1);opacity:1}100%{transform:scale(1.55);opacity:0}}
-  @keyframes kedip{0%,100%{opacity:1}50%{opacity:.25}}
+  @keyframes gelombang{0%{transform:scale(.8);opacity:1}100%{transform:scale(1.35);opacity:0}}
+  @keyframes kedip{0%,100%{opacity:1}50%{opacity:.3}}
   @keyframes putar{to{transform:rotate(360deg)}}
   @media (prefers-reduced-motion:reduce){*{animation:none!important}}
-  @media (max-height:800px){
-    body{padding-top:16px;padding-bottom:16px}
-    .brand{height:30px;margin-bottom:12px}
-    .atas{padding:20px 24px 14px}
-    .ic{width:58px;height:58px;margin-bottom:12px}.ic svg{width:24px;height:24px}
-    .chip{margin-bottom:8px}
-    h1{font-size:1.18rem;margin-bottom:4px}
-    .lead{font-size:.85rem;line-height:1.5}
-    li{padding:8px 0}
-    .bawah{padding:12px 24px 14px}
-    .ket{margin-top:6px}
-    footer{margin-top:12px}
-  }
-  @media (max-width:420px){
-    body{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:calc(14px + env(safe-area-inset-bottom))}
-    .brand{height:30px;margin-bottom:12px}
-    .atas{padding:20px 20px 14px}.ic{width:58px;height:58px;margin-bottom:12px}
-    ul,.bawah{padding-left:18px;padding-right:18px}
-    li{padding:9px 0}li span{font-size:.78rem}
-    footer{margin-top:12px}
-  }
+  @media (max-width:420px){main{padding:28px 20px 20px}.brand{height:32px;margin-bottom:16px}}
 </style>
 </head>
 <body>
 <img class="brand" src="/images/logoheader.png" alt="Kementerian Koordinator Bidang Pangan" onerror="this.remove()">
 
 <main>
-  <div class="atas">
-    <div class="ic" aria-hidden="true">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l22 22M16.72 11.06A10.94 10.94 0 0119 12.55M5 12.55a10.94 10.94 0 015.17-2.39M10.71 5.05A16 16 0 0122.58 9M1.42 9a15.91 15.91 0 014.7-2.88M8.53 16.11a6 6 0 016.95 0M12 20h.01"/></svg>
-    </div>
-    <div class="chip" id="status" role="status" aria-live="polite"><i></i><span>Menunggu koneksi…</span></div>
-    <h1>Yah, koneksinya putus</h1>
-    <p class="lead">Cek Wi-Fi atau data seluler kamu, ya.</p>
+  <div class="ic" aria-hidden="true">
+    <span>
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l22 22M16.72 11.06A10.94 10.94 0 0119 12.55M5 12.55a10.94 10.94 0 015.17-2.39M10.71 5.05A16 16 0 0122.58 9M1.42 9a15.91 15.91 0 014.7-2.88M8.53 16.11a6 6 0 016.95 0M12 20h.01"/></svg>
+    </span>
   </div>
 
-  <ul>
-    <li>
-      <span class="b" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></span>
-      <div><b>Data kamu aman</b><span>Yang sudah tersimpan nggak hilang.</span></div>
-    </li>
-    <li>
-      <span class="b oren" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></span>
-      <div><b>Lagi ngisi form?</b><span>Kirim ulang setelah online.</span></div>
-    </li>
-    <li>
-      <span class="b" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5"/></svg></span>
-      <div><b>Nyambung otomatis</b><span>Halaman kebuka lagi sendiri.</span></div>
-    </li>
-  </ul>
+  <div class="chip" id="status" role="status" aria-live="polite"><i></i><span>Menunggu koneksi…</span></div>
+  <h1>Koneksi internet terputus</h1>
+  <p class="lead">Tenang, nggak ada yang hilang. Data anggaran dan memo cuma dibuka saat online supaya angkanya selalu terbaru.</p>
 
-  <div class="bawah">
-    <button type="button" id="coba">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5"/></svg>
-      <span>Coba sambungkan lagi</span>
-    </button>
-  </div>
+  <button type="button" id="coba">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5"/></svg>
+    <span>Coba lagi</span>
+  </button>
+  <p class="kecil">Kami cek koneksinya otomatis tiap beberapa detik.</p>
 </main>
 
 <footer>&copy;2026 Biro Manajemen Kinerja Data dan Informasi</footer>
@@ -168,7 +127,7 @@
       .catch(function () { if (manual) teks.textContent = 'Masih belum nyambung'; })
       .finally(function () {
         sibuk = false;
-        if (manual) setTimeout(function () { tombol.disabled = false; tombol.classList.remove('putar'); label.textContent = 'Coba sambungkan lagi'; }, 400);
+        if (manual) setTimeout(function () { tombol.disabled = false; tombol.classList.remove('putar'); label.textContent = 'Coba lagi'; }, 400);
       });
   }
 
