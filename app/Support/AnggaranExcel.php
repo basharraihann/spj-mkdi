@@ -61,6 +61,8 @@ class AnggaranExcel
     {
         $name = 'fa_template.xlsx';
         $candidates = [
+            // Utama: ikut git, jadi pasti ada di server (folder storage/ di-gitignore, tidak ikut deploy)
+            resource_path('templates/' . $name),
             storage_path('app/templates/' . $name),
             storage_path('app/private/templates/' . $name),
             storage_path('templates/' . $name),
@@ -75,7 +77,7 @@ class AnggaranExcel
             }
         }
 
-        throw new \RuntimeException("Template Excel '{$name}' tidak ditemukan. Taruh di: " . storage_path('app/templates/' . $name));
+        throw new \RuntimeException("Template Excel '{$name}' tidak ditemukan. Taruh di: " . resource_path('templates/' . $name));
     }
 
     /** @return array{0: array<int,array>, 1: array} [baris hierarki, total] */
