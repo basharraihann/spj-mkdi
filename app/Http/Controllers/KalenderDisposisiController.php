@@ -55,7 +55,8 @@ class KalenderDisposisiController extends Controller
 
         return [
             'f' => $f,
-            'tanggal' => $this->tgl($request->query('tanggal')) ?? now()->toDateString(),
+            // Tanpa ?tanggal: buka di tahun anggaran aktif (hari ini kalau TA = tahun berjalan)
+            'tanggal' => $this->tgl($request->query('tanggal')) ?? \App\Support\TahunAnggaran::tanggalAcuan()->toDateString(),
             'view' => $view,
             'rapatHariIni' => $this->rapatHariIni($user),
             'bukaSurat' => (int) $request->query('buka') ?: null,

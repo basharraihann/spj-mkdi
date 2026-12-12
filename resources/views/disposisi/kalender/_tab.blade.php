@@ -57,7 +57,7 @@ Tab 'perlu' (Perlu Disposisi) hanya muncul untuk Eselon II.
     'flex w-full gap-1 overflow-x-auto' => true,
     'sm:inline-flex sm:w-auto' => $menyatu,
     'gap-0.5 rounded-xl bg-slate-100 p-1 sm:inline-flex sm:w-auto' => !$menyatu,
-]) aria-label="Tampilan disposisi">
+]) aria-label="Tampilan disposisi" data-tab-swap>
     @foreach ($tabs as [$kunci, $nama, $url, $ikon, $angka])
         <a href="{{ $url }}" data-tab @if ($tampil === $kunci) aria-current="page" @endif @class([
             'tab-pil inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-100',
@@ -90,15 +90,7 @@ Tab 'perlu' (Perlu Disposisi) hanya muncul untuk Eselon II.
             var SEL = 'nav[aria-label="Tampilan disposisi"] a[data-tab]';
 
 
-            // 1) Prefetch begitu kursor/jari mendekat, supaya klik terasa instan
-            var sudah = {};
-            function prefetch(a) {
-                if (sudah[a.href] || a.getAttribute('aria-current')) return;
-                sudah[a.href] = true;
-                var l = document.createElement('link');
-                l.rel = 'prefetch'; l.as = 'document'; l.href = a.href;
-                document.head.appendChild(l);
-            }
+            // 1) Isi tab diambil duluan oleh public/js/tab-tanpa-reload.js (tanpa muat ulang halaman)
 
             // 2) Feedback instan: tab tujuan langsung aktif (garis loading di atas layar ditangani
             //    layouts/partials/loading-bar secara global)
@@ -115,9 +107,6 @@ Tab 'perlu' (Perlu Disposisi) hanya muncul untuk Eselon II.
                 (root || document).querySelectorAll(SEL).forEach(function (a) {
                     if (a.dataset.siap) return;
                     a.dataset.siap = '1';
-                    ['mouseenter', 'focus', 'touchstart'].forEach(function (ev) {
-                        a.addEventListener(ev, function () { prefetch(a); }, { passive: true, once: true });
-                    });
                     a.addEventListener('click', function (e) {
                         if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
                         if (a.getAttribute('aria-current')) { e.preventDefault(); return; }

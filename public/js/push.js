@@ -13,12 +13,16 @@
 
     const didukung = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
+    // Tampilan berupa saklar (toggle): label kecil di bawah judul + posisi saklar (aria-checked)
     function tampil(teks, opsi) {
         tombol.forEach((b) => {
             b.hidden = false;
-            b.textContent = teks;
+            const label = b.querySelector('[data-push-label]');
+            if (label) label.textContent = teks; else b.textContent = teks;
             b.disabled = !!(opsi && opsi.nonaktif);
             b.dataset.aktif = opsi && opsi.aktif ? '1' : '0';
+            b.setAttribute('aria-checked', opsi && opsi.aktif ? 'true' : 'false');
+            b.classList.toggle('is-sibuk', !!(opsi && opsi.sibuk));
         });
     }
 
@@ -51,18 +55,18 @@
     async function segarkan() {
         if (!didukung) {
             // iPhone: Web Push hanya jalan kalau aplikasi sudah di-install ke Home Screen
-            tampil('Notifikasi: install dulu ke Home Screen', { nonaktif: true });
+            tampil('Pasang dulu ke Home Screen', { nonaktif: true });
             return;
         }
         if (Notification.permission === 'denied') {
-            tampil('Notifikasi diblokir di browser', { nonaktif: true });
+            tampil('Diblokir di pengaturan browser', { nonaktif: true });
             return;
         }
         const sub = await langgananSaatIni();
         if (sub && Notification.permission === 'granted') {
-            tampil('Matikan notifikasi HP', { aktif: true });
+            tampil('Nyala, kabar baru masuk ke HP', { aktif: true });
         } else {
-            tampil('Aktifkan notifikasi HP', { aktif: false });
+            tampil('Mati', { aktif: false });
         }
     }
 
@@ -104,9 +108,11 @@
     tombol.forEach((b) => {
         b.addEventListener('click', async () => {
             if (b.disabled) return;
-            b.disabled = true;
+            const nyala = b.dataset.aktif === '1';
+            // Saklar langsung pindah posisi supaya terasa responsif, lalu dicocokkan lagi lewat segarkan()
+            tampil(nyala ? 'Mematikan…' : 'Menyalakan…', { aktif: !nyala, nonaktif: true, sibuk: true });
             try {
-                if (b.dataset.aktif === '1') {
+                if (nyala) {
                     await matikan();
                 } else {
                     await aktifkan();

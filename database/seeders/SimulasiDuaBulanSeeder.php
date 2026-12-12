@@ -91,6 +91,8 @@ class SimulasiDuaBulanSeeder extends Seeder
     {
         mt_srand(20261212);
         $this->sekarang = Carbon::now();
+        // Data contoh tidak perlu membanjiri lonceng TU Sekretariat
+        \App\Support\NotifikasiMemo::$nonaktif = true;
 
         if (!$this->siapkanPelaku()) {
             return;

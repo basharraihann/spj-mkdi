@@ -1435,3 +1435,43 @@ html {
     .gerak-angkat:hover { transform: none; }
     ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }
+
+
+/* ---------- Saklar notifikasi HP (sidebar) ---------- */
+.spj-switch {
+    position: relative;
+    flex: none;
+    width: 40px;
+    height: 24px;
+    border-radius: 9999px;
+    background: #cbd5e1;
+    transition: background-color .25s ease;
+}
+.spj-switch-knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgb(15 23 42 / .25);
+    transition: transform .25s cubic-bezier(.32, .72, 0, 1);
+}
+.spj-push-switch[aria-checked="true"] .spj-switch { background: #2563eb; }
+.spj-push-switch[aria-checked="true"] .spj-switch-knob { transform: translateX(16px); }
+.spj-push-switch:disabled:not(.is-sibuk) .spj-switch { opacity: .45; }
+.spj-push-switch.is-sibuk .spj-switch-knob { animation: spj-switch-denyut 1s ease-in-out infinite; }
+.spj-push-switch:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+@keyframes spj-switch-denyut { 50% { box-shadow: 0 0 0 4px rgb(37 99 235 / .18); } }
+@media (prefers-reduced-motion: reduce) {
+    .spj-switch, .spj-switch-knob { transition: none; }
+    .spj-push-switch.is-sibuk .spj-switch-knob { animation: none; }
+}
+
+
+/* ---------- Pindah tab tanpa reload (public/js/tab-tanpa-reload.js) ---------- */
+main.spj-main.tab-memuat > * { opacity: .6; transition: opacity .2s ease; pointer-events: none; }
+main.spj-main.tab-masuk > * { animation: spj-tab-masuk .16s ease-out; }
+@keyframes spj-tab-masuk { from { opacity: .4; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { main.spj-main.tab-masuk > * { animation: none; } }

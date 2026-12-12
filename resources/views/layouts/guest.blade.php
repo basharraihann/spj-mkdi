@@ -46,7 +46,11 @@
 
         /* ===== CITY BACKGROUND & LOGIN LAYOUT ===== */
         .city-page {
+            /* Tinggi garis tanah skyline (rect 40px dari viewBox 1440x680, preserveAspectRatio slice) */
+            --tanah: max(calc(100vw * 40 / 1440), calc(100dvh * 40 / 680));
             min-height: 100vh;
+            height: 100vh;
+            height: 100dvh;
             display: flex;
             flex-direction: column;
             position: relative;
@@ -63,15 +67,14 @@
         .city-brand-top {
             display: flex;
             justify-content: center;
-            margin-bottom: 22px;
+            margin-bottom: 14px;
         }
 
         .city-brand-top img {
-            height: 45px;
+            height: 38px;
             width: auto;
             max-width: 100%;
             object-fit: contain;
-            margin-bottom: 20px;
         }
 
         .city-bg-scene {
@@ -99,24 +102,62 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 40px 16px 50px;
+            padding: 16px 16px calc(var(--tanah) + 12px);
+            min-height: 0;
+            overflow-y: auto; /* cadangan: layar sangat pendek tetap bisa digulir, bukan terpotong */
         }
 
         /* Kartu form */
         .city-card {
-            background: rgba(255, 255, 255, 0.94);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.9);
-            border-radius: 20px;
-            box-shadow: 0 12px 40px rgba(37, 99, 235, 0.14);
-            padding: 36px 36px 30px;
+            position: relative;
+            overflow: hidden;
+            background: #ffffff;
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 24px;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.9),
+                0 0 0 1px rgba(15, 23, 42, 0.04),
+                0 28px 56px -20px rgba(30, 64, 175, 0.32),
+                0 10px 20px -10px rgba(15, 23, 42, 0.10);
+            padding: 26px 28px 24px;
             width: 100%;
-            max-width: 400px;
+            max-width: 372px;
+            animation: city-card-masuk .5s cubic-bezier(.32, .72, 0, 1) both;
+        }
+
+        /* Garis aksen gradasi di tepi atas kartu */
+        .city-card::before {
+            content: '';
+            position: absolute;
+            inset: 0 0 auto 0;
+            height: 4px;
+            background: linear-gradient(90deg, #1d4ed8, #6366f1 50%, #0ea5e9);
+        }
+
+        @keyframes city-card-masuk {
+            from { opacity: 0; transform: translateY(12px) scale(.985); }
+            to { opacity: 1; transform: none; }
+        }
+
+        @media (prefers-reduced-motion: reduce) { .city-card { animation: none; } }
+
+        .city-card-logo {
+            display: flex;
+            justify-content: center;
+            padding-bottom: 16px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid #eef2f7;
+        }
+
+        .city-card-logo img {
+            height: 52px;
+            width: auto;
+            max-width: 100%;
+            object-fit: contain;
         }
 
         .city-card-title {
-            font-size: 1.5rem;
+            font-size: 1.2rem;
             font-weight: 800;
             color: #1a1f36;
             text-align: center;
@@ -128,12 +169,12 @@
             font-size: 0.82rem;
             color: #6b7280;
             text-align: center;
-            margin-bottom: 24px;
+            margin-bottom: 14px;
         }
 
         .city-field {
             position: relative;
-            margin-bottom: 16px;
+            margin-bottom: 10px;
         }
 
         .city-field label {
@@ -162,14 +203,18 @@
 
         .city-field input {
             width: 100%;
-            padding: 12px 40px 12px 40px;
-            border: 1.5px solid transparent;
+            padding: 10px 40px 10px 40px;
+            border: 1px solid #e3e8f0;
             border-radius: 12px;
             font-size: 0.85rem;
             color: #111827;
-            background: #f1f5f9;
+            background: #f7f9fc;
             outline: none;
             transition: border-color .2s, box-shadow .2s;
+        }
+
+        .city-field input:hover {
+            border-color: #cfd7e3;
         }
 
         .city-field input:focus {
@@ -218,10 +263,10 @@
 
         .city-btn {
             width: 100%;
-            padding: 13px;
-            margin-top: 8px;
+            padding: 12px;
+            margin-top: 6px;
             border-radius: 12px;
-            background: #2563eb;
+            background: linear-gradient(135deg, #2563eb, #4f46e5);
             color: #ffffff;
             font-size: 0.88rem;
             font-weight: 700;
@@ -233,28 +278,59 @@
         }
 
         .city-btn:hover {
-            background: #1d4ed8;
+            background: linear-gradient(135deg, #1d4ed8, #4338ca);
             transform: translateY(-1px);
             box-shadow: 0 8px 20px rgba(37, 99, 235, 0.38);
         }
 
         .city-copy {
             position: absolute;
-            bottom: 14px;
-            left: 50%;
-            transform: translateX(-50%);
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: var(--tanah);
             z-index: 20;
-            text-align: center;
-            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.72rem;
             font-weight: 500;
-            color: #4b5563;
-            background: rgba(255, 255, 255, 0.85);
-            backdrop-filter: blur(6px);
-            -webkit-backdrop-filter: blur(6px);
-            padding: 5px 16px;
-            border-radius: 20px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            letter-spacing: .01em;
+            color: #64748b;
             white-space: nowrap;
+            pointer-events: none;
+        }
+
+        /* Layar laptop pendek: makin rapat supaya tetap muat tanpa scroll */
+        @media (min-width: 641px) and (max-height: 720px) {
+            .city-card { padding: 22px 26px 18px; }
+            .city-card-logo { padding-bottom: 12px; margin-bottom: 12px; }
+            .city-card-logo img { height: 44px; }
+            .city-card-title { font-size: 1.3rem; }
+            .city-card-sub { margin-bottom: 12px; }
+            .city-field { margin-bottom: 9px; }
+            .city-field input { padding-top: 9px; padding-bottom: 9px; }
+        }
+
+        /* Layar laptop pendek (mis. 1366x768 dengan zoom Windows 125-150%) */
+        @media (min-width: 641px) and (max-height: 640px) {
+            .city-main { padding-top: 10px; padding-bottom: calc(var(--tanah) + 8px); }
+            .city-card { padding: 16px 24px 16px; max-width: 360px; border-radius: 20px; }
+            .city-card::before { height: 3px; }
+            .city-card-logo { padding-bottom: 10px; margin-bottom: 10px; }
+            .city-card-logo img { height: 36px; }
+            .city-card-title { font-size: 1.1rem; margin-bottom: 10px; }
+            .city-card-sub { display: none; }
+            .city-field { margin-bottom: 8px; }
+            .city-field label { margin-bottom: 4px; font-size: .72rem; }
+            .city-field input, .city-field .ta-select { padding-top: 8px; padding-bottom: 8px; font-size: .82rem; }
+            .cap-img { height: 34px; width: 128px; }
+            .city-btn { padding: 10px; margin-top: 4px; }
+        }
+
+        @media (min-width: 641px) and (max-height: 540px) {
+            .city-card-logo { display: none; }
+            .city-card { padding-top: 14px; }
         }
 
         /* ===== MOBILE ===== */
@@ -276,7 +352,7 @@
                 gap: 10px;
                 position: relative;
                 z-index: 10;
-                padding: calc(env(safe-area-inset-top, 0px) + 44px) 16px 0;
+                padding: calc(env(safe-area-inset-top, 0px) + 22px) 16px 0;
                 font-size: 1.25rem;
                 font-weight: 700;
                 color: #1e3a5f;
@@ -284,7 +360,7 @@
             }
 
             .city-brand-logo {
-                height: 44px;
+                height: 38px;
                 width: auto;
                 max-width: 85%;
                 object-fit: contain;
@@ -298,8 +374,9 @@
                 height: auto;
                 aspect-ratio: 1440 / 680;
                 margin-top: auto;
-                margin-bottom: -34px;
+                margin-bottom: -28px;
                 z-index: 1;
+                max-height: 22dvh;
             }
 
             .city-bg-scene svg .sky-bg,
@@ -320,44 +397,54 @@
                 justify-content: flex-start;
             }
 
+            .city-card-logo img {
+                height: 44px;
+            }
+
+            .city-card-logo {
+                padding-bottom: 12px;
+                margin-bottom: 12px;
+            }
+
             .city-card {
                 max-width: none;
-                padding: 24px 20px 22px;
-                border-radius: 24px;
+                padding: 18px 18px 16px;
+                border-radius: 22px;
                 background: rgba(255, 255, 255, 0.97);
                 box-shadow: 0 10px 30px rgba(37, 99, 235, 0.14);
             }
 
             .city-card-title {
-                font-size: 1.6rem;
+                font-size: 1.35rem;
             }
 
             .city-card-sub {
-                margin-bottom: 20px;
+                margin-bottom: 12px;
+            }
+
+            .city-field {
+                margin-bottom: 10px;
             }
 
             .city-field input {
-                padding: 14px 42px;
+                padding: 11px 42px;
                 font-size: 16px;
                 /* cegah auto-zoom di iOS */
             }
 
             .city-btn {
-                padding: 14px;
+                padding: 13px;
             }
 
             /* Footer ikut alur halaman, bukan melayang */
             .city-copy {
                 position: static;
-                transform: none;
-                left: auto;
-                bottom: auto;
-                background: none;
-                box-shadow: none;
-                backdrop-filter: none;
-                -webkit-backdrop-filter: none;
-                padding: 0 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
-                margin: 14px auto 0;
+                height: auto;
+                display: block;
+                text-align: center;
+                padding: 0 16px calc(env(safe-area-inset-bottom, 0px) + 10px);
+                margin: 10px auto 0;
+                font-size: .7rem;
                 white-space: normal;
                 color: #5b6b85;
             }
@@ -369,22 +456,19 @@
 
     @if ($attributes->get('split'))
         <div class="city-page">
-            <div class="city-brand">
-                <img src="{{ asset('images/logoheader.png') }}" alt="Kementerian Koordinator Bidang Pangan"
-                    class="city-brand-logo">
-            </div>
             <div class="city-bg-scene">
                 <x-city-skyline />
             </div>
             <div class="city-main">
-                <div class="city-brand-top">
-                    <img src="{{ asset('images/logoheader.png') }}" alt="Kementerian Koordinator Bidang Pangan">
-                </div>
                 <div class="city-card">
+                    {{-- Logo di dalam kartu (lebih besar, tidak tertutup langit-langit layar) --}}
+                    <div class="city-card-logo">
+                        <img src="{{ asset('images/logoheader.png') }}" alt="Kementerian Koordinator Bidang Pangan">
+                    </div>
                     {{ $slot }}
                 </div>
             </div>
-            <div class="city-copy">&copy;2026 Deputi Bidang Koordinasi Usaha Pangan dan Pertanian</div>
+            <div class="city-copy">&copy;2026 Biro Manajemen Kinerja Data dan Informasi</div>
         </div>
 
     @else

@@ -601,7 +601,9 @@
             @include('layouts.partials.pwa-scripts')
             @include('layouts.partials.loading-bar')
             <script src="{{ asset('js/gerak.js') }}?v={{ filemtime(public_path('js/gerak.js')) }}"></script>
-            <script src="{{ asset('js/push.js') }}?v=1" defer></script>
+            {{-- Pindah tab (Disposisi, Kinerja) tanpa memuat ulang halaman: tautan di dalam [data-tab-swap] --}}
+            <script src="{{ asset('js/tab-tanpa-reload.js') }}?v={{ filemtime(public_path('js/tab-tanpa-reload.js')) }}"></script>
+            <script src="{{ asset('js/push.js') }}?v={{ filemtime(public_path('js/push.js')) }}" defer></script>
 </body>
 
 </html>

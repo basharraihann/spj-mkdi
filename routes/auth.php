@@ -20,7 +20,13 @@ Route::middleware('guest')->group(function () {
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
 
-    Route::post('login', [AuthenticatedSessionController::class, 'store']);
+    Route::post('login', [AuthenticatedSessionController::class, 'store'])
+        ->middleware('throttle:30,1');
+
+    // Gambar captcha login (dibuat ulang tiap dimuat)
+    Route::get('captcha/login', fn() => \App\Support\CaptchaLogin::gambar())
+        ->middleware('throttle:60,1')
+        ->name('captcha.login');
 
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');

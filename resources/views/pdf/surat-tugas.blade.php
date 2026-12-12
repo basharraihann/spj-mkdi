@@ -135,7 +135,7 @@
 
 <body>
     @unless ($pratinjau)
-        @include('pdf._tanda-sistem')
+        {{-- Surat tugas sengaja tanpa tanda "dibuat melalui Sistem SPJ" (dokumen resmi bertanda tangan). --}}
     @endunless
 
     {{-- ================= KOP ================= --}}

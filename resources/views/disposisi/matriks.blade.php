@@ -100,113 +100,149 @@
             </x-disposisi.pilih>
 
             <x-slot name="bawah">
-                <div class="grid gap-5 p-3 sm:p-4">
+                {{-- Tampilan disamakan dengan tab Rekap Perdin Pegawai (menu Kinerja); isi data tidak berubah. --}}
+                <div class="mx-wrap space-y-5 p-3 sm:p-4">
 
-                    {{-- Ringkasan --}}
-                    <section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    {{-- Ringkasan: empat sel menyatu dalam satu kartu --}}
+                    <section class="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 shadow-sm lg:grid-cols-4">
                         @foreach ($kpi as $k)
-                            <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                                <div class="flex items-center gap-2.5">
-                                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white shadow-md {{ $k['warna'] }}">
-                                        <svg class="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $k['ikon'] }}"/></svg>
-                                    </span>
-                                    <p class="truncate text-xs font-medium text-slate-500">{{ $k['label'] }}</p>
-                                </div>
-                                <p class="mt-3 truncate text-xl font-semibold tabular-nums tracking-tight text-slate-900">{{ $k['nilai'] }}</p>
-                                <p class="mt-1.5 truncate text-[11px] text-slate-500">{{ $k['sub'] }}</p>
+                            <div class="min-w-0 bg-white px-4 py-4 sm:px-5">
+                                <p class="flex items-center gap-2 truncate text-xs font-medium text-slate-500">
+                                    <svg class="h-4 w-4 shrink-0 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $k['ikon'] }}"/></svg>{{ $k['label'] }}
+                                </p>
+                                <p class="mt-2 truncate text-xl font-semibold tabular-nums tracking-tight text-slate-900" title="{{ $k['nilai'] }}">{{ $k['nilai'] }}</p>
+                                <p class="mt-1 truncate text-[11px] text-slate-500" title="{{ $k['sub'] }}">{{ $k['sub'] }}</p>
                             </div>
                         @endforeach
                     </section>
 
                     @if ($rg['total'])
                         {{-- Grafik --}}
-                        <section class="grid grid-cols-1 gap-5 lg:grid-cols-3">
-                            <div class="rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-2">
-                                <header class="px-5 pt-4">
-                                    <h3 class="text-sm font-semibold text-slate-900">Disposisi per hari</h3>
-                                    <p class="mt-0.5 text-xs text-slate-500">Jumlah disposisi diterima pada tiap tanggal kegiatan.</p>
-                                </header>
-                                <div class="relative h-64 p-4"><canvas id="chart-mx-hari" role="img" aria-label="Grafik disposisi per hari"></canvas></div>
-                            </div>
-                            <div class="rounded-2xl border border-slate-200 bg-white shadow-sm">
-                                <header class="px-5 pt-4">
-                                    <h3 class="text-sm font-semibold text-slate-900">Status disposisi</h3>
-                                    <p class="mt-0.5 text-xs text-slate-500">Posisi tindak lanjut saat ini.</p>
-                                </header>
-                                <div class="relative h-64 p-4"><canvas id="chart-mx-status" role="img" aria-label="Grafik status disposisi"></canvas></div>
-                            </div>
+                        <section class="grid grid-cols-1 gap-5 lg:grid-cols-5">
                             <div class="rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-3">
                                 <header class="px-5 pt-4">
-                                    <h3 class="text-sm font-semibold text-slate-900">Beban disposisi per pegawai</h3>
+                                    <h3 class="mx-judul">Disposisi per hari</h3>
+                                    <p class="mt-0.5 text-xs text-slate-500">Jumlah disposisi diterima pada tiap tanggal kegiatan · {{ $labelPeriode }}.</p>
+                                </header>
+                                <div class="relative h-72 px-4 pt-4 pb-3"><canvas id="chart-mx-hari" role="img" aria-label="Grafik disposisi per hari"></canvas></div>
+                            </div>
+                            <div class="rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-2">
+                                <header class="px-5 pt-4">
+                                    <h3 class="mx-judul">Status disposisi</h3>
+                                    <p class="mt-0.5 text-xs text-slate-500">Posisi tindak lanjut saat ini.</p>
+                                </header>
+                                <div class="relative h-72 px-4 pt-4 pb-3"><canvas id="chart-mx-status" role="img" aria-label="Grafik status disposisi"></canvas></div>
+                            </div>
+                            <div class="rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-5">
+                                <header class="px-5 pt-4">
+                                    <h3 class="mx-judul">Beban disposisi per pegawai</h3>
                                     <p class="mt-0.5 text-xs text-slate-500">{{ count($grafik['orang']) }} pegawai dengan disposisi terbanyak pada periode ini.</p>
                                 </header>
-                                <div class="relative p-4" style="height: {{ max(180, count($grafik['orang']) * 30 + 70) }}px"><canvas id="chart-mx-orang" role="img" aria-label="Grafik disposisi per pegawai"></canvas></div>
+                                <div class="relative px-4 pt-4 pb-2" style="height: {{ max(180, count($grafik['orang']) * 30 + 50) }}px"><canvas id="chart-mx-orang" role="img" aria-label="Grafik disposisi per pegawai"></canvas></div>
+                                <p class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 pb-3.5 pt-1 text-[11px] text-slate-600">
+                                    <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Selesai</span>
+                                    <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-amber-500"></span>Belum selesai</span>
+                                </p>
                             </div>
                         </section>
                     @endif
 
                     {{-- Matriks --}}
-                    <div class="kd-card" style="overflow:hidden">
-                        <header class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3">
+                    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                        <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
                             <div>
-                                <h3 class="text-sm font-semibold text-slate-900">Matriks pegawai × tanggal</h3>
-                                <p class="text-xs text-slate-500">{{ $labelPeriode }} · klik nama buat buka aktivitasnya di Jadwal Pegawai.</p>
+                                <h3 class="mx-judul text-base">Matriks pegawai × tanggal</h3>
+                                <p class="mt-0.5 text-xs text-slate-500">{{ $labelPeriode }} · klik nama buat buka aktivitasnya di Jadwal Pegawai.</p>
                             </div>
+                            <span class="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1 text-xs text-slate-600 ring-1 ring-inset ring-slate-200">
+                                <b class="font-semibold tabular-nums text-slate-800">{{ $baris->count() }}</b> pegawai · <b class="font-semibold tabular-nums text-slate-800">{{ $jumlahHari }}</b> hari
+                            </span>
                         </header>
-                        <div class="jp-scroll">
-                            <table class="jp-matriks">
+                        <div class="mx-scroll">
+                            <table class="mx-tabel">
                                 <thead>
                                     <tr>
-                                        <th class="jp-nm">Pegawai</th>
+                                        <th class="mx-nm">Pegawai</th>
                                         @foreach ($hariKolom as $h)
-                                            <th class="{{ $h->isWeekend() ? 'jp-libur' : '' }}" @if ($h->toDateString() === $hariIni) style="color:#2563eb" @endif>
-                                                {{ $h->translatedFormat('D') }}<br>{{ $h->format('d/m') }}
+                                            <th @class(['mx-libur' => $h->isWeekend(), 'mx-kini' => $h->toDateString() === $hariIni])>
+                                                <span class="block">{{ $h->translatedFormat('D') }}</span>
+                                                <span class="block text-[11px] font-semibold normal-case tracking-normal tabular-nums">{{ $h->format('d/m') }}</span>
                                             </th>
                                         @endforeach
-                                        <th title="Jumlah disposisi diterima pada periode yang tampil">Periode</th>
-                                        <th title="Seluruh disposisi yang pernah diterima">Total diterima</th>
+                                        <th class="mx-jml" title="Jumlah disposisi diterima pada periode yang tampil">Periode</th>
+                                        <th class="mx-jml" title="Seluruh disposisi yang pernah diterima">Total</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @foreach ($baris as $p)
+                                        @php $jmlPeriode = collect($sel[$p->id] ?? [])->sum(); @endphp
                                         <tr>
-                                            <td class="jp-nm">
-                                                <div class="flex items-center gap-2.5">
-                                                    <x-avatar :user="$p" class="h-7 w-7 text-[10px]" />
+                                            <td class="mx-nm">
+                                                <div class="flex min-w-0 items-center gap-3">
+                                                    <x-avatar :user="$p" class="h-8 w-8 text-[10px] ring-1 ring-slate-200" />
                                                     <div class="min-w-0">
-                                                        <a href="{{ route('disposisi.index', ['tampil' => 'jadwal', 'pegawai' => $p->id] + $paramPegawai) }}">{{ $p->name }}</a>
-                                                        <small>
+                                                        <a href="{{ route('disposisi.index', ['tampil' => 'jadwal', 'pegawai' => $p->id] + $paramPegawai) }}"
+                                                            class="block truncate text-sm font-semibold text-slate-900 hover:text-blue-700 hover:underline" title="{{ $p->name }}">{{ $p->name }}</a>
+                                                        <p class="mt-0.5 truncate text-[11px] text-slate-500">
                                                             {{ $p->unit?->kode ?? $p->unit?->nama }}@if ($p->role === \App\Models\User::ROLE_ESELON2) · dihitung bila "ikut"@endif
-                                                        </small>
+                                                        </p>
                                                     </div>
                                                 </div>
                                             </td>
                                             @foreach ($hariKolom as $h)
                                                 @php $c = $sel[$p->id][$h->toDateString()] ?? 0; @endphp
-                                                <td class="{{ $h->isWeekend() ? 'jp-libur' : '' }}">
+                                                <td @class(['mx-libur' => $h->isWeekend(), 'mx-kini' => $h->toDateString() === $hariIni])>
                                                     @if ($c)
-                                                        <span class="jp-sel {{ $c >= 3 ? 'jp-sel-kuning' : 'jp-sel-hijau' }}">{{ $c }}</span>
+                                                        <span class="mx-sel {{ $c >= 3 ? 'mx-sel-padat' : 'mx-sel-isi' }}">{{ $c }}</span>
                                                     @endif
                                                 </td>
                                             @endforeach
-                                            <td><b>{{ collect($sel[$p->id] ?? [])->sum() }}</b></td>
-                                            <td><b>{{ $diterima[$p->id] ?? 0 }}</b></td>
+                                            <td class="mx-jml"><b class="{{ $jmlPeriode ? 'text-slate-900' : 'text-slate-300' }}">{{ $jmlPeriode }}</b></td>
+                                            <td class="mx-jml"><b>{{ $diterima[$p->id] ?? 0 }}</b></td>
                                         </tr>
                                     @endforeach
                                 </tbody>
                             </table>
                         </div>
-                        <div class="jp-legenda">
-                            <span><i style="background:#dcfce7"></i> 1-2 disposisi diterima</span>
-                            <span><i style="background:#fef3c7"></i> 3+ disposisi diterima (padat)</span>
-                            <span>Angka di sel = jumlah disposisi yang diterima pegawai pada tanggal itu. Eselon II hanya dihitung
-                                kalau menandai "Saya ikut" saat mendisposisikan.</span>
-                        </div>
-                    </div>
+                        <p class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-100 px-5 py-2.5 text-[11px] text-slate-500">
+                            <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>1–2 disposisi diterima</span>
+                            <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-amber-500"></span>3+ disposisi diterima (padat)</span>
+                            <span>Angka di sel = jumlah disposisi yang diterima pegawai pada tanggal itu. Eselon II hanya dihitung kalau menandai "Saya ikut" saat mendisposisikan.</span>
+                        </p>
+                    </section>
                     @if ($terpotong)
-                        <p class="jp-sub">Hanya {{ $baris->count() }} pegawai pertama yang ditampilkan.</p>
+                        <p class="text-xs text-slate-500">Hanya {{ $baris->count() }} pegawai pertama yang ditampilkan.</p>
                     @endif
                 </div>
+
+                <style>
+                    .mx-judul { display: flex; align-items: center; gap: .5rem; font-size: .875rem; font-weight: 600; color: #0f172a; }
+                    .mx-judul.text-base { font-size: 1rem; }
+                    .mx-judul::before { content: ''; width: 4px; height: 1rem; flex: none; border-radius: 9999px; background: #f97316; }
+                    .mx-scroll { overflow-x: auto; }
+                    .mx-tabel { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .8125rem; }
+                    .mx-tabel thead th { position: sticky; top: 0; z-index: 1; background: #f8fafc; color: #94a3b8; font-size: 10px; font-weight: 600;
+                        text-transform: uppercase; letter-spacing: .05em; padding: .55rem .4rem; text-align: center; white-space: nowrap; border-bottom: 1px solid #e2e8f0; }
+                    .mx-tabel thead th span:last-child { color: #64748b; }
+                    .mx-tabel td { padding: .5rem .4rem; text-align: center; border-bottom: 1px solid #f1f5f9; min-width: 2.6rem; }
+                    .mx-tabel tbody tr { transition: background-color .15s; }
+                    .mx-tabel tbody tr:hover td { background: #f8fafc; }
+                    .mx-tabel tbody tr:last-child td { border-bottom: 0; }
+                    .mx-tabel .mx-nm { position: sticky; left: 0; z-index: 2; background: #fff; text-align: left; min-width: 15rem; max-width: 18rem; padding-left: 1.25rem; padding-right: .75rem; box-shadow: inset -1px 0 0 #e2e8f0; }
+                    .mx-tabel thead .mx-nm { z-index: 3; background: #f8fafc; }
+                    .mx-tabel tbody tr:hover .mx-nm { background: #f8fafc; }
+                    .mx-tabel .mx-libur { background: #fafafa; }
+                    .mx-tabel thead .mx-libur { background: #f1f5f9; }
+                    .mx-tabel thead .mx-kini, .mx-tabel thead .mx-kini span:last-child { color: #2563eb; }
+                    .mx-tabel td.mx-kini { background: rgba(239, 246, 255, .6); }
+                    .mx-tabel .mx-jml { text-align: right; padding-right: 1.25rem; font-variant-numeric: tabular-nums; color: #0f172a; min-width: 4.5rem; }
+                    .mx-tabel thead .mx-jml { text-align: right; }
+                    .mx-tabel td.mx-jml b { font-weight: 600; }
+                    .mx-sel { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.6rem; padding: 0 .35rem; border-radius: .5rem;
+                        font-size: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+                    .mx-sel-isi { background: #ecfdf5; color: #047857; box-shadow: inset 0 0 0 1px #a7f3d0; }
+                    .mx-sel-padat { background: #fffbeb; color: #b45309; box-shadow: inset 0 0 0 1px #fde68a; }
+                </style>
             </x-slot>
         </x-disposisi.kartu-atas>
     </div>
@@ -222,7 +258,7 @@
 
                 new Chart(document.getElementById('chart-mx-hari'), {
                     type: 'bar',
-                    data: { labels: g.hari.label, datasets: [{ label: 'Disposisi', data: g.hari.nilai, backgroundColor: '#3b82f6', borderRadius: 4, maxBarThickness: 28 }] },
+                    data: { labels: g.hari.label, datasets: [{ label: 'Disposisi', data: g.hari.nilai, backgroundColor: '#3b82f6', hoverBackgroundColor: '#2563eb', borderRadius: 6, maxBarThickness: 28 }] },
                     options: {
                         maintainAspectRatio: false,
                         scales: {
@@ -250,7 +286,7 @@
                         labels: g.orang.map(function (p) { return p.nama.length > 28 ? p.nama.slice(0, 28) + '…' : p.nama; }),
                         datasets: [
                             { label: 'Selesai', data: g.orang.map(function (p) { return p.selesai; }), backgroundColor: '#10b981', borderRadius: 4, maxBarThickness: 18 },
-                            { label: 'Belum selesai', data: g.orang.map(function (p) { return p.belum; }), backgroundColor: '#93c5fd', borderRadius: 4, maxBarThickness: 18 }
+                            { label: 'Belum selesai', data: g.orang.map(function (p) { return p.belum; }), backgroundColor: '#f59e0b', borderRadius: 4, maxBarThickness: 18 }
                         ]
                     },
                     options: {
@@ -262,7 +298,7 @@
                             y: { stacked: true, grid: { display: false }, border: { display: false } }
                         },
                         plugins: {
-                            legend: legenda,
+                            legend: { display: false }, // legenda berupa titik di bawah grafik (seperti Rekap Perdin)
                             tooltip: { callbacks: { title: function (c) { return g.orang[c[0].dataIndex].nama; }, footer: function (c) { return 'Total ' + g.orang[c[0].dataIndex].total; } } }
                         }
                     }

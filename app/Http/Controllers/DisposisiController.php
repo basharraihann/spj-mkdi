@@ -1061,7 +1061,13 @@ class DisposisiController extends Controller
     {
         return [
             'kepada' => ['required', 'array', 'min:1', 'max:30'],
-            'kepada.*' => ['integer', 'distinct', Rule::exists('users', 'id'), Rule::notIn([$user->id])],
+            'kepada.*' => [
+                'integer',
+                'distinct',
+                // Penerima harus satu unit (pengaman server, sama dengan daftar pilihan)
+                $user->isAdmin() ? Rule::exists('users', 'id') : Rule::exists('users', 'id')->where('unit_id', $user->unit_id),
+                Rule::notIn([$user->id]),
+            ],
             'instruksi' => ['required', 'array', 'min:1'],
             'instruksi.*' => ['string', 'max:100'],   // pilihan bawaan atau ketikan manual
             'catatan' => ['nullable', 'string', 'max:2000'],
@@ -1138,12 +1144,16 @@ class DisposisiController extends Controller
             ]);
     }
 
-    /** Penerima yang bisa dipilih saat meneruskan: semua user selain diri sendiri, dikelompokkan per unit. */
+    /**
+     * Penerima yang bisa dipilih saat meneruskan: pegawai satu unit dengan yang meneruskan
+     * (mis. Eselon II Biro MKDI hanya melihat pegawai Biro MKDI). Admin tetap melihat semua.
+     */
     private function daftarPenerima(User $user): Collection
     {
         return User::query()
             ->with('unit')
             ->whereKeyNot($user->id)
+            ->when(!$user->isAdmin(), fn($q) => $q->where('unit_id', $user->unit_id))
             ->orderBy('name')
             ->get()
             ->map(function ($u) {

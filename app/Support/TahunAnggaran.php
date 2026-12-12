@@ -18,6 +18,27 @@ class TahunAnggaran
         return self::sah($tahun) ? $tahun : (int) now()->year;
     }
 
+    /**
+     * Tanggal acuan untuk halaman berbasis tanggal (kalender, jadwal pegawai, matriks):
+     * - TA = tahun berjalan  -> hari ini;
+     * - TA sudah lewat       -> 1 Desember TA itu (akhir tahun, data paling lengkap);
+     * - TA tahun depan       -> 1 Januari TA itu.
+     */
+    public static function tanggalAcuan(): \Carbon\Carbon
+    {
+        $ta = self::aktif();
+        $kini = now();
+
+        if ($ta === (int) $kini->year) {
+            return $kini->copy()->startOfDay();
+        }
+
+        return \Carbon\Carbon::create($ta, $ta < $kini->year ? 12 : 1, 1)->startOfDay();
+    }
+
+    /** Parameter alamat yang menyimpan tanggal/tahun; dibuang saat tahun anggaran diganti. */
+    public const PARAM_TANGGAL = ['tahun', 'tanggal', 'dari', 'sampai', 'bulan', 'start', 'end', 'minggu', 'hari'];
+
     public static function set(int $tahun): void
     {
         if (self::sah($tahun)) {

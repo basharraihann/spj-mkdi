@@ -73,11 +73,13 @@ class JadwalPegawaiController extends Controller
 
         $f = $this->filter($request);
         $mode = 'agenda';
+        // Rentang bawaan mengikuti tahun anggaran aktif (hari ini kalau TA = tahun berjalan)
+        $acuan = \App\Support\TahunAnggaran::tanggalAcuan()->toDateString();
 
         // Mulai 30 hari ke belakang supaya riwayat ikut tampil
-        $dari = $this->tgl($request->query('dari')) ?? Carbon::parse($hariIni)->subDays(self::HARI_MUNDUR)->toDateString();
+        $dari = $this->tgl($request->query('dari')) ?? Carbon::parse($acuan)->subDays(self::HARI_MUNDUR)->toDateString();
 
-        $sampaiDefault = Carbon::parse($hariIni)->addDays(self::HARI_MAJU)->toDateString();
+        $sampaiDefault = Carbon::parse($acuan)->addDays(self::HARI_MAJU)->toDateString();
         if ($sampaiDefault < $dari) {
             $sampaiDefault = Carbon::parse($dari)->addDays(29)->toDateString();
         }
@@ -199,7 +201,7 @@ class JadwalPegawaiController extends Controller
         $f = $this->filter($request);
         $daftar = $this->pegawaiBoleh($user);
 
-        $dari = $this->tgl($request->query('dari')) ?? $hariIni;
+        $dari = $this->tgl($request->query('dari')) ?? \App\Support\TahunAnggaran::tanggalAcuan()->toDateString();
         $sampai = $this->tgl($request->query('sampai'))
             ?? Carbon::parse($dari)->addDays(self::HARI_MATRIKS - 1)->toDateString();
         if ($sampai < $dari) {

@@ -32,7 +32,9 @@ return [
     |
     */
 
-    'lifetime' => (int) env('SESSION_LIFETIME', 120),
+    // 10080 menit = 7 hari. Bergeser: tiap kali aplikasi dibuka, hitungan mulai lagi dari awal,
+    // jadi akun baru keluar otomatis kalau aplikasi (PWA) tidak dibuka seminggu.
+    'lifetime' => (int) env('SESSION_LIFETIME', 10080),
 
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 

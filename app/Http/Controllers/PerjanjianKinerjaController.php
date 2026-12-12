@@ -76,7 +76,8 @@ class PerjanjianKinerjaController extends Controller
 
     public function create()
     {
-        $tahun = (int) now()->year + (now()->month >= 10 ? 1 : 0);
+        // Bawaan: tahun anggaran yang sedang aktif (dipilih saat login / dari sidebar)
+        $tahun = \App\Support\TahunAnggaran::aktif();
 
         $pk = new PerjanjianKinerja([
             'tahun' => $tahun,

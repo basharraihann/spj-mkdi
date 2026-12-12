@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
+use App\Support\CaptchaLogin;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -12,17 +14,21 @@ use Illuminate\Validation\ValidationException;
 
 class LoginRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
+    /** Salah password berapa kali sebelum dikunci sementara (per username + perangkat/IP). */
+    public const BATAS_SALAH = 5;
+
+    /** Lama kunci sementara, dalam detik (15 menit). */
+    public const LAMA_KUNCI = 900;
+
+    /** Batas total percobaan dari satu IP (mencegah coba-coba banyak username). */
+    private const BATAS_IP = 20;
+
     public function authorize(): bool
     {
         return true;
     }
 
     /**
-     * Get the validation rules that apply to the request.
-     *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
@@ -30,11 +36,22 @@ class LoginRequest extends FormRequest
         return [
             'username' => ['required', 'string'],
             'password' => ['required', 'string'],
+            'captcha' => ['required', 'string', 'max:10'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'username.required' => 'Username belum diisi.',
+            'password.required' => 'Password belum diisi.',
+            'captcha.required' => 'Kode captcha belum diisi.',
         ];
     }
 
     /**
-     * Attempt to authenticate the request's credentials.
+     * Cek captcha, lalu username dan password. Pesannya dibedakan: username tidak terdaftar
+     * atau password salah (beserta sisa percobaan sebelum dikunci sementara).
      *
      * @throws ValidationException
      */
@@ -42,45 +59,71 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('username', 'password'), $this->boolean('remember'))) {
-            RateLimiter::hit($this->throttleKey());
+        if (!CaptchaLogin::cocok($this->input('captcha'))) {
+            RateLimiter::hit($this->kunciIp(), self::LAMA_KUNCI);
 
             throw ValidationException::withMessages([
-                'username' => trans('auth.failed'),
+                'captcha' => 'Kode captcha tidak sesuai. Coba ketik kode yang baru.',
             ]);
+        }
+
+        $username = trim((string) $this->input('username'));
+
+        if (!User::where('username', $username)->exists()) {
+            RateLimiter::hit($this->kunciIp(), self::LAMA_KUNCI);
+
+            throw ValidationException::withMessages([
+                'username' => 'Username tidak terdaftar. Cek lagi ejaannya, ya.',
+            ]);
+        }
+
+        if (!Auth::attempt(['username' => $username, 'password' => (string) $this->input('password')])) {
+            RateLimiter::hit($this->throttleKey(), self::LAMA_KUNCI);
+            RateLimiter::hit($this->kunciIp(), self::LAMA_KUNCI);
+
+            $sisa = RateLimiter::remaining($this->throttleKey(), self::BATAS_SALAH);
+            $pesan = $sisa > 0
+                ? "Password salah. Sisa {$sisa} kali percobaan lagi sebelum akun dikunci sementara."
+                : 'Password salah. Akun dikunci sementara selama ' . (self::LAMA_KUNCI / 60) . ' menit.';
+
+            throw ValidationException::withMessages(['password' => $pesan]);
         }
 
         RateLimiter::clear($this->throttleKey());
     }
 
     /**
-     * Ensure the login request is not rate limited.
-     *
      * @throws ValidationException
      */
     public function ensureIsNotRateLimited(): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+        $kunci = null;
+        if (RateLimiter::tooManyAttempts($this->throttleKey(), self::BATAS_SALAH)) {
+            $kunci = $this->throttleKey();
+        } elseif (RateLimiter::tooManyAttempts($this->kunciIp(), self::BATAS_IP)) {
+            $kunci = $this->kunciIp();
+        }
+
+        if ($kunci === null) {
             return;
         }
 
         event(new Lockout($this));
 
-        $seconds = RateLimiter::availableIn($this->throttleKey());
+        $menit = max(1, (int) ceil(RateLimiter::availableIn($kunci) / 60));
 
         throw ValidationException::withMessages([
-            'username' => trans('auth.throttle', [
-                'seconds' => $seconds,
-                'minutes' => ceil($seconds / 60),
-            ]),
+            'username' => "Terlalu banyak percobaan login yang salah. Coba lagi dalam {$menit} menit.",
         ]);
     }
 
-    /**
-     * Get the rate limiting throttle key for the request.
-     */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('username')).'|'.$this->ip());
+        return Str::transliterate(Str::lower(trim((string) $this->input('username'))) . '|' . $this->ip());
+    }
+
+    private function kunciIp(): string
+    {
+        return 'login-ip|' . $this->ip();
     }
 }

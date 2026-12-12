@@ -83,6 +83,9 @@ class MemoTahapService
                     ->update(['dikirim_at' => now(), 'dikirim_oleh' => $userId]);
             });
         });
+
+        // Kabari TU Sekretariat yang membawahi unit memo (setelah transaksi berhasil)
+        \App\Support\NotifikasiMemo::dikirim($memo, $userId);
     }
 
     // K2 (gerbang='K2') hanya dari tahap dikirim; K3 (gerbang='K3') hanya dari tahap sakti.

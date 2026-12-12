@@ -964,6 +964,19 @@
                     F.cari.value = awal.cari || ''; F.status.value = awal.status || ''; F.tahap.value = awal.tahap || '';
                     F.dok.value = awal.dok || ''; F.pengajuan.checked = !!awal.pengajuan; F.lama.checked = !!awal.lama;
                 }
+                // Dibuka dari notifikasi "Memo baru masuk" (?cari=nomor): langsung cari memo itu, filter lain dikosongkan
+                const cariUrl = new URLSearchParams(location.search).get('cari');
+                if (cariUrl) {
+                    F.cari.value = cariUrl; F.status.value = ''; F.tahap.value = ''; F.dok.value = '';
+                    F.pengajuan.checked = false; F.lama.checked = false;
+                    const u = new URL(location.href); u.searchParams.delete('cari');
+                    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+                    setTimeout(function () {
+                        terapkan();
+                        const tr = document.querySelector('.js-memo-row:not([hidden])');
+                        if (tr) lompatKe(tr.dataset.id); // buka unitnya, gulir ke baris, lalu sorot
+                    }, 0);
+                }
                 let timer;
                 F.cari.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { tetapTampil.clear(); terapkan(); }, 150); });
                 [F.status, F.tahap, F.dok, F.pengajuan, F.lama].forEach(function (el) { el.addEventListener('change', function () { tetapTampil.clear(); terapkan(); }); });

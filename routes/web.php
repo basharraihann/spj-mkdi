@@ -56,11 +56,15 @@ Route::middleware('auth')->group(function () {
         ]);
         \App\Support\TahunAnggaran::set((int) $data['tahun']);
 
-        // Buang ?tahun= lama dari alamat asal supaya halaman langsung ikut tahun baru
+        // Buang parameter tanggal/tahun lama (?tahun=, ?tanggal=, ?dari=, ?bulan=, ...) dari alamat asal,
+        // supaya semua halaman (termasuk kalender, jadwal pegawai, matriks) langsung ikut tahun baru.
         $asal = url()->previous();
-        $bersih = preg_replace('/([?&])tahun=\d+&?/', '$1', $asal);
+        $bagian = parse_url($asal);
+        parse_str($bagian['query'] ?? '', $q);
+        $q = array_diff_key($q, array_flip(\App\Support\TahunAnggaran::PARAM_TANGGAL));
+        $bersih = strtok($asal, '?') . ($q ? '?' . http_build_query($q) : '');
 
-        return redirect(rtrim($bersih, '?&'))->with('success', 'Tahun anggaran diganti ke ' . $data['tahun'] . '.');
+        return redirect($bersih)->with('success', 'Tahun anggaran diganti ke ' . $data['tahun'] . '.');
     })->name('tahun-anggaran.set');
 
     // Menu per role: super admin mencentang menu yang muncul (dan boleh dibuka) untuk tiap role

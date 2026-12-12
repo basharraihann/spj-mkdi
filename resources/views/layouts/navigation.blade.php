@@ -321,10 +321,14 @@ Ikon: Heroicons v2 outline (stroke 1.6).
             {{-- Tombol Web Push (dulu di menu pengguna kanan atas). Disembunyikan sampai public/js/push.js
                  memastikan browser mendukung, lalu teksnya diisi push.js ("Aktifkan/Matikan notifikasi HP"). --}}
             <div :class="ikonSaja ? 'lg:opacity-0 lg:duration-100' : 'lg:delay-100'" class="transition-opacity duration-200">
-                <button type="button" data-push-toggle hidden data-url-key="{{ route('push.key') }}"
+                <button type="button" role="switch" aria-checked="false" data-push-toggle hidden data-url-key="{{ route('push.key') }}"
                     data-url-simpan="{{ route('push.simpan') }}" data-url-hapus="{{ route('push.hapus') }}"
-                    class="mb-1 w-full whitespace-nowrap rounded-lg px-3.5 py-1 text-left text-xs font-medium text-blue-700 transition hover:bg-blue-50 disabled:text-slate-400 disabled:hover:bg-transparent">
-                    Aktifkan notifikasi HP
+                    class="spj-push-switch group/push mb-1 flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-slate-50 disabled:cursor-not-allowed">
+                    <span class="min-w-0 flex-1">
+                        <span class="block whitespace-nowrap text-[13px] font-semibold text-slate-800">Notifikasi HP</span>
+                        <span data-push-label class="block truncate text-[11px] text-slate-500">Mati</span>
+                    </span>
+                    <span class="spj-switch" aria-hidden="true"><span class="spj-switch-knob"></span></span>
                 </button>
             </div>
             @foreach ($footer as $item)

@@ -58,6 +58,7 @@
                 $g['uraian_kegiatan'] ?? '',
                 $g['pic'] ?? '',
                 $g['unit'] ?? '',
+                $g['mak'] ?? '',
                 $g['jenis_label'] ?? '',
                 $tanggalIso,
                 $tanggalTampil,
@@ -169,7 +170,7 @@
                 <div class="flex flex-col gap-1 w-full sm:w-auto">
                     <label for="memo-filter-cari" class="text-xs font-semibold text-gray-600">Cari</label>
                     <input type="text" id="memo-filter-cari" autocomplete="off"
-                        placeholder="Nomor memo, uraian, PIC, atau unit..."
+                        placeholder="Nomor memo, uraian, MAK, PIC, atau unit..."
                         class="border border-gray-200 rounded-lg px-3.5 py-2 text-sm w-full sm:w-64 focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none transition">
                 </div>
 
@@ -219,6 +220,19 @@
                         </select>
                     </div>
                 @endif
+
+                {{-- MAK: dropdown dengan kotak cari (ketik sebagian kode MAK, mis. 524111) --}}
+                @php $makOptions = collect($groups)->pluck('mak')->filter()->unique()->sort()->values(); @endphp
+                <div class="flex flex-col gap-1 w-full sm:w-auto">
+                    <label for="memo-filter-mak" class="text-xs font-semibold text-gray-600">MAK</label>
+                    <select id="memo-filter-mak" class="js-searchable border border-gray-200 rounded-lg px-3.5 py-2 text-sm w-full sm:w-64 focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none transition"
+                        data-allow-empty="1" data-placeholder="Cari kode MAK...">
+                        <option value="">Semua MAK</option>
+                        @foreach ($makOptions as $kodeMak)
+                            <option value="{{ $kodeMak }}">{{ $kodeMak }}</option>
+                        @endforeach
+                    </select>
+                </div>
 
                 <div class="flex flex-col gap-1 w-full sm:w-auto">
                     <label for="memo-filter-pic" class="text-xs font-semibold text-gray-600">PIC</label>
@@ -274,7 +288,7 @@
                 @forelse ($groups as $g)
                     <article
                         class="js-memo-item bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5 memo-cols"
-                        data-search="{{ $g['search_blob'] }}" data-jenis="{{ $g['jenis'] }}" data-pic="{{ $g['pic'] }}"
+                        data-search="{{ $g['search_blob'] }}" data-jenis="{{ $g['jenis'] }}" data-pic="{{ $g['pic'] }}" data-mak="{{ $g['mak'] ?? '' }}"
                         data-unit="{{ $g['unit'] ?? '' }}" data-status="{{ $g['status_blob'] }}"
                         data-tahap="{{ $g['tahap_blob'] }}" data-tanggal="{{ $g['tanggal_iso'] }}">
 
@@ -918,6 +932,7 @@
             const tahapSelect = document.getElementById('memo-filter-tahap');
             const unitSelect = document.getElementById('memo-filter-unit'); // hanya ada untuk Keuangan
             const picSelect = document.getElementById('memo-filter-pic');
+            const makSelect = document.getElementById('memo-filter-mak');
             const dariInput = document.getElementById('memo-filter-dari');
             const sampaiInput = document.getElementById('memo-filter-sampai');
             const resetBtn = document.getElementById('memo-filter-reset');
@@ -935,6 +950,7 @@
                 const tahap = tahapSelect.value;
                 const unit = unitSelect ? unitSelect.value : '';
                 const pic = picSelect.value;
+                const mak = makSelect ? makSelect.value : '';
                 const dari = dariInput.value; // YYYY-MM-DD, bisa dibandingkan sebagai string
                 const sampai = sampaiInput.value;
 
@@ -947,13 +963,14 @@
                     const matchTahap = tahap === '' || (el.dataset.tahap || '').split(' ').includes(tahap);
                     const matchUnit = unit === '' || el.dataset.unit === unit;
                     const matchPic = pic === '' || el.dataset.pic === pic;
+                    const matchMak = mak === '' || el.dataset.mak === mak;
 
                     const tgl = el.dataset.tanggal || '';
                     const matchDari = dari === '' || (tgl !== '' && tgl >= dari);
                     const matchSampai = sampai === '' || (tgl !== '' && tgl <= sampai);
 
                     const ok = matchCari && matchJenis && matchStatus && matchTahap && matchUnit
-                        && matchPic && matchDari && matchSampai;
+                        && matchPic && matchMak && matchDari && matchSampai;
                     el.style.display = ok ? '' : 'none';
 
                     if (ok) {
@@ -972,6 +989,7 @@
             tahapSelect.addEventListener('change', applyFilter);
             if (unitSelect) unitSelect.addEventListener('change', applyFilter);
             picSelect.addEventListener('change', applyFilter);
+            if (makSelect) makSelect.addEventListener('change', applyFilter);
             dariInput.addEventListener('change', applyFilter);
             sampaiInput.addEventListener('change', applyFilter);
 
@@ -982,8 +1000,13 @@
                 tahapSelect.value = '';
                 if (unitSelect) unitSelect.value = '';
                 picSelect.value = '';
+                if (makSelect) makSelect.value = '';
                 dariInput.value = '';
                 sampaiInput.value = '';
+                // Dropdown dengan kotak cari baru ikut berubah tampilannya setelah event change
+                [jenisSelect, statusSelect, tahapSelect, unitSelect, picSelect, makSelect].forEach(function (s) {
+                    if (s) s.dispatchEvent(new Event('change', { bubbles: true }));
+                });
                 applyFilter();
             });
         })();

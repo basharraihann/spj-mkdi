@@ -488,7 +488,8 @@
                         <tr>
                             <td class="lbl">Pada Tanggal</td>
                             <td class="colon">:</td>
-                            <td>{{ now()->translatedFormat('d F Y') }}</td>
+                            {{-- SPD dikeluarkan pada tanggal berangkat peserta, bukan tanggal cetak --}}
+                            <td>{{ $tglMulaiSpd->translatedFormat('d F Y') }}</td>
                         </tr>
                     </table>
 
