@@ -8,7 +8,8 @@
         <div class="city-status">{{ session('status') }}</div>
     @endif
 
-    <form method="POST" action="{{ route('login') }}" x-data="{ kirim: false }" @submit="kirim = true">
+    <form method="POST" action="{{ route('login') }}" novalidate x-data="{ kirim: false }"
+        @submit="if (!cekIsian($el)) { $event.preventDefault(); return; } kirim = true">
         @csrf
 
         {{-- Username --}}
@@ -21,7 +22,7 @@
                         d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
                 </svg>
                 <input id="username" type="text" name="username" value="{{ old('username') }}"
-                    placeholder="Masukkan username" required autocomplete="username"
+                    placeholder="Masukkan username" required data-kosong="Username belum diisi." autocomplete="username"
                     @class(['is-galat' => $errors->has('username')])
                     @if (!$errors->any() || $errors->has('username')) autofocus @endif
                     @error('username') aria-invalid="true" aria-describedby="galat-username" @enderror />
@@ -41,7 +42,7 @@
                         d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
                 </svg>
                 <input id="password" x-bind:type="show ? 'text' : 'password'" type="password" name="password"
-                    placeholder="Masukkan password" required autocomplete="current-password"
+                    placeholder="Masukkan password" required data-kosong="Password belum diisi." autocomplete="current-password"
                     @class(['is-galat' => $errors->has('password')])
                     @if ($errors->has('password')) autofocus @endif
                     @error('password') aria-invalid="true" aria-describedby="galat-password" @enderror />
@@ -108,7 +109,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
                     </svg>
                 </button>
-                <input id="captcha" x-ref="cap" type="text" name="captcha" required maxlength="10"
+                <input id="captcha" x-ref="cap" type="text" name="captcha" required maxlength="10" data-kosong="Kode keamanan belum diisi. Ketik huruf pada gambar."
                     inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
                     placeholder="Ketik kode" class="cap-input @error('captcha') is-galat @enderror"
                     @if ($errors->has('captcha')) autofocus @endif
@@ -158,6 +159,42 @@
     </style>
 
     <script>
+        // Pesan "belum diisi" sendiri (bahasa Indonesia, di bawah kolom) menggantikan gelembung bawaan browser.
+        function cekIsian(form) {
+            let pertama = null;
+            form.querySelectorAll('[required]').forEach((el) => {
+                const kosong = !el.value.trim();
+                tandaiKosong(el, kosong);
+                if (kosong && !pertama) pertama = el;
+            });
+            if (pertama) pertama.focus();
+            return !pertama;
+        }
+
+        function tandaiKosong(el, kosong) {
+            const field = el.closest('.city-field');
+            let pesan = field.querySelector('.galat-kosong');
+            if (!kosong) {
+                if (pesan) pesan.remove();
+                if (!field.querySelector('.city-error:not(.galat-kosong)')) { el.classList.remove('is-galat'); el.removeAttribute('aria-invalid'); }
+                return;
+            }
+            field.querySelectorAll('.city-error').forEach((e) => e.remove()); // ganti pesan server lama
+            pesan = document.createElement('div');
+            pesan.className = 'city-error galat-kosong';
+            pesan.id = 'kosong-' + el.name;
+            pesan.setAttribute('role', 'alert');
+            pesan.textContent = el.dataset.kosong || 'Kolom ini belum diisi.';
+            field.appendChild(pesan);
+            el.classList.add('is-galat');
+            el.setAttribute('aria-invalid', 'true');
+            el.setAttribute('aria-describedby', pesan.id);
+            if (!el.dataset.pantauKosong) {
+                el.dataset.pantauKosong = '1';
+                el.addEventListener('input', () => { if (el.value.trim()) tandaiKosong(el, false); });
+            }
+        }
+
         // Captcha login: simpan satu gambar cadangan (blob) supaya tombol ganti langsung menukar gambar.
         function captchaLogin(url) {
             return {
