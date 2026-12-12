@@ -26,7 +26,7 @@
     --ui-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 4px 16px -8px rgba(15, 23, 42, .08);
     --ui-ring: 0 0 0 3px rgba(37, 99, 235, .16);
 
-    --bn-h: 64px;
+    --bn-h: 0px; /* bottom nav HP sudah tidak dipakai */
     /* tinggi bottom nav (mobile) */
     --sat: env(safe-area-inset-top, 0px);
     --sab: env(safe-area-inset-bottom, 0px);
@@ -272,10 +272,42 @@ body.spj-body .bg-gray-100.min-h-screen {
     color: #1f2937;
 }
 
-/* Ruang aman di bawah konten supaya tidak tertutup bottom nav */
+/* Ruang aman di bawah konten (notch/home indicator HP) */
 .spj-main {
     padding-bottom: calc(var(--bn-h) + var(--sab) + 12px);
 }
+
+/* ---------- Tombol menu HP (kanan atas) ---------- */
+.spj-burger {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: inline-grid;
+    place-items: center;
+    color: #334155;
+    background: transparent;
+    transition: background-color .2s ease, transform .15s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+.spj-burger:hover { background: #f1f5f9; }
+.spj-burger:active { transform: scale(.94); }
+.spj-burger span {
+    position: absolute;
+    left: 11px;
+    width: 18px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform .42s cubic-bezier(.32,.72,0,1), opacity .25s ease, top .42s cubic-bezier(.32,.72,0,1);
+}
+.spj-burger span:nth-child(1) { top: 13px; }
+.spj-burger span:nth-child(2) { top: 19px; width: 12px; left: 17px; }
+.spj-burger span:nth-child(3) { top: 25px; }
+.spj-burger.is-open span:nth-child(1) { top: 19px; transform: rotate(45deg); }
+.spj-burger.is-open span:nth-child(2) { opacity: 0; transform: translateX(6px); }
+.spj-burger.is-open span:nth-child(3) { top: 19px; transform: rotate(-45deg); }
+@media (min-width: 1024px) { .spj-burger { display: none; } }
 
 @media (min-width: 1024px) {
     .spj-main {

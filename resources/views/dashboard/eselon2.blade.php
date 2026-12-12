@@ -11,6 +11,7 @@
             @include('dashboard.partials.sapaan')
 
             @include('dashboard.partials.eselon2-chart')
+            @include('dashboard.partials.wawasan')
             @include('dashboard.partials.serapan')
         </div>
     </div>

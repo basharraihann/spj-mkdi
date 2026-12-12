@@ -27,15 +27,14 @@ class MemoStatusController extends Controller
         // MemoStatusService::ubah() melepas scope 'unit' (alur Keuangan lintas unit).
         // Supaya unit kerja tidak bisa mengubah memo unit lain, cek kepemilikan di sini:
         // findOrFail di bawah kena scope 'unit', jadi unit lain mendapat 404.
-        if (!$request->user()?->can('kelola-anggaran')) {
-            try {
-                [$tipe, $id] = MemoStatusService::parse($memo);
-            } catch (\DomainException $e) {
-                abort(404);
-            }
-
-            ($tipe === 'entry' ? MemoEntry::class : Agenda::class)::findOrFail($id);
+        // Berlaku juga untuk Keuangan: TU Sekretariat hanya boleh memo di cakupan unitnya.
+        try {
+            [$tipe, $id] = MemoStatusService::parse($memo);
+        } catch (\DomainException $e) {
+            abort(404);
         }
+
+        ($tipe === 'entry' ? MemoEntry::class : Agenda::class)::findOrFail($id);
 
         try {
             MemoTahapService::ubahStatusManual(

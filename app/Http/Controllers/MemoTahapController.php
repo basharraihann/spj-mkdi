@@ -41,6 +41,10 @@ class MemoTahapController extends Controller
 
     public function putusan(Request $request, int $pengajuan)
     {
+        $memoKey = \Illuminate\Support\Facades\DB::table('memo_pengajuan_kembali')->where('id', $pengajuan)->value('memo_key');
+        abort_if(!$memoKey, 404);
+        $this->pastikanAkses($memoKey);
+
         $data = $request->validate([
             'setuju' => 'required|boolean',
             'catatan' => 'nullable|string|max:1000',
@@ -54,6 +58,7 @@ class MemoTahapController extends Controller
 
     public function verifikasi(Request $request, string $memo)
     {
+        $this->pastikanAkses($memo);
         $data = $request->validate([
             'gerbang' => 'required|in:K2,K3',
             'lolos' => 'required|boolean',
@@ -68,6 +73,7 @@ class MemoTahapController extends Controller
 
     public function inputSakti(Request $request, string $memo)
     {
+        $this->pastikanAkses($memo);
         $data = $request->validate([
             'tanggal' => 'nullable|date',
             'jenis_dokumen' => 'required|in:SPP,SPBy',
@@ -85,6 +91,7 @@ class MemoTahapController extends Controller
 
     public function ubahNomorSakti(Request $request, string $memo)
     {
+        $this->pastikanAkses($memo);
         $data = $request->validate([
             'jenis_dokumen' => 'required|in:SPP,SPBy',
             'nomor_spp_spby' => 'required|string|max:100',
@@ -98,6 +105,7 @@ class MemoTahapController extends Controller
 
     public function selesaiOtp(string $memo)
     {
+        $this->pastikanAkses($memo);
         return $this->jalankan(
             fn() => MemoTahapService::selesaiOtp($memo),
             'OTP PPK selesai, pengembalian ditutup.'
@@ -108,6 +116,7 @@ class MemoTahapController extends Controller
     public function tarikKembali(Request $request, string $memo)
     {
         abort_unless($request->user()?->can('kelola-anggaran'), 403);
+        $this->pastikanAkses($memo);
 
         $data = $request->validate([
             'alasan' => ['required', 'string', 'max:500'],
@@ -135,22 +144,10 @@ class MemoTahapController extends Controller
             ->with('success', $pesanSukses);
     }
 
-    // findOrFail memakai global scope 'unit', jadi unit lain mendapat 404.
+    // findOrFail memakai global scope 'unit' (cakupan unit akun), jadi unit di luar cakupan mendapat 404.
     private function pastikanAkses(string $memo): void
     {
-        if (preg_match('/^entry-(\d+)$/', $memo, $m)) {
-            MemoEntry::findOrFail($m[1]);
-            return;
-        }
-
-        if (preg_match('/^agenda-(\d+)-(pns|non_pns)$/', $memo, $m)) {
-            $agenda = Agenda::findOrFail($m[1]);
-            $nomor = $m[2] === 'pns' ? $agenda->nomor_memo_pns : $agenda->nomor_memo_non_pns;
-            abort_if(blank($nomor), 404);
-            return;
-        }
-
-        abort(404);
+        \App\Support\MemoAkses::pastikan($memo);
     }
 
     // Langkah 2 + K1: jalankan ulang aturan yang sama dengan store/update.

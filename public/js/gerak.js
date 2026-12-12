@@ -12,11 +12,20 @@
     var punyaKelas = function (el, k) { return (' ' + el.className + ' ').indexOf(' ' + k + ' ') > -1; };
     var dilewati = function (el) { return el.closest('[data-tanpa-gerak], form, [role="dialog"], .modal'); };
 
-    // 1. Blok besar: section dan kartu rounded-2xl yang tidak bersarang di blok lain
+    // 1. Grid kartu (2–30 anak, bukan formulir). Duluan, supaya kartunya tidak ikut dapat efek blok (animasi dobel).
+    main.querySelectorAll('[class*="grid"]').forEach(function (el) {
+        if (typeof el.className !== 'string' || !punyaKelas(el, 'grid')) return;
+        var n = el.children.length;
+        if (n < 2 || n > 30 || dilewati(el) || el.closest('.gerak-tumpuk')) return;
+        if (el.querySelector('input, select, textarea')) return;
+        el.classList.add('gerak-tumpuk');
+    });
+
+    // 2. Blok besar: section dan kartu rounded-2xl yang tidak bersarang di blok/grid lain
     main.querySelectorAll('section, [class*="rounded-2xl"]').forEach(function (el) {
         if (typeof el.className !== 'string' || dilewati(el)) return;
         if (el.tagName !== 'SECTION' && !punyaKelas(el, 'rounded-2xl')) return;
-        if (el.parentElement && el.parentElement.closest('.gerak-sorot, .gerak-tumpuk')) return;
+        if (el.classList.contains('gerak-tumpuk') || (el.parentElement && el.parentElement.closest('.gerak-sorot, .gerak-tumpuk'))) return;
         el.classList.add('gerak-sorot');
         // Lepas kelas setelah selesai supaya transform tidak mengganggu sticky/fixed di dalamnya
         el.addEventListener('animationend', function lepas(e) {
@@ -24,15 +33,6 @@
             el.classList.remove('gerak-sorot', 'gerak-tunggu');
             el.removeEventListener('animationend', lepas);
         });
-    });
-
-    // 2. Grid kartu (2–30 anak, bukan formulir)
-    main.querySelectorAll('[class*="grid"]').forEach(function (el) {
-        if (typeof el.className !== 'string' || !punyaKelas(el, 'grid')) return;
-        var n = el.children.length;
-        if (n < 2 || n > 30 || dilewati(el) || el.closest('.gerak-tumpuk')) return;
-        if (el.querySelector('input, select, textarea')) return;
-        el.classList.add('gerak-tumpuk');
     });
 
     // 3. Baris tabel

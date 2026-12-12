@@ -214,6 +214,55 @@ class User extends Authenticatable
         return $this->role === self::ROLE_ESELON2;
     }
 
+    /** Cache cakupan unit selama satu request. */
+    private ?array $cakupanUnit = null;
+
+    /**
+     * Unit yang datanya (memo, agenda, nominatif, dst.) boleh dilihat dan diproses akun ini.
+     * null = semua unit (admin / super admin).
+     *
+     * - TU Sekretariat: unitnya + unit di bawahnya (path). Kalau unitnya berjenis 'sesdep' atau
+     *   ditandai is_sekretariat, dasarnya naik ke induk: TU Sesdep D2 memegang seluruh Deputi 2
+     *   (Sesdep + Asdep 1-5). TU Sekretariat di Biro MKDI hanya memegang Biro MKDI.
+     * - Role lain: unitnya sendiri.
+     *
+     * Jadi tidak perlu tag tambahan di akun: cukup unit akun + jenis unit di Struktur Unit.
+     *
+     * @return int[]|null
+     */
+    public function unitCakupan(): ?array
+    {
+        if ($this->isAdmin()) {
+            return null;
+        }
+        if ($this->cakupanUnit !== null) {
+            return $this->cakupanUnit;
+        }
+
+        $ids = $this->unit_id ? [(int) $this->unit_id] : [];
+
+        if ($this->isTuSekretariat() && $this->unit_id) {
+            $unit = Unit::find($this->unit_id);
+            $dasar = $unit;
+            if ($unit && $unit->parent_id && ($unit->jenis === 'sesdep' || $unit->is_sekretariat)) {
+                $dasar = Unit::find($unit->parent_id) ?? $unit;
+            }
+            if ($dasar && filled($dasar->path)) {
+                $ids = Unit::where('path', 'like', $dasar->path . '%')->pluck('id')->map(fn($i) => (int) $i)->all();
+            }
+        }
+
+        return $this->cakupanUnit = array_values(array_unique($ids));
+    }
+
+    /** Cakupan berisi lebih dari satu unit (admin atau TU Sesdep). */
+    public function cakupanLintasUnit(): bool
+    {
+        $c = $this->unitCakupan();
+
+        return $c === null || count($c) > 1;
+    }
+
     /**
      * Boleh approval di Monitoring Memo.
      */

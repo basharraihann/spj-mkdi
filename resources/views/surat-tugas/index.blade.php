@@ -42,7 +42,13 @@
                                 <tr class="group">
                                     <td data-hp="nomor" class="border-b border-slate-100 px-4 py-3 align-top text-gray-700 group-hover:bg-blue-50/40">{{ $daftar->firstItem() + $loop->index }}</td>
                                     <td data-hp="judul" class="border-b border-slate-100 px-4 py-3 align-top group-hover:bg-blue-50/40">
-                                        <div class="font-semibold text-gray-900">{{ $st->nomor }}</div>
+                                        @if ($st->nomor === \App\Http\Controllers\SuratTugasController::NOMOR_BAWAAN)
+                                            <span class="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600" title="Nomor diisi otomatis oleh Srikandi">
+                                                <span class="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>Nomor dari Srikandi
+                                            </span>
+                                        @else
+                                            <div class="font-semibold text-gray-900">{{ $st->nomor }}</div>
+                                        @endif
                                         <div class="mt-0.5 text-[11px] text-gray-400">{{ $st->tanggal_surat?->format('d/m/Y') }}@if (auth()->user()->isAdmin() && $st->unit) · {{ $st->unit->nama }}@endif</div>
                                     </td>
                                     <td class="border-b border-slate-100 px-4 py-3 align-top text-gray-700 group-hover:bg-blue-50/40">
@@ -50,23 +56,46 @@
                                         <div class="mt-0.5 text-[11px] text-gray-400">{{ $st->rentang_label }}@if ($st->tempat) · {{ \Illuminate\Support\Str::limit($st->tempat, 50) }}@endif</div>
                                     </td>
                                     <td data-label="Peserta" class="border-b border-slate-100 px-4 py-3 align-top text-gray-700 group-hover:bg-blue-50/40">
-                                        <div>
-                                        @if ($st->peserta->count() > 1)
-                                            <span class="mb-1 inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">{{ $st->peserta->count() }} pegawai · lampiran</span>
+                                        @php $jumlahPeserta = $st->peserta->count(); @endphp
+                                        @if ($jumlahPeserta)
+                                            <div x-data="{ semua: false }" class="min-w-[12rem]">
+                                                <div class="flex items-center gap-2.5">
+                                                    <div class="flex -space-x-2">
+                                                        @foreach ($st->peserta->take(3) as $p)
+                                                            <x-avatar :nama="$p->nama" class="h-7 w-7 text-[10px] ring-2 ring-white" />
+                                                        @endforeach
+                                                        @if ($jumlahPeserta > 3)
+                                                            <span class="grid h-7 w-7 place-items-center rounded-full bg-slate-100 text-[10px] font-semibold text-slate-600 ring-2 ring-white">+{{ $jumlahPeserta - 3 }}</span>
+                                                        @endif
+                                                    </div>
+                                                    <div class="min-w-0 text-[12px] leading-tight">
+                                                        <p class="font-medium text-slate-800">{{ $jumlahPeserta }} pegawai</p>
+                                                        <p class="text-[11px] text-slate-400">{{ $jumlahPeserta > 1 ? 'Nama di lampiran' : 'Tanpa lampiran' }}</p>
+                                                    </div>
+                                                </div>
+                                                <ul class="mt-2 space-y-0.5 text-[12.5px] text-slate-700">
+                                                    @foreach ($st->peserta as $p)
+                                                        <li @if ($loop->index >= 2) x-show="semua" x-cloak @endif class="flex items-center gap-1.5 truncate">
+                                                            <span class="h-1 w-1 shrink-0 rounded-full bg-slate-300" aria-hidden="true"></span>{{ $p->nama }}
+                                                        </li>
+                                                    @endforeach
+                                                </ul>
+                                                @if ($jumlahPeserta > 2)
+                                                    <button type="button" @click="semua = !semua"
+                                                        class="mt-1 text-[11px] font-medium text-blue-600 hover:text-blue-800"
+                                                        x-text="semua ? 'Sembunyikan' : 'Lihat {{ $jumlahPeserta - 2 }} lainnya'"></button>
+                                                @endif
+                                            </div>
+                                        @else
+                                            <span class="text-xs text-slate-400">Belum ada peserta</span>
                                         @endif
-                                        @forelse ($st->peserta as $p)
-                                            <div>{{ $p->nama }}</div>
-                                        @empty
-                                            <span class="text-gray-300">—</span>
-                                        @endforelse
-                                        </div>
                                     </td>
                                     <td data-hp="aksi" class="border-b border-slate-100 px-4 py-3 align-top group-hover:bg-blue-50/40">
-                                        <div class="flex flex-wrap justify-end gap-1.5">
-                                            <x-tombol-aksi jenis="ubah" :href="route('surat-tugas.edit', $st)" />
-                                            <x-tombol-aksi jenis="pdf" :href="route('surat-tugas.pdf', $st)" target="_blank" />
+                                        <div class="flex items-center justify-end gap-1">
+                                            <x-tombol-aksi jenis="pdf" :href="route('surat-tugas.pdf', $st)" target="_blank">PDF</x-tombol-aksi>
+                                            <x-tombol-aksi jenis="ubah" :href="route('surat-tugas.edit', $st)" :hanya-ikon="true" />
                                             <x-delete-button :action="route('surat-tugas.destroy', $st)" :label="'Surat Tugas ' . $st->nomor"
-                                                :id="'st-' . $st->id" />
+                                                :id="'st-' . $st->id" :hanya-ikon="true" />
                                         </div>
                                     </td>
                                 </tr>

@@ -10,6 +10,8 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
             @include('dashboard.partials.sapaan')
 
+            @include('dashboard.partials.wawasan')
+
             @include('dashboard.partials.serapan')
         </div>
     </div>

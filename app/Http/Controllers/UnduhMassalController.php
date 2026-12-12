@@ -294,7 +294,8 @@ class UnduhMassalController extends Controller
     private function daftarMemo()
     {
         $lintas = $this->lintasUnit();
-        $rows = app(MonitoringMemoController::class)->semuaMemo($lintas);
+        // Scope 'unit' membatasi TU Sekretariat ke cakupannya; hanya admin yang melepasnya.
+        $rows = app(MonitoringMemoController::class)->semuaMemo((bool) auth()->user()?->isAdmin());
 
         if ($lintas) {
             $rows = $rows->reject(fn($m) => in_array($m['tahap'], ['draft', 'dikembalikan'], true));

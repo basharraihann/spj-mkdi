@@ -128,6 +128,8 @@ Props:
 
                 // Cegah klik ganda
                 document.querySelectorAll('.js-aksi').forEach(function (b) { b.disabled = true; });
+                // Halaman yang menyediakan window.aksiAjax (mis. Monitoring Memo) mengirim tanpa reload
+                if (typeof window.aksiAjax === 'function') { window.aksiAjax(btn.dataset.url, fields, btn); return; }
                 kirimAksi(btn.dataset.url, fields);
             });
         })();

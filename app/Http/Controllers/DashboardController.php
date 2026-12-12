@@ -52,7 +52,10 @@ class DashboardController extends Controller
             $data += $this->dataEselon2($serapan);
         } elseif ($user->isTuSekretariat()) {
             $jenis = 'sekretariat';
-            $sapaan = 'Pantau serapan anggaran dan proses memo seluruh unit.';
+            $cakupan = count($user->unitCakupan() ?? []);
+            $sapaan = $cakupan > 1
+                ? "Pantau serapan anggaran dan proses memo {$cakupan} unit di kedeputian kamu."
+                : 'Pantau serapan anggaran dan proses memo unit kamu.';
             $aksi = [
                 ['label' => 'Monitoring Memo', 'route' => 'monitoring.index', 'primary' => true],
                 ['label' => 'Realisasi Anggaran', 'route' => 'anggaran.index'],
@@ -85,6 +88,9 @@ class DashboardController extends Controller
             ];
             $data += $this->dataSpj($request);
         }
+
+        // Wawasan lintas menu (memo, kegiatan, disposisi, IKU) sesuai role
+        $data['wawasan'] = \App\Services\DashboardWawasan::untuk($user);
 
         // dashboard/admin, dashboard/eselon2, dashboard/sekretariat, dashboard/tu-unit, dashboard/staf
         return view('dashboard.' . str_replace('_', '-', $jenis), $data + compact('jenis', 'sapaan', 'aksi'));

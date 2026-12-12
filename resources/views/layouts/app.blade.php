@@ -41,7 +41,10 @@
 
         @include('layouts.navigation')
 
-        <div x-show="sidebarOpen" x-cloak x-transition.opacity.duration.300ms @click="sidebarOpen = false" class="fixed inset-0 bg-black/40 z-30 lg:hidden">
+        <div x-show="sidebarOpen" x-cloak
+            x-transition:enter="transition-opacity duration-300 ease-out" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+            x-transition:leave="transition-opacity duration-200 ease-in" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+            @click="sidebarOpen = false" class="fixed inset-0 z-30 bg-slate-900/30 backdrop-blur-[2px] lg:hidden">
         </div>
 
         <div x-cloak class="flex-1 flex flex-col min-w-0 transition-[margin] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
@@ -62,6 +65,12 @@
                     </button>
 
                     <x-lonceng />
+
+                    {{-- Tombol menu (HP/tablet): garis tiga berubah jadi silang --}}
+                    <button type="button" class="spj-burger lg:hidden" @click="sidebarOpen = !sidebarOpen"
+                        :class="{ 'is-open': sidebarOpen }" :aria-expanded="sidebarOpen.toString()" aria-label="Buka menu">
+                        <span></span><span></span><span></span>
+                    </button>
                     {{-- Profil (avatar + nama, Profile, Log Out) sekarang ada di sidebar, jadi tidak ditampilkan lagi di sini. --}}
                 </div>
             </div>
@@ -89,8 +98,7 @@
         </div>
     </div>
 
-    {{-- Bottom navigation (HP) --}}
-    @include('layouts.bottom-nav')
+    {{-- Bottom navigation HP dimatikan: menu dibuka dari tombol kanan atas (spj-burger). File layouts/bottom-nav masih disimpan. --}}
 
     {{--
     Dialog global (SweetAlert2), tampilannya seragam di SEMUA halaman.

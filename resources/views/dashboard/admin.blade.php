@@ -12,6 +12,7 @@
 
             @include('dashboard.partials.ringkasan-admin')
             @include('dashboard.partials.stat-spj')
+            @include('dashboard.partials.wawasan')
             @include('dashboard.partials.serapan')
             @include('dashboard.partials.tren-kalender')
         </div>

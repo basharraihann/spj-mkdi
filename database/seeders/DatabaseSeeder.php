@@ -37,6 +37,10 @@ class DatabaseSeeder extends Seeder
             PengRiilRateSeeder::class,
             SbmFlatRateSeeder::class,
             SbmRateSeeder::class,
+
+            // Data contoh pemakaian (butuh MAK di mak_options; dilewati otomatis kalau belum ada)
+            DisposisiSeeder::class,         // surat contoh Biro MKDI (nomor agenda CONTOH-)
+            SimulasiDuaBulanSeeder::class,  // simulasi 2 bulan pemakaian, dicatat di storage/app/private/seed-simulasi.json
         ]);
     }
 }

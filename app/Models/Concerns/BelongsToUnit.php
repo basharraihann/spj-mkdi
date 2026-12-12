@@ -10,14 +10,15 @@ trait BelongsToUnit
 {
     protected static function bootBelongsToUnit(): void
     {
-        // Non-admin hanya lihat data unit sendiri
+        // Non-admin hanya lihat data unit dalam cakupannya (lihat User::unitCakupan()):
+        // umumnya unit sendiri; TU Sesdep seluruh unit di kedeputiannya.
         static::addGlobalScope('unit', function (Builder $builder) {
             $user = auth()->user();
 
             if ($user && !$user->isAdmin()) {
-                $builder->where(
+                $builder->whereIn(
                     $builder->getModel()->getTable() . '.unit_id',
-                    $user->unit_id
+                    $user->unitCakupan() ?: [0]
                 );
             }
         });

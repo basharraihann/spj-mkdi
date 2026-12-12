@@ -37,8 +37,8 @@ class MemoController extends Controller
      */
     public function index(Request $request)
     {
-        // Keuangan (TU) membaca lintas unit; unit kerja tetap dibatasi scope 'unit'.
-        $lintasUnit = (bool) auth()->user()?->can('kelola-anggaran');
+        // Admin membaca semua unit; selain itu dibatasi scope 'unit' (TU Sesdep: seluruh kedeputiannya).
+        $lintasUnit = (bool) auth()->user()?->isAdmin();
 
         // Label unit pengirim (kolom kode/nama: sesuaikan dengan tabel units).
         $unitMap = Unit::all()->mapWithKeys(
@@ -507,7 +507,7 @@ class MemoController extends Controller
     {
         // Keuangan membaca lintas unit; unit kerja tetap dibatasi scope 'unit' (404 untuk unit lain).
         $memo = MemoEntry::query()
-            ->when(auth()->user()?->can('kelola-anggaran'), fn($q) => $q->withoutGlobalScope('unit'))
+            ->when(auth()->user()?->isAdmin(), fn($q) => $q->withoutGlobalScope('unit'))
             ->findOrFail($memo);
 
         $memo->load(['pic', 'ppk', 'bendahara', 'penanggungJawab', 'petugasVerifikasi']);

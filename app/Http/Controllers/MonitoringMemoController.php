@@ -32,8 +32,9 @@ class MonitoringMemoController extends Controller
     {
         $user = auth()->user();
 
-        // TU Sekretariat melihat semua unit. 'tu' = role lama, dipertahankan sampai user lama dimigrasi.
-        return (bool) ($user?->isAdmin() || $user?->isTuSekretariat() || $user?->role === User::ROLE_TU);
+        // Hanya admin yang melepas scope. TU Sekretariat dibatasi cakupan unitnya lewat scope 'unit'
+        // (Biro: unitnya sendiri; Sesdep: seluruh kedeputian), lihat User::unitCakupan().
+        return (bool) $user?->isAdmin();
     }
 
     public function index()
@@ -84,6 +85,10 @@ class MonitoringMemoController extends Controller
         $dilewati = 0;
 
         foreach ($data['ids'] as $id) {
+            if (!\App\Support\MemoAkses::boleh($id)) {
+                $dilewati++;
+                continue;
+            }
             try {
                 if ($data['status'] === 'sakti') {
                     // Hanya memo yang sudah lolos K2 (tahap lolos_spk).

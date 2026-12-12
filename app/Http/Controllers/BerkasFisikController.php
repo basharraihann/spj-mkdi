@@ -10,6 +10,7 @@ class BerkasFisikController extends Controller
     public function simpan(Request $r, $memo)
     {
         abort_unless($r->user()?->can('kelola-anggaran'), 403);
+        \App\Support\MemoAkses::pastikan($memo);
         $data = $r->validate(['posisi' => ['required', 'in:Tim Keuangan,PPSPM,Unit']]);
 
         $terakhir = DB::table('memo_berkas_fisik')

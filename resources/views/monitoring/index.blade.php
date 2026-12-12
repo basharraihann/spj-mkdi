@@ -1,4 +1,6 @@
 <x-app-layout title="Monitoring Memo">
+    {{-- Galat validasi untuk aksi tanpa reload (dibaca script, tidak tampil) --}}
+    <div id="mon-galat" class="hidden" data-error="{{ $errors->first() }}"></div>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 leading-tight">
             {{ __('Monitoring Memo & Anggaran') }}
@@ -17,6 +19,10 @@
         $statusDot = fn($s) => \App\Support\Warna::dot('status', $s ?: 'outstanding');
 
         $bisaKelola = auth()->user()?->can('kelola-anggaran');
+        // Unit kerja (dan admin) boleh mengirim memo draft ke Keuangan langsung dari halaman ini
+        // Refresh tanpa reload: ?baris=ID hanya merender baris memo itu (ringkasan & progres unit tetap lengkap)
+    $fokusBaris = request()->filled('baris') ? (string) request('baris') : null;
+    $bisaKirimUnit = in_array(auth()->user()?->role, ['user', 'admin', 'super_admin'], true);
 
         // Tahap alur memo (dari tabel memo_progres). 'sp2d' bukan tahap di tabel,
         // melainkan tampilan untuk memo yang statusnya sudah SP2D.
@@ -196,8 +202,8 @@
                     </div>
                 </div>
 
-                {{-- Filter & pencarian --}}
-                <div class="px-3 pb-3 sm:px-6 sm:pb-4">
+                {{-- Filter & pencarian (menempel di bawah topbar saat di-scroll) --}}
+                <div id="filter-beku" class="mon-filter-beku px-3 pb-3 sm:px-6 sm:pb-4">
                     <div id="filter-bar"
                         class="grid grid-cols-3 items-end gap-2 rounded-xl border border-gray-200 bg-gray-50 p-2.5 sm:flex sm:flex-wrap sm:gap-3 sm:p-3">
                         <div class="col-span-3 sm:grow sm:basis-64">
@@ -369,6 +375,7 @@
                                                 </thead>
                                                 <tbody class="divide-y divide-gray-100">
                                                     @foreach ($daftar as $m)
+                                                                                @continue($fokusBaris !== null && (string) $m['id'] !== $fokusBaris)
                                                                                 @php
                                                                                     $st = $m['_status'];
                                                                                     $tahap = $m['tahap'] ?? 'draft';
@@ -398,7 +405,7 @@
                                                                                         $u['label'],
                                                                                     ])));
                                                                                 @endphp
-                                                                                <tr class="js-memo-row hover:bg-blue-50/30 transition" data-cari="{{ $cari }}"
+                                                                                <tr class="js-memo-row hover:bg-blue-50/30 transition" data-id="{{ $m['id'] }}" data-cari="{{ $cari }}"
                                                                                     data-status="{{ $st }}" data-tahap="{{ $tahapTampil }}"
                                                                                     data-dok="{{ $dok }}" data-pengajuan="{{ $pengajuan ? 1 : 0 }}"
                                                                                     data-umur="{{ (int) ($m['umur'] ?? 0) }}" data-log="{{ $logId }}">
@@ -478,6 +485,17 @@
                                                                                                 <span class="font-semibold">Pengajuan pengembalian menunggu
                                                                                                     keputusan:</span>
                                                                                                 {{ $pengajuan['alasan'] }}
+                                                                                            </div>
+                                                                                        @endif
+
+                                                                                        {{-- Unit kerja: kirim memo ke Keuangan langsung dari sini --}}
+                                                                                        @if ($bisaKirimUnit && in_array($tahap, ['draft', 'dikembalikan'], true) && $st === 'outstanding' && !$pengajuan)
+                                                                                            <div class="mt-1.5">
+                                                                                                <x-aksi-button varian="biru" :url="route('memo.kirim', $m['id'])"
+                                                                                                    :konfirmasi="'Kirim memo ' . $m['nomor_memo'] . ' ke Keuangan? Kalau sudah dikirim, memonya nggak bisa diedit lagi, ya.'">
+                                                                                                    <svg class="-ml-0.5 mr-1 inline-block h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" /></svg>
+                                                                                                    Kirim ke Keuangan
+                                                                                                </x-aksi-button>
                                                                                             </div>
                                                                                         @endif
 
@@ -780,10 +798,12 @@
                     simpan(K.unit, Array.from(unitBuka));
                 }
             }
-            document.querySelectorAll('.js-unit-toggle').forEach(function (btn) {
-                btn.addEventListener('click', function () {
-                    setUnit(btn, document.getElementById(btn.dataset.target).classList.contains('hidden'), true);
-                });
+            // Semua klik/submit di bawah memakai delegasi (dipasang sekali di document),
+            // jadi baris yang diganti setelah aksi tanpa reload tetap berfungsi.
+            document.addEventListener('click', function (e) {
+                const btn = e.target.closest('.js-unit-toggle');
+                if (!btn) return;
+                setUnit(btn, document.getElementById(btn.dataset.target).classList.contains('hidden'), true);
             });
 
             // ---------- Log memo
@@ -798,19 +818,19 @@
                     simpan(K.log, Array.from(logBuka));
                 }
             }
-            document.querySelectorAll('.js-log-toggle').forEach(function (b) {
-                b.addEventListener('click', function () {
-                    setLog(b, document.getElementById(b.dataset.target).classList.contains('hidden'), true);
-                });
+            document.addEventListener('click', function (e) {
+                const b = e.target.closest('.js-log-toggle');
+                if (!b) return;
+                setLog(b, document.getElementById(b.dataset.target).classList.contains('hidden'), true);
             });
 
             // ---------- Kegiatan: Selengkapnya / Tutup
-            document.querySelectorAll('.js-kegiatan-toggle').forEach(function (t) {
-                t.addEventListener('click', function () {
-                    const p = t.parentElement.querySelector('.js-kegiatan');
-                    const ringkas = p.classList.toggle('kegiatan-clamp');
-                    t.textContent = ringkas ? 'Selengkapnya' : 'Tutup';
-                });
+            document.addEventListener('click', function (e) {
+                const t = e.target.closest('.js-kegiatan-toggle');
+                if (!t) return;
+                const p = t.parentElement.querySelector('.js-kegiatan');
+                const ringkas = p.classList.toggle('kegiatan-clamp');
+                t.textContent = ringkas ? 'Selengkapnya' : 'Tutup';
             });
 
             // ---------- Berkas Fisik: konfirmasi dulu, baru simpan (dicatat di Log)
@@ -845,14 +865,11 @@
                             sel.dataset.awal = sel.value;
         warnai(sel);
         if (dlgBerkas && dlgBerkas.open) dlgBerkas.close();
-        try {
-            sessionStorage.setItem('toast.pending', JSON.stringify({
-                pesan: 'Berkas fisik memo ' + (sel.dataset.memo || '') + ' dipindah ke ' + sel.value + '.',
-                jenis: 'ok',
-            }));
-        } catch (e) { }
         selBerkas = null;
-        location.reload(); // supaya entri baru langsung muncul di Log
+        window.tampilToast('Berkas fisik memo ' + (sel.dataset.memo || '') + ' dipindah ke ' + sel.value + '.', 'ok');
+        segarkan(sel.closest('.js-memo-row')).then(function (h) { // entri baru langsung muncul di Log, tanpa reload
+            if (h.baris) catatTerakhir(h.baris, 'Berkas fisik dipindah ke ' + sel.value);
+        });
     }).catch(function () {
         if (dlgBerkas && dlgBerkas.open) dlgBerkas.close();
         batalBerkas();
@@ -860,8 +877,10 @@
     });
             }
 
-            document.querySelectorAll('.js-berkas').forEach(function (sel) {
-                sel.addEventListener('change', function () {
+            document.addEventListener('change', function (e) {
+                const sel = e.target.closest('.js-berkas');
+                if (!sel) return;
+                {
                     selBerkas = sel;
                     const dari = sel.dataset.awal || 'Belum diatur';
                     if (!dlgBerkas || typeof dlgBerkas.showModal !== 'function') {
@@ -874,7 +893,7 @@
                     $('dlg-berkas-ke').textContent = sel.value;
                     $('dlg-berkas-ok').disabled = false;
                     dlgBerkas.showModal();
-                });
+                }
             });
 
             if (dlgBerkas) {
@@ -916,11 +935,14 @@
                             && (!v.dok || d.dok === v.dok)
                             && (!v.pengajuan || d.pengajuan === '1')
                             && (!v.lama || Number(d.umur) > 30);
-                        tr.hidden = !ok;
+                        const tetap = !ok && aktif && tetapTampil.has(d.id);
+                        tr.classList.toggle('mon-luar-filter', tetap);
+                        tr.hidden = !ok && !tetap;
                         const log = document.getElementById(d.log);
-                        if (log) log.hidden = !ok;
+                        if (log) log.hidden = tr.hidden;
                         total++;
                         if (ok) { n++; cocok++; }
+                        else if (tetap) n++;
                     });
                     unit.hidden = aktif && n === 0;
                     // Saat memfilter, buka unit yang punya hasil supaya langsung terlihat
@@ -943,13 +965,50 @@
                     F.dok.value = awal.dok || ''; F.pengajuan.checked = !!awal.pengajuan; F.lama.checked = !!awal.lama;
                 }
                 let timer;
-                F.cari.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(terapkan, 150); });
-                [F.status, F.tahap, F.dok, F.pengajuan, F.lama].forEach(function (el) { el.addEventListener('change', terapkan); });
+                F.cari.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { tetapTampil.clear(); terapkan(); }, 150); });
+                [F.status, F.tahap, F.dok, F.pengajuan, F.lama].forEach(function (el) { el.addEventListener('change', function () { tetapTampil.clear(); terapkan(); }); });
                 $('f-reset').addEventListener('click', function () {
-                    F.cari.value = ''; F.status.value = ''; F.tahap.value = ''; F.dok.value = '';
-                    F.pengajuan.checked = false; F.lama.checked = false;
+                    F.cari.value = ''; F.pengajuan.checked = false; F.lama.checked = false;
+                    // Dropdown memakai tampilan kustom (kotak cari) yang baru ikut berubah setelah event change
+                    [F.status, F.tahap, F.dok].forEach(function (el) {
+                        el.value = '';
+                        el.dispatchEvent(new Event('change', { bubbles: true }));
+                    });
+                    tetapTampil.clear();
                     terapkan();
                 });
+            }
+
+            // ---------- Panel filter menempel di bawah topbar
+            // Tinggi topbar diukur ulang tiap kali berubah (ResizeObserver). Hasil 0 (topbar belum
+            // tergambar saat skrip jalan) diabaikan, supaya panel tidak berhenti di belakang topbar.
+            const beku = $('filter-beku');
+            const topbar = document.querySelector('.spj-topbar');
+            const root = document.documentElement;
+            function ukurBeku() {
+                const t = topbar ? Math.round(topbar.getBoundingClientRect().height) : 0;
+                root.style.setProperty('--mon-atas', (t >= 40 ? t : 64) + 'px');
+                if (beku) root.style.setProperty('--mon-filter-h', beku.offsetHeight + 'px');
+            }
+            function cekMenempel() {
+                if (!beku) return;
+                const atas = parseFloat(getComputedStyle(root).getPropertyValue('--mon-atas')) || 64;
+                const top = beku.getBoundingClientRect().top;
+                // Ambang dua sisi supaya tidak berkedip saat tinggi panel berubah
+                if (!beku.classList.contains('menempel') && top <= atas + 0.5) beku.classList.add('menempel');
+                else if (beku.classList.contains('menempel') && top > atas + 2) beku.classList.remove('menempel');
+            }
+            if (beku) {
+                ukurBeku();
+                if (window.ResizeObserver) {
+                    const ro = new ResizeObserver(function () { ukurBeku(); cekMenempel(); });
+                    if (topbar) ro.observe(topbar);
+                    ro.observe(beku);
+                }
+                window.addEventListener('load', ukurBeku);
+                window.addEventListener('resize', ukurBeku);
+                window.addEventListener('scroll', cekMenempel, { passive: true });
+                cekMenempel();
             }
 
             // ---------- Simpan posisi scroll supaya halaman tidak lompat ke atas setelah aksi
@@ -964,12 +1023,16 @@
 
             function kirim() {
                 if (!formTertunda) return;
-                simpanKonteks();
-                formTertunda.submit(); // submit() tidak memicu event submit lagi, jadi tidak looping
+                const f = formTertunda;
+                formTertunda = null;
+                if (dlg && dlg.open) dlg.close();
+                kirimAjax(f.action, new FormData(f), f.closest('.js-memo-row'));
             }
 
-            document.querySelectorAll('.js-aksi-form').forEach(function (f) {
-                f.addEventListener('submit', function (e) {
+            document.addEventListener('submit', function (e) {
+                const f = e.target.closest('.js-aksi-form');
+                if (!f) return;
+                {
                     e.preventDefault();
                     const tgl = f.querySelector('[name="tanggal"]');
                     if (tgl && !tgl.value) { tgl.focus(); return; }
@@ -983,7 +1046,7 @@
                     $('dlg-sp2d-tgl').textContent = tgl && tgl.value ? tglPanjang(tgl.value) : '-';
                     $('dlg-sp2d-ok').disabled = false;
                     dlg.showModal();
-                });
+                }
             });
 
             if (dlg) {
@@ -995,10 +1058,245 @@
                 dlg.addEventListener('cancel', function () { formTertunda = null; });
             }
 
+            // ---------- Aksi tanpa reload
+            // Aksi dikirim di belakang layar, lalu halaman ini diambil ulang diam-diam dan
+            // hanya bagian yang berubah (baris memo, log, ringkasan, progres unit) yang diganti.
+            // Unit yang terbuka, filter, dan posisi scroll tetap; baris yang berubah disorot sebentar.
+            const sibuk = new Set();
+
+            function pesanDari(doc) {
+                const fl = doc.getElementById('flash-data');
+                if (fl && fl.dataset.success) return { pesan: fl.dataset.success, jenis: 'ok' };
+                if (fl && fl.dataset.error) return { pesan: fl.dataset.error, jenis: 'error' };
+                const gl = doc.getElementById('mon-galat');
+                if (gl && gl.dataset.error) return { pesan: gl.dataset.error, jenis: 'error' };
+                const al = doc.querySelector('main [role="alert"]');
+                if (al && al.textContent.trim()) return { pesan: al.textContent.trim(), jenis: 'error' };
+                return null;
+            }
+
+            // ---------- Jejak memo yang barusan diubah (bertahan sampai tab ditutup)
+            const K_JEJAK = 'monitoring:jejak';
+            const tetapTampil = new Set();
+            let jejak = baca(K_JEJAK, []);
+            if (!Array.isArray(jejak)) jejak = [];
+
+            function jamSekarang(t) {
+                return new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            }
+
+            function tandaiBaris() {
+                document.querySelectorAll('tr.js-memo-row').forEach(function (tr) {
+                    const i = jejak.findIndex(function (j) { return j.id === tr.dataset.id; });
+                    tr.classList.toggle('mon-terakhir', i !== -1);
+                    let tag = tr.querySelector('.mon-tag');
+                    if (i === -1) { if (tag) tag.remove(); return; }
+                    if (!tag) {
+                        tag = document.createElement('span');
+                        tag.className = 'mon-tag';
+                        const sel = tr.querySelector('td');
+                        if (sel) sel.appendChild(tag);
+                    }
+                    tag.textContent = (i === 0 ? 'Barusan diubah · ' : 'Diubah · ') + jamSekarang(jejak[i].t);
+                    tag.classList.toggle('mon-tag-utama', i === 0);
+                });
+                gambarPanel();
+            }
+
+            function catatTerakhir(tr, aksi) {
+                const nomor = (tr.querySelector('td p') || tr).textContent.replace(/\s+/g, '').trim();
+                const uraian = ((tr.querySelector('.js-kegiatan') || {}).textContent || '').replace(/\s+/g, ' ').trim();
+                jejak = jejak.filter(function (j) { return j.id !== tr.dataset.id; });
+                jejak.unshift({ id: tr.dataset.id, nomor: nomor, uraian: uraian.slice(0, 70), aksi: aksi || '', t: Date.now() });
+                jejak = jejak.slice(0, 8);
+                simpan(K_JEJAK, jejak);
+                tetapTampil.add(tr.dataset.id);
+                if (adaFilter) terapkan();
+                tandaiBaris();
+                sorot(tr);
+                const k = tr.getBoundingClientRect();
+                const batas = beku ? beku.getBoundingClientRect().bottom : 70;
+                if (k.top < batas + 8 || k.bottom > window.innerHeight - 20) tr.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            }
+
+            function lompatKe(id) {
+                const tr = document.querySelector('tr.js-memo-row[data-id="' + CSS.escape(id) + '"]');
+                if (!tr) { window.tampilToast('Memonya nggak ada di daftar tahun ini.', 'error'); return; }
+                if (tr.hidden) { tetapTampil.add(id); if (adaFilter) terapkan(); }
+                const unit = tr.closest('.js-unit');
+                const btn = unit && unit.querySelector('.js-unit-toggle');
+                if (btn && document.getElementById(btn.dataset.target).classList.contains('hidden')) setUnit(btn, true, true);
+                requestAnimationFrame(function () {
+                    tr.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                    sorot(tr);
+                });
+                panelBuka(false);
+            }
+
+            const panel = document.createElement('div');
+            panel.className = 'mon-jejak';
+            panel.innerHTML = '<button type="button" class="mon-jejak-tombol" aria-expanded="false">'
+                + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
+                + '<span>Barusan diubah</span><b class="mon-jejak-jml">0</b></button>'
+                + '<div class="mon-jejak-isi" hidden><div class="mon-jejak-kepala"><span>Memo yang barusan kamu ubah</span>'
+                + '<button type="button" class="mon-jejak-hapus">Bersihkan</button></div><ul></ul></div>';
+            document.body.appendChild(panel);
+            const tombolPanel = panel.querySelector('.mon-jejak-tombol');
+            const isiPanel = panel.querySelector('.mon-jejak-isi');
+
+            function panelBuka(buka) {
+                isiPanel.hidden = !buka;
+                tombolPanel.setAttribute('aria-expanded', buka ? 'true' : 'false');
+            }
+
+            function gambarPanel() {
+                panel.classList.toggle('ada', jejak.length > 0);
+                panel.querySelector('.mon-jejak-jml').textContent = jejak.length;
+                const ul = panel.querySelector('ul');
+                ul.innerHTML = '';
+                jejak.forEach(function (j, i) {
+                    const li = document.createElement('li');
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.innerHTML = '<span class="mon-jejak-no"></span><span class="mon-jejak-jam"></span><span class="mon-jejak-ur"></span><span class="mon-jejak-aksi"></span>';
+                    b.querySelector('.mon-jejak-no').textContent = j.nomor;
+                    b.querySelector('.mon-jejak-jam').textContent = (i === 0 ? 'Terbaru · ' : '') + jamSekarang(j.t);
+                    b.querySelector('.mon-jejak-ur').textContent = j.uraian;
+                    b.querySelector('.mon-jejak-aksi').textContent = j.aksi;
+                    b.addEventListener('click', function () { lompatKe(j.id); });
+                    li.appendChild(b);
+                    ul.appendChild(li);
+                });
+            }
+
+            tombolPanel.addEventListener('click', function () { panelBuka(isiPanel.hidden); });
+            panel.querySelector('.mon-jejak-hapus').addEventListener('click', function () {
+                jejak = []; simpan(K_JEJAK, jejak); tetapTampil.clear(); if (adaFilter) terapkan(); tandaiBaris(); panelBuka(false);
+            });
+            document.addEventListener('click', function (e) { if (!panel.contains(e.target)) panelBuka(false); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') panelBuka(false); });
+
+            function sorot(tr) {
+                if (!tr) return;
+                tr.classList.add('mon-baru');
+                setTimeout(function () { tr.classList.remove('mon-baru'); }, 2200);
+            }
+
+            function gantiBaris(baru, lama) {
+                const logLama = document.getElementById(lama.dataset.log);
+                const logBaru = baru.ownerDocument.getElementById(baru.dataset.log);
+                const logTerbuka = logLama && !logLama.classList.contains('hidden');
+                const tersembunyi = lama.hidden;
+                const node = document.importNode(baru, true);
+                node.hidden = tersembunyi;
+                lama.replaceWith(node);
+                if (logLama && logBaru) {
+                    const nl = document.importNode(logBaru, true);
+                    nl.id = node.dataset.log;
+                    nl.hidden = tersembunyi;
+                    logLama.replaceWith(nl);
+                    if (logTerbuka) { const b = node.querySelector('.js-log-toggle'); if (b) setLog(b, true, false); }
+                }
+                const detail = node.closest('[id^="unit-detail-"]');
+                if (detail && !detail.classList.contains('hidden')) ukurKegiatan(detail);
+                tandaiBaris();
+                return node;
+            }
+
+            async function segarkan(barisAktif) {
+                const url = new URL(location.href);
+                if (barisAktif && barisAktif.dataset.id) url.searchParams.set('baris', barisAktif.dataset.id);
+                const r = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
+                if (!r.ok) throw new Error('muat');
+                const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+                const pesan = pesanDari(doc);
+
+                // Ringkasan atas
+                const ringBaru = doc.querySelector('section[aria-label="Ringkasan keseluruhan memo"]');
+                const ringLama = document.querySelector('section[aria-label="Ringkasan keseluruhan memo"]');
+                if (ringBaru && ringLama && ringBaru.innerHTML !== ringLama.innerHTML) ringLama.innerHTML = ringBaru.innerHTML;
+
+                // Kepala tiap unit (angka progres), status buka/tutup dipertahankan
+                const kepalaBaru = doc.querySelectorAll('.js-unit > .pu-grid');
+                document.querySelectorAll('.js-unit > .pu-grid').forEach(function (lama, i) {
+                    const baru = kepalaBaru[i];
+                    if (!baru || baru.innerHTML === lama.innerHTML) return;
+                    lama.innerHTML = baru.innerHTML;
+                    const btn = lama.querySelector('.js-unit-toggle');
+                    if (btn) setUnit(btn, !document.getElementById(btn.dataset.target).classList.contains('hidden'), false);
+                });
+
+                // Baris memo yang berubah
+                let aktifBaru = null;
+                doc.querySelectorAll('tr.js-memo-row').forEach(function (baru) {
+                    const lama = document.querySelector('tr.js-memo-row[data-id="' + CSS.escape(baru.dataset.id) + '"]');
+                    if (!lama) return;
+                    const logLama = document.getElementById(lama.dataset.log);
+                    const logBaru = doc.getElementById(baru.dataset.log);
+                    const sama = baru.outerHTML.replace(/\s+hidden(="")?/, '') === lama.outerHTML.replace(/\s+hidden(="")?/, '')
+                        && (!logBaru || !logLama || logBaru.innerHTML === logLama.innerHTML);
+                    const node = sama ? lama : gantiBaris(baru, lama);
+                    if (barisAktif && baru.dataset.id === barisAktif.dataset.id) aktifBaru = node;
+                    else if (!sama) sorot(node);
+                });
+                if (adaFilter) terapkan();
+                return { baris: aktifBaru, pesan: pesan };
+            }
+
+            async function kirimAjax(url, data, baris) {
+                const kunci = url;
+                if (sibuk.has(kunci)) return;
+                sibuk.add(kunci);
+                if (baris) baris.classList.add('mon-proses');
+                try {
+                    // redirect: 'manual' -> pesan flash tetap di sesi dan ikut terbaca saat baris diambil ulang
+                    const r = await fetch(url, {
+                        method: 'POST', body: data, credentials: 'same-origin', redirect: 'manual',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' },
+                    });
+                    const dialihkan = r.type === 'opaqueredirect';
+                    let p = null;
+                    if (!dialihkan) {
+                        p = pesanDari(new DOMParser().parseFromString(await r.text(), 'text/html'));
+                    }
+                    const hasil = await segarkan(baris);
+                    p = p || hasil.pesan || ((dialihkan || r.ok) ? { pesan: 'Sip, sudah diperbarui.', jenis: 'ok' } : { pesan: 'Waduh, aksinya gagal. Coba lagi, ya.', jenis: 'error' });
+                    window.tampilToast(p.pesan, p.jenis);
+                    if (hasil.baris) catatTerakhir(hasil.baris, p.jenis === 'ok' ? p.pesan : null);
+                } catch (e) {
+                    window.tampilToast('Koneksinya lagi bermasalah. Coba lagi, ya.', 'error');
+                } finally {
+                    sibuk.delete(kunci);
+                    if (baris && baris.isConnected) baris.classList.remove('mon-proses');
+                    document.querySelectorAll('.js-aksi').forEach(function (b) { b.disabled = false; });
+                }
+            }
+
+            // Tombol komponen aksi-button di halaman ini dikirim lewat fetch (lihat komponen aksi-button)
+            window.aksiAjax = function (url, fields, btn) {
+                const fd = new FormData();
+                fd.append('_token', csrf || '');
+                Object.keys(fields).forEach(function (k) { fd.append(k, fields[k]); });
+                return kirimAjax(url, fd, btn.closest('.js-memo-row'));
+            };
+
+            // Form di dialog (Input SAKTI / Ubah nomor) di dalam baris memo
+            document.addEventListener('submit', function (e) {
+                const f = e.target;
+                if (!(f instanceof HTMLFormElement) || f.classList.contains('js-aksi-form')) return;
+                const baris = f.closest('.js-memo-row');
+                if (!baris || (f.method || '').toLowerCase() !== 'post') return;
+                e.preventDefault();
+                const d = f.closest('dialog');
+                if (d && d.open) d.close();
+                kirimAjax(f.action, new FormData(f), baris);
+            });
+
             // ---------- Pulihkan keadaan setelah halaman dimuat ulang
             document.querySelectorAll('.js-unit-toggle').forEach(function (b) { if (unitBuka.has(b.dataset.key)) setUnit(b, true, false); });
             document.querySelectorAll('.js-log-toggle').forEach(function (b) { if (logBuka.has(b.dataset.key)) setLog(b, true, false); });
             if (adaFilter) terapkan();
+            tandaiBaris();
 
             const sc = baca(K.scroll, null);
             if (sc && Date.now() - sc.t < 15000) {
@@ -1009,6 +1307,58 @@
     </script>
 
     <style>
+        /* Baris yang baru berubah (aksi tanpa reload) disorot sebentar */
+        @keyframes mon-sorot { 0% { background-color: rgb(219 234 254); } 100% { background-color: transparent; } }
+        tr.mon-baru > td { animation: mon-sorot 2.2s ease-out; }
+        tr.mon-proses { opacity: .55; pointer-events: none; transition: opacity .2s; }
+
+        /* Panel filter beku */
+        .mon-filter-beku { position: sticky; top: var(--mon-atas, 64px); z-index: 20; background: #fff; padding-top: 6px; transition: box-shadow .25s ease; }
+        .mon-filter-beku.menempel { padding-top: 8px; padding-bottom: 8px; box-shadow: 0 10px 18px -14px rgb(15 23 42 / .35); border-bottom: 1px solid rgb(241 245 249); }
+        /* Saat menempel: ringkas, label kolom disembunyikan (placeholder & nilai dropdown tetap terlihat) */
+        .mon-filter-beku.menempel #filter-bar { padding: 6px 8px; row-gap: 6px; align-items: center; }
+        .mon-filter-beku.menempel #filter-bar label[for] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        .mon-filter-beku.menempel #filter-bar > label { padding-bottom: 0; align-self: center; }
+        .mon-filter-beku.menempel #f-info { margin-top: 4px; }
+        @media (min-width: 640px) {
+            .mon-filter-beku.menempel #filter-bar { flex-wrap: nowrap; }
+            .mon-filter-beku.menempel #filter-bar > div { flex: 1 1 9rem !important; min-width: 0; max-width: 16rem !important; }
+            .mon-filter-beku.menempel #filter-bar > div:first-child { flex: 2 1 12rem !important; max-width: 22rem !important; }
+            .mon-filter-beku.menempel #filter-bar > label { white-space: nowrap; }
+        }
+        tr.js-memo-row { scroll-margin-top: calc(var(--mon-atas, 64px) + var(--mon-filter-h, 120px) + 12px); }
+        tr.mon-proses > td:first-child { background-image: linear-gradient(90deg, rgb(191 219 254) 0, rgb(191 219 254) 3px, transparent 3px); }
+        tr.mon-proses > td:first-child::after { content: 'Lagi diproses…'; display: block; margin-top: 4px; font-size: 10px; font-weight: 600; color: rgb(37 99 235); }
+
+        /* Memo yang barusan diubah: garis biru di kiri + label waktu */
+        tr.mon-terakhir > td { background-color: rgb(239 246 255 / .55); }
+        tr.mon-terakhir > td:first-child { box-shadow: inset 3px 0 0 rgb(147 197 253); }
+        tr.mon-terakhir:has(.mon-tag-utama) > td:first-child { box-shadow: inset 4px 0 0 rgb(37 99 235); }
+        .mon-tag { display: inline-flex; margin-top: 4px; border-radius: 999px; background: rgb(219 234 254); color: rgb(29 78 216); padding: 1px 8px; font-size: 10px; font-weight: 600; white-space: nowrap; }
+        .mon-tag-utama { background: rgb(37 99 235); color: #fff; }
+        tr.mon-luar-filter > td { opacity: .8; }
+        tr.mon-luar-filter .mon-tag::after { content: ' · di luar filter'; font-weight: 500; }
+
+        /* Panel "Barusan diubah" */
+        .mon-jejak { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 30; display: none; flex-direction: column; align-items: flex-end; gap: 8px; }
+        .mon-jejak.ada { display: flex; }
+        .mon-jejak-tombol { order: 2; display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; background: rgb(37 99 235); color: #fff; padding: 9px 14px; font-size: 12px; font-weight: 600; box-shadow: 0 10px 25px -10px rgb(37 99 235 / .7); cursor: pointer; transition: transform .2s; }
+        .mon-jejak-tombol:hover { transform: translateY(-1px); }
+        .mon-jejak-tombol svg { width: 16px; height: 16px; }
+        .mon-jejak-jml { min-width: 20px; border-radius: 999px; background: #fff; color: rgb(37 99 235); padding: 0 6px; font-size: 11px; text-align: center; }
+        .mon-jejak-isi { order: 1; width: min(340px, calc(100vw - 32px)); max-height: 60vh; overflow: auto; border-radius: 16px; border: 1px solid rgb(226 232 240); background: #fff; box-shadow: 0 20px 40px -18px rgb(15 23 42 / .35); animation: gerak-muncul .25s var(--gerak-kurva, ease-out); }
+        .mon-jejak-kepala { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fff; border-bottom: 1px solid rgb(241 245 249); padding: 10px 14px; font-size: 12px; font-weight: 600; color: rgb(30 41 59); }
+        .mon-jejak-hapus { font-size: 11px; font-weight: 500; color: rgb(100 116 139); cursor: pointer; }
+        .mon-jejak-hapus:hover { color: rgb(220 38 38); }
+        .mon-jejak ul { padding: 4px; }
+        .mon-jejak li button { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; width: 100%; text-align: left; border-radius: 10px; padding: 8px 10px; cursor: pointer; }
+        .mon-jejak li button:hover { background: rgb(239 246 255); }
+        .mon-jejak-no { font-size: 12px; font-weight: 600; color: rgb(15 23 42); font-variant-numeric: tabular-nums; }
+        .mon-jejak-jam { font-size: 11px; color: rgb(37 99 235); font-weight: 600; }
+        .mon-jejak-ur, .mon-jejak-aksi { grid-column: 1 / -1; font-size: 11px; color: rgb(100 116 139); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .mon-jejak-aksi { color: rgb(71 85 105); }
+        .mon-jejak-aksi:empty, .mon-jejak-ur:empty { display: none; }
+
         /* Kegiatan: tampil 2 baris, sisanya lewat "Selengkapnya" */
         .kegiatan-clamp {
             display: -webkit-box;
